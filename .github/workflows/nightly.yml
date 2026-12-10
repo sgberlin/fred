@@ -11,7 +11,7 @@ on:
     - cron: "7 13 * * 1-5"
     # Crypto trades around the clock: refresh it every 2 hours, weekends included.
     - cron: "41 */2 * * *"
-  # A push of code to main rebuilds and republishes everything.
+  # A push of code to main republishes the site with fresh prices.
   push:
     branches: [main]
     paths-ignore: ["README.md", "tools/**"]
@@ -25,6 +25,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -55,6 +56,8 @@ jobs:
 
       - name: Bring back the data files from the live site
         id: mode
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           base="${{ steps.pages.outputs.base_url }}"
           [ -n "$base" ] && for f in fundamentals.json spark.json history.json insiders.json foreign.json track.json scorehist.json \
@@ -62,9 +65,15 @@ jobs:
             # keep the copy in the repo if the live site doesn't have one yet
             curl -fsS "$base/$f" -o "site/$f.new" && mv "site/$f.new" "site/$f" || rm -f "site/$f.new"
           done
+          # Nothing published yet: pick up the data a run saved while Pages was off.
+          if [ -z "$base" ] || ! curl -fsSI "$base/history.json" >/dev/null 2>&1; then
+            id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=keel-site&per_page=1" --jq '.artifacts[0].id // empty' || true)
+            if [ -n "$id" ]; then
+              gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > /tmp/keel-site.zip && unzip -oq /tmp/keel-site.zip -d site && echo "Restored saved data (artifact $id)"
+            fi
+          fi
           mode="prices"
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then mode="${{ inputs.mode }}"; fi
-          if [ "${{ github.event_name }}" = "push" ]; then mode="full"; fi
           if [ "${{ github.event.schedule }}" = "7 13 * * 1-5" ]; then mode="full"; fi
           if [ "${{ github.event.schedule }}" = "41 */2 * * *" ]; then mode="crypto"; fi
           if [ ! -f site/history.json ]; then mode="full"; fi   # first run
