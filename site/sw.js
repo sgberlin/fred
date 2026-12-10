@@ -1,6 +1,6 @@
 // Keel service worker: opens instantly and works offline with the last data you saw.
 // Pages and data always try the network first, so nothing is ever older than it has to be.
-const CACHE = "keel-v2";
+const CACHE = "keel-v3";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "config.json"];
 
 self.addEventListener("install", e => {

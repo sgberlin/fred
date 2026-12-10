@@ -172,11 +172,11 @@ def og_images(rows, D):
         return f
     F = {"brand": font(sans, 34, 700), "tk": font(sans, 92, 700), "name": font(sans, 38, 500), "lab": font(sans, 28, 600),
          "small": font(sans, 26, 500), "num": font(serif, 150), "grade": font(sans, 44, 700), "pill": font(sans, 34, 600)}
-    BG, CARD, INK, MUT, LINE = "#0e1417", "#141c20", "#e6edef", "#8e9aa1", "#22303a"
-    TEAL, CORAL, AMB = "#4cc3a9", "#ff8366", "#e3ae54"
-    PILL = {"Flagship": (TEAL, BG), "Steady": ("#123029", "#7ad8c3"), "Sound": ("#123029", "#7ad8c3"),
-            "Fair": ("#30281a", AMB), "Choppy": ("#36201b", CORAL), "Rough": (CORAL, BG)}
-    GCOL = {"A": TEAL, "B": "#7ad8c3", "C": AMB, "D": CORAL, "F": CORAL, "-": MUT}
+    BG, CARD, INK, MUT, LINE = "#0b1020", "#121a2e", "#e8ecf4", "#8f9bb3", "#24304a"
+    TEAL, CORAL, SLATE, BRASS = "#45c48e", "#ff7b72", "#9fb0d0", "#dcae4f"
+    PILL = {"Flagship": (BRASS, "#151004"), "Steady": ("#12291f", "#7fd9ae"), "Sound": ("#12291f", "#7fd9ae"),
+            "Fair": ("#1c2540", SLATE), "Choppy": ("#35191a", CORAL), "Rough": (CORAL, BG)}
+    GCOL = {"A": TEAL, "B": "#7fd9ae", "C": SLATE, "D": CORAL, "F": CORAL, "-": MUT}
     os.makedirs(os.path.join(SITE, "og"), exist_ok=True)
     total = len(rows)
 
@@ -184,11 +184,11 @@ def og_images(rows, D):
         im = Image.new("RGB", (1200, 630), BG); d = ImageDraw.Draw(im)
         k, ox, oy = 52 / 34, 60, 52          # the site's brand mark, drawn from its 34x34 SVG
         P = lambda x, y: (ox + x * k, oy + y * k)
-        d.rounded_rectangle((ox, oy, ox + 52, oy + 52), 14, fill=TEAL)
-        d.polygon([P(6, 13), P(28, 13), P(24.5, 20.5), P(9.5, 20.5)], fill=BG)
-        d.line([P(17, 22.2), P(17, 28.5)], fill=BG, width=4)
-        d.line([P(17, 6), P(17, 12.2)], fill=BG, width=3)
-        d.polygon([P(17, 6), P(22.5, 12.2), P(17, 12.2)], fill=BG)
+        d.rounded_rectangle((ox, oy, ox + 52, oy + 52), 14, fill=BRASS)
+        d.polygon([P(6, 13), P(28, 13), P(24.5, 20.5), P(9.5, 20.5)], fill="#151004")
+        d.line([P(17, 22.2), P(17, 28.5)], fill="#151004", width=4)
+        d.line([P(17, 6), P(17, 12.2)], fill="#151004", width=3)
+        d.polygon([P(17, 6), P(22.5, 12.2), P(17, 12.2)], fill="#151004")
         d.text((128, 78), "Keel", font=F["brand"], fill=INK, anchor="lm")
         d.text((1140, 78), "the open stock score", font=F["small"], fill=MUT, anchor="rm")
         return im, d
@@ -203,7 +203,7 @@ def og_images(rows, D):
     for r in sorted(rows, key=lambda r: -(r["cap"] or 0))[:OG_TOP]:
         im, d = canvas()
         pctile = 1 - (r["rank"] - 1) / total
-        col = TEAL if r["rating"] in ("Flagship", "Steady", "Sound") else AMB if r["rating"] == "Fair" else CORAL
+        col = BRASS if r["rating"] == "Flagship" else TEAL if r["rating"] in ("Steady", "Sound") else SLATE if r["rating"] == "Fair" else CORAL
         cx, cy, R = 200, 360, 120
         d.ellipse((cx-R, cy-R, cx+R, cy+R), outline=LINE, width=18)
         d.arc((cx-R, cy-R, cx+R, cy+R), -90, -90 + 360 * pctile, fill=col, width=18)
@@ -236,10 +236,10 @@ def og_images(rows, D):
     return made
 
 # ---------- stock pages ----------
-CSS = """:root{color-scheme:dark;--bg:light-dark(#f6f6f2,#0e1417);--card:light-dark(#fff,#141c20);--card2:light-dark(#f1f2ee,#19232a);--ink:light-dark(#14181d,#e6edef);--soft:light-dark(#3d454d,#c2ccd1);--mut:light-dark(#646d76,#8e9aa1);--line:light-dark(#e2e4df,#22303a);--line2:light-dark(#d3d6d0,#2c3c47);--teal:light-dark(#0e7c6b,#4cc3a9);--teal2:light-dark(#0a5f52,#7ad8c3);--tealbg:light-dark(#e2f1ed,#123029);--coral:light-dark(#b8432a,#ff8366);--coralbg:light-dark(#fbe8e2,#36201b);--amb:light-dark(#95600f,#e3ae54);--ambbg:light-dark(#f8eed9,#30281a);--on-solid:light-dark(#fff,#0e1417)}
+CSS = """:root{color-scheme:dark;--bg:light-dark(#f5f6f9,#0b1020);--card:light-dark(#fff,#121a2e);--card2:light-dark(#eef1f6,#182238);--ink:light-dark(#121826,#e8ecf4);--soft:light-dark(#3a4356,#c3cbdb);--mut:light-dark(#5f6b82,#8f9bb3);--line:light-dark(#dfe3ec,#24304a);--line2:light-dark(#cfd5e2,#2f3d5a);--brand:light-dark(#b7862b,#dcae4f);--brand-ink:light-dark(#8a5f0e,#e2b75c);--brandbg:light-dark(#f6ecd6,#2a2513);--brand2:light-dark(#7a5410,#efcd84);--on-brand:#151004;--teal:light-dark(#12805f,#45c48e);--teal2:light-dark(#0b5e46,#7fd9ae);--tealbg:light-dark(#e1f3ea,#12291f);--coral:light-dark(#b8432a,#ff7b72);--coralbg:light-dark(#fbe8e2,#35191a);--amb:light-dark(#a8551a,#f2a46b);--slate:light-dark(#4c5d7d,#9fb0d0);--slatebg:light-dark(#e6ebf4,#1c2540);--on-solid:light-dark(#fff,#0b1020)}
 :root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Instrument Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-a{color:var(--teal)}.wrap{margin:0 auto;padding:0 clamp(14px,2.5vw,40px)}
+a{color:var(--brand-ink)}.wrap{margin:0 auto;padding:0 clamp(14px,2.5vw,40px)}
 header{border-bottom:1px solid var(--line)}header .wrap{display:flex;align-items:center;gap:10px;min-height:62px}
 .brand{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;font-weight:700;font-size:19px}
 main{padding:26px 0 50px}h1{font:400 clamp(30px,5vw,42px)/1.1 "Instrument Serif",Georgia,serif;margin:0 0 6px;text-wrap:balance}
@@ -249,17 +249,17 @@ h1 .lg{width:44px;height:44px;border-radius:11px;background:#fff;object-fit:cont
 .ring{position:relative;width:96px;height:96px;flex:none}.ring svg{position:absolute;inset:0}
 .ring span{position:absolute;inset:0;display:grid;place-items:center;font:400 44px/1 "Instrument Serif",Georgia,serif}
 .rt{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 14px;border-radius:999px;font-size:15px;font-weight:600;line-height:1}
-.r-flag{background:var(--teal);color:var(--on-solid)}.r-steady,.r-sound{background:var(--tealbg);color:var(--teal2)}.r-fair{background:var(--ambbg);color:var(--amb)}.r-choppy{background:var(--coralbg);color:var(--coral)}.r-rough{background:var(--coral);color:var(--on-solid)}
+.r-flag{background:var(--brand);color:var(--on-brand)}.r-steady,.r-sound{background:var(--tealbg);color:var(--teal2)}.r-fair{background:var(--slatebg);color:var(--slate)}.r-choppy{background:var(--coralbg);color:var(--coral)}.r-rough{background:var(--coral);color:var(--on-solid)}
 .grades{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:22px}
 .grades div{background:var(--card);padding:12px;text-align:center}.grades b{display:block;font-size:26px;line-height:1.1}.grades span{font-size:12px;color:var(--mut);font-weight:600}
-.gA{color:var(--teal)}.gB{color:var(--teal2)}.gC{color:var(--amb)}.gD,.gF{color:var(--coral)}.g-{color:var(--mut)}
+.gA{color:var(--teal)}.gB{color:var(--teal2)}.gC{color:var(--slate)}.gD,.gF{color:var(--coral)}.g-{color:var(--mut)}
 ul.list{list-style:none;margin:0;padding:4px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px}
 ul.list li{display:flex;gap:10px;padding:9px 2px;border-top:1px solid var(--line);align-items:baseline}ul.list li:first-child{border-top:0}
 ul.list .pt{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600}
 ul.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px}ul.checks li:nth-child(2){border-top:0}
 @media(min-width:1000px) and (max-width:1400px){ul.checks{grid-template-columns:minmax(0,1fr)}ul.checks li:nth-child(2){border-top:1px solid var(--line)}}ul.checks li>span:first-child{font-weight:700;width:14px;flex:none}
 @media(max-width:560px){ul.checks{grid-template-columns:minmax(0,1fr)}ul.checks li:nth-child(2){border-top:1px solid var(--line)}}
-.cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:10px;background:var(--teal);color:var(--on-solid);font-weight:600;text-decoration:none;line-height:1}
+.cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:10px;background:var(--brand);color:var(--on-brand);font-weight:600;text-decoration:none;line-height:1}
 .btn2{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid var(--line2);border-radius:10px;color:var(--soft);text-decoration:none;font-weight:500;line-height:1}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
 footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mut);font-size:13px}footer a{color:var(--soft)}
@@ -267,17 +267,17 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mut);fon
 @media(min-width:1000px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;align-items:end}.top .grades{margin-top:0}}
 @media(max-width:560px){.grades div{padding:10px 4px}.grades b{font-size:22px}.grades span{font-size:11px}}"""
 
-BRAND = ('<svg width="32" height="32" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="var(--teal)"/>'
-         '<path d="M6 13h22l-3.5 7.5a3 3 0 0 1-2.7 1.7H12.2a3 3 0 0 1-2.7-1.7Z" fill="var(--on-solid)"/>'
-         '<path d="M17 22.2v6.3" stroke="var(--on-solid)" stroke-width="2.6" stroke-linecap="round"/>'
-         '<path d="M17 6v6.2M17 6l5.5 6.2H17" fill="var(--on-solid)" stroke="var(--on-solid)" stroke-width="1.4" stroke-linejoin="round"/></svg>')
+BRAND = ('<svg width="32" height="32" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="var(--brand)"/>'
+         '<path d="M6 13h22l-3.5 7.5a3 3 0 0 1-2.7 1.7H12.2a3 3 0 0 1-2.7-1.7Z" fill="var(--on-brand)"/>'
+         '<path d="M17 22.2v6.3" stroke="var(--on-brand)" stroke-width="2.6" stroke-linecap="round"/>'
+         '<path d="M17 6v6.2M17 6l5.5 6.2H17" fill="var(--on-brand)" stroke="var(--on-brand)" stroke-width="1.4" stroke-linejoin="round"/></svg>')
 RCLS = {"Flagship": "r-flag", "Steady": "r-steady", "Sound": "r-sound", "Fair": "r-fair", "Choppy": "r-choppy", "Rough": "r-rough"}
 
 def ring(r, total):
     size, R = 96, 43
     C = 2 * 3.14159265 * R
     pctile = 1 - (r["rank"] - 1) / total
-    col = "var(--teal)" if r["rating"] in ("Flagship", "Steady", "Sound") else "var(--amb)" if r["rating"] == "Fair" else "var(--coral)"
+    col = "var(--brand)" if r["rating"] == "Flagship" else "var(--teal)" if r["rating"] in ("Steady", "Sound") else "var(--slate)" if r["rating"] == "Fair" else "var(--coral)"
     return (f'<div class="ring" role="img" aria-label="Keel Score {e(score_txt(r["score"]))}, {e(r["rating"])}">'
             f'<svg viewBox="0 0 {size} {size}"><circle cx="48" cy="48" r="{R}" fill="none" stroke="var(--card2)" stroke-width="6"/>'
             f'<circle cx="48" cy="48" r="{R}" fill="none" stroke="{col}" stroke-width="6" stroke-linecap="round" '
@@ -330,7 +330,7 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 <meta property="og:title" content="{e(t)}: Keel Score {e(score_txt(r['score']))}, {e(r['rating'])}"><meta property="og:description" content="{e(desc)}">
 <meta property="og:image" content="{e(img)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0e1417"><script>try{{if(localStorage.getItem("keel-theme")==='"light"')document.documentElement.dataset.theme="light"}}catch(e){{}}</script><link rel="icon" href="../../icons/icon-192.png"><link rel="manifest" href="../../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020"><script>try{{if(localStorage.getItem("keel-theme")==='"light"')document.documentElement.dataset.theme="light"}}catch(e){{}}</script><link rel="icon" href="../../icons/icon-192.png"><link rel="manifest" href="../../manifest.webmanifest">
 {feed_link}<link rel="alternate" type="application/rss+xml" title="Keel rating changes" href="../../feed.xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif&display=swap" rel="stylesheet">
 <script type="application/ld+json">{json.dumps(ld)}</script>
