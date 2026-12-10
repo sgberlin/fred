@@ -262,7 +262,9 @@ ul.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:
 .cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:10px;background:var(--brand);color:var(--on-brand);font-weight:600;text-decoration:none;line-height:1}
 .btn2{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid var(--line2);border-radius:10px;color:var(--soft);text-decoration:none;font-weight:500;line-height:1}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
-footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mut);font-size:13px}footer a{color:var(--soft)}
+footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mut);font-size:13px}footer a{color:var(--soft);text-decoration:none}footer a:hover{text-decoration:underline}
+footer .fl{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:14px}footer .fl a{min-height:32px;display:inline-flex;align-items:center}
+footer .fb{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 18px;border-top:1px solid var(--line);margin-top:16px;padding-top:12px}footer .fb a{color:var(--brand-ink);font-weight:600}
 .cols{display:grid;grid-template-columns:minmax(0,1fr);column-gap:28px;align-items:start}
 @media(min-width:1000px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;align-items:end}.top .grades{margin-top:0}}
 @media(max-width:560px){.grades div{padding:10px 4px}.grades b{font-size:22px}.grades span{font-size:11px}}"""
@@ -353,7 +355,9 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 </section><section>{f'<h2>Rating history</h2><ul class="list">{hist}</ul>' if hist else ''}</section></div>
 <p class="mut" style="margin-top:26px;font-size:13px">The Keel Score adds up seven company checks from SEC filings and fourteen chart checks. Ratings come from where the score falls among all US-listed stocks each day. <a href="../../#how">How the score works</a>.</p>
 </main>
-<footer><div class="wrap"><p>Data: SEC EDGAR, Nasdaq, ECB. Prices can be delayed. Keel describes stocks; it is not investment advice.</p><p><a href="../../">All {total:,} stocks</a> · <a href="../../#today">What changed today</a> · <a href="../../feed.xml">RSS</a></p></div></footer>
+<footer><div class="wrap"><p class="fl"><a href="../../">All {total:,} stocks</a><a href="../../#today">What changed today</a><a href="../../#map">Market map</a><a href="../../feed.xml">Rating alerts (RSS)</a><a href="../../#how">How the score works</a><a href="../../#sources">Data sources</a><a href="../../#terms">Terms of use</a><a href="../../#privacy">Privacy</a><a href="../../#support">Support</a></p>
+<p>Keel publishes general research from public data, not personalized investment advice; nothing here is a recommendation to buy or sell any security. Prices can be delayed.</p>
+<p class="fb"><span>© {datetime.now().year} Keel</span><span>Powered by <a href="https://gizlenglobal.com/" target="_blank" rel="noopener">Gizlen Global</a></span></p></div></footer>
 </body></html>"""
 
 def main():
