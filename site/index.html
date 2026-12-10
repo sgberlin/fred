@@ -22,7 +22,7 @@
 :root{color-scheme:dark;
  --bg:light-dark(#f5f6f9,#0b1020);--card:light-dark(#ffffff,#121a2e);--card2:light-dark(#eef1f6,#182238);--ink:light-dark(#121826,#e8ecf4);--soft:light-dark(#3a4356,#c3cbdb);--mut:light-dark(#5f6b82,#8f9bb3);--line:light-dark(#dfe3ec,#24304a);--line2:light-dark(#cfd5e2,#2f3d5a);
  --brand:light-dark(#b7862b,#dcae4f);--brand-hi:light-dark(#a07322,#e8bf66);--brand-ink:light-dark(#8a5f0e,#e2b75c);--brandbg:light-dark(#f6ecd6,#2a2513);--brand2:light-dark(#7a5410,#efcd84);--on-brand:#151004;
- --teal:light-dark(#12805f,#45c48e);--teal2:light-dark(#0b5e46,#7fd9ae);--tealbg:light-dark(#e1f3ea,#12291f);--coral:light-dark(#b8432a,#ff7b72);--coralbg:light-dark(#fbe8e2,#35191a);--amb:light-dark(#a8551a,#f2a46b);--ambbg:light-dark(#fbeadc,#33231a);--slate:light-dark(#4c5d7d,#9fb0d0);--slatebg:light-dark(#e6ebf4,#1c2540);--shadow:light-dark(0 1px 2px rgba(18,24,38,.06),none);--on-solid:light-dark(#ffffff,#0b1020);
+ --teal:light-dark(#12805f,#45c48e);--teal2:light-dark(#0b5e46,#7fd9ae);--tealbg:light-dark(#e1f3ea,#12291f);--coral:light-dark(#b8432a,#ff7b72);--coralbg:light-dark(#fbe8e2,#35191a);--amb:light-dark(#a8551a,#f2a46b);--ambbg:light-dark(#fbeadc,#33231a);--slate:light-dark(#4c5d7d,#9fb0d0);--slatebg:light-dark(#e6ebf4,#1c2540);--shadow:light-dark(0 1px 2px rgba(18,24,38,.06),none);--on-solid:light-dark(#ffffff,#0b1020);--bar:color-mix(in srgb,var(--ink) 42%,transparent);
  --h-ctl:40px;--h-cta:44px;--h-chip:26px;--h-tag:24px;--r-ctl:10px;--r-card:14px;--r-tile:9px}
 @media (pointer:coarse){:root{--h-ctl:44px}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -137,9 +137,9 @@ main{padding:18px 0 60px}
 .rt b{display:inline-grid;place-items:center;min-width:28px;height:calc(var(--h-chip) - 4px);padding:0 6px;border-radius:999px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
 .rt.lg{--h-chip:32px;font-size:15px;padding:0 14px}.rt.lg:has(>b){padding-left:3px}
 .r-flag{background:var(--brand);color:var(--on-brand)}.r-flag b{background:color-mix(in srgb,var(--on-brand) 16%,transparent)}
-.r-steady{background:var(--tealbg);color:var(--teal2)}.r-steady b{background:var(--teal);color:var(--on-solid)}
-.r-sound{background:var(--tealbg);color:var(--teal2)}.r-sound b{background:color-mix(in srgb,var(--teal) 25%,transparent)}
-.r-fair{background:var(--slatebg);color:var(--slate)}.r-fair b{background:color-mix(in srgb,var(--slate) 22%,transparent)}
+.r-steady{background:var(--card2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}.r-steady b{background:var(--ink);color:var(--bg)}
+.r-sound{background:var(--card2);color:var(--soft)}.r-sound b{background:color-mix(in srgb,var(--ink) 14%,transparent)}
+.r-fair{background:transparent;color:var(--mut);box-shadow:inset 0 0 0 1px var(--line2)}.r-fair b{background:color-mix(in srgb,var(--ink) 10%,transparent)}
 .r-choppy{background:var(--coralbg);color:var(--coral)}.r-choppy b{background:color-mix(in srgb,var(--coral) 22%,transparent)}
 .r-rough{background:var(--coral);color:var(--on-solid)}.r-rough b{background:color-mix(in srgb,var(--on-solid) 20%,transparent)}
 .star{flex:none;width:var(--h-ctl);height:var(--h-ctl);border:0;border-radius:var(--r-ctl);line-height:1;background:transparent;color:var(--mut);font-size:19px;display:grid;place-items:center}
@@ -186,7 +186,7 @@ main{padding:18px 0 60px}
 .wf .track i{position:absolute;top:0;bottom:0;border-radius:5px}
 .wf .p{text-align:right;font-variant-numeric:tabular-nums;color:var(--mut)}
 .wf .g{font-weight:700;text-align:center}
-.gA{color:var(--teal)}.gB{color:var(--teal2)}.gC{color:var(--slate)}.gD{color:var(--coral)}.gF{color:var(--coral)}.g-{color:var(--mut)}
+.gA{color:var(--ink)}.gB{color:var(--ink)}.gC{color:var(--mut)}.gD{color:var(--coral)}.gF{color:var(--coral)}.g-{color:var(--mut)}
 .sp .l{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-bottom:4px}
 .spark{height:50px;position:relative}
 .spark svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
@@ -380,7 +380,7 @@ const pill = s => { const r=rating(s); return `<span class="rt ${RCLS[r]}" data-
 const fmtScore = v => (Number.isInteger(v)?String(v):v.toFixed(1)).replace(/^-/,"−");
 function ring(s, size=68){
   const r=rating(s), pctile = 1-(rankOf(s)-1)/STOCKS.length, R=size/2-5, C=2*Math.PI*R;
-  const col = r==="Flagship"?"var(--brand)":["Steady","Sound"].includes(r)?"var(--teal)":r==="Fair"?"var(--slate)":"var(--coral)";
+  const col = r==="Flagship"?"var(--brand)":r==="Rough"?"var(--coral)":"var(--soft)";
   return `<div class="ring${size>80?" lg":""}" style="width:${size}px;height:${size}px" role="img" aria-label="Keel Score ${fmtScore(s.ps)}, ${r}"><svg viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${R}" fill="none" stroke="var(--card2)" stroke-width="6"/><circle cx="${size/2}" cy="${size/2}" r="${R}" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(C*pctile).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${size/2} ${size/2})"/></svg><span><i>${fmtScore(s.ps)}</i></span></div>`;
 }
 function waterfall(s, big){
@@ -388,7 +388,7 @@ function waterfall(s, big){
   const rows = GROUPS.filter(x=>x.k!=="insider"||W.insider>0||(s.ins&&big)).map((x,i)=>{
     const v=g[x.k], w=W[x.k], pts=v==null?null:Math.round(v*(x.k==="insider"&&!W.insider?1:w)*10)/10;
     const half = pts==null?0:Math.min(50,Math.abs(pts)/7*50);
-    const bar = pts==null?"":`<i style="${pts>=0?`left:50%;width:${half}%;background:var(--teal)`:`right:50%;width:${half}%;background:var(--coral)`}"></i>`;
+    const bar = pts==null?"":`<i style="${pts>=0?`left:50%;width:${half}%;background:var(--bar)`:`right:50%;width:${half}%;background:var(--coral)`}"></i>`;
     const gr = i<5 ? grades[GROUPS.indexOf(x)] : null;
     return `<div class="row"><span style="white-space:nowrap">${x.name==="Profitability"?"Profit":x.name==="Insider buying"?"Insiders":x.name}${w!==1&&x.k!=="insider"?` <small class="mut">×${w}</small>`:""}</span><div class="track" title="${esc(x.help)}">${bar}</div><span class="p">${pts==null?"–":(pts>0?"+":"")+fmtScore(pts)}</span><span class="g ${gr?"g"+gr:""}">${gr&&gr!=="-"?gr:""}</span></div>`;
   }).join("");
@@ -487,8 +487,8 @@ function sparkSVG(sp, key, w=300, h=50, big=false){
   if(!sp) return "";
   const pts=sp[2], n=pts.length, step=w/(n-1), y=v=>h-4-(v/99)*(h-8);
   const path=pts.map((v,i)=>`${i?"L":"M"}${(i*step).toFixed(1)},${y(v).toFixed(1)}`).join("");
-  const col = pts[n-1]>=pts[0]?"var(--teal)":"var(--coral)", id="g"+key.replace(/\W/g,"")+(big?"b":"");
-  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".22"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs><path d="${path}L${w},${h}L0,${h}Z" fill="url(#${id})"/><path d="${path}" fill="none" stroke="${col}" stroke-width="${big?2:1.6}" vector-effect="non-scaling-stroke"/></svg>`;
+  const col = "var(--soft)", id="g"+key.replace(/\W/g,"")+(big?"b":"");
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".12"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs><path d="${path}L${w},${h}L0,${h}Z" fill="url(#${id})"/><path d="${path}" fill="none" stroke="${col}" stroke-width="${big?2:1.6}" vector-effect="non-scaling-stroke"/></svg>`;
 }
 function drawSparks(root){ root.querySelectorAll("[data-spark]").forEach(el=>{ if(!el.querySelector("svg")) el.insertAdjacentHTML("afterbegin", sparkSVG(SPARK[el.dataset.spark], el.dataset.spark)); }); }
 
@@ -840,7 +840,7 @@ function squarify(items,x,y,w,h){ const out=[], total=items.reduce((a,b)=>a+b.v,
     const s=row.reduce((a,b)=>a+b.a,0), th=s/side; let off=0; for(const it of row){ const len=it.a/th; if(W2>=H2) out.push({...it,x:X,y:Y+off,w:th,h:len}); else out.push({...it,x:X+off,y:Y,w:len,h:th}); off+=len; }
     if(W2>=H2){ X+=th; W2-=th; } else { Y+=th; H2-=th; } rest=rest.slice(row.length); } return out; }
 function mapColor(v){ const dark=document.documentElement.dataset.theme!=="light";
-  if(mapBy==="score"){ const i=RATINGS.indexOf(v); return ["#b7862b","#1f8a5f","#4fa37c","#5b6b8c","#c8705e","#b8442e"][i]; }
+  if(mapBy==="score"){ const i=RATINGS.indexOf(v); return ["#b7862b","#5d6a84","#4a5671","#38435c","#a85a4c","#b8442e"][i]; }
   const c=Math.max(-3,Math.min(3,v||0)), k=Math.abs(c)/3; const base=dark?[34,44,66]:[200,206,218];
   const tgt=c>=0?[31,138,95]:[200,80,60]; return `rgb(${base.map((b,i)=>Math.round(b+(tgt[i]-b)*Math.min(1,.15+k))).join(",")})`; }
 function renderMap(){

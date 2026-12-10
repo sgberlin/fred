@@ -174,9 +174,9 @@ def og_images(rows, D):
          "small": font(sans, 26, 500), "num": font(serif, 150), "grade": font(sans, 44, 700), "pill": font(sans, 34, 600)}
     BG, CARD, INK, MUT, LINE = "#0b1020", "#121a2e", "#e8ecf4", "#8f9bb3", "#24304a"
     TEAL, CORAL, SLATE, BRASS = "#45c48e", "#ff7b72", "#9fb0d0", "#dcae4f"
-    PILL = {"Flagship": (BRASS, "#151004"), "Steady": ("#12291f", "#7fd9ae"), "Sound": ("#12291f", "#7fd9ae"),
-            "Fair": ("#1c2540", SLATE), "Choppy": ("#35191a", CORAL), "Rough": (CORAL, BG)}
-    GCOL = {"A": TEAL, "B": "#7fd9ae", "C": SLATE, "D": CORAL, "F": CORAL, "-": MUT}
+    PILL = {"Flagship": (BRASS, "#151004"), "Steady": ("#182238", INK), "Sound": ("#182238", "#c3cbdb"),
+            "Fair": ("#182238", MUT), "Choppy": ("#35191a", CORAL), "Rough": (CORAL, BG)}
+    GCOL = {"A": INK, "B": INK, "C": MUT, "D": CORAL, "F": CORAL, "-": MUT}
     os.makedirs(os.path.join(SITE, "og"), exist_ok=True)
     total = len(rows)
 
@@ -203,7 +203,7 @@ def og_images(rows, D):
     for r in sorted(rows, key=lambda r: -(r["cap"] or 0))[:OG_TOP]:
         im, d = canvas()
         pctile = 1 - (r["rank"] - 1) / total
-        col = BRASS if r["rating"] == "Flagship" else TEAL if r["rating"] in ("Steady", "Sound") else SLATE if r["rating"] == "Fair" else CORAL
+        col = BRASS if r["rating"] == "Flagship" else CORAL if r["rating"] == "Rough" else "#c3cbdb"
         cx, cy, R = 200, 360, 120
         d.ellipse((cx-R, cy-R, cx+R, cy+R), outline=LINE, width=18)
         d.arc((cx-R, cy-R, cx+R, cy+R), -90, -90 + 360 * pctile, fill=col, width=18)
@@ -249,10 +249,10 @@ h1 .lg{width:44px;height:44px;border-radius:11px;background:#fff;object-fit:cont
 .ring{position:relative;width:96px;height:96px;flex:none}.ring svg{position:absolute;inset:0}
 .ring span{position:absolute;inset:0;display:grid;place-items:center;font:400 44px/1 "Instrument Serif",Georgia,serif}
 .rt{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 14px;border-radius:999px;font-size:15px;font-weight:600;line-height:1}
-.r-flag{background:var(--brand);color:var(--on-brand)}.r-steady,.r-sound{background:var(--tealbg);color:var(--teal2)}.r-fair{background:var(--slatebg);color:var(--slate)}.r-choppy{background:var(--coralbg);color:var(--coral)}.r-rough{background:var(--coral);color:var(--on-solid)}
+.r-flag{background:var(--brand);color:var(--on-brand)}.r-steady{background:var(--card2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}.r-sound{background:var(--card2);color:var(--soft)}.r-fair{background:transparent;color:var(--mut);box-shadow:inset 0 0 0 1px var(--line2)}.r-choppy{background:var(--coralbg);color:var(--coral)}.r-rough{background:var(--coral);color:var(--on-solid)}
 .grades{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:22px}
 .grades div{background:var(--card);padding:12px;text-align:center}.grades b{display:block;font-size:26px;line-height:1.1}.grades span{font-size:12px;color:var(--mut);font-weight:600}
-.gA{color:var(--teal)}.gB{color:var(--teal2)}.gC{color:var(--slate)}.gD,.gF{color:var(--coral)}.g-{color:var(--mut)}
+.gA{color:var(--ink)}.gB{color:var(--ink)}.gC{color:var(--mut)}.gD,.gF{color:var(--coral)}.g-{color:var(--mut)}
 ul.list{list-style:none;margin:0;padding:4px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px}
 ul.list li{display:flex;gap:10px;padding:9px 2px;border-top:1px solid var(--line);align-items:baseline}ul.list li:first-child{border-top:0}
 ul.list .pt{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600}
@@ -279,7 +279,7 @@ def ring(r, total):
     size, R = 96, 43
     C = 2 * 3.14159265 * R
     pctile = 1 - (r["rank"] - 1) / total
-    col = "var(--brand)" if r["rating"] == "Flagship" else "var(--teal)" if r["rating"] in ("Steady", "Sound") else "var(--slate)" if r["rating"] == "Fair" else "var(--coral)"
+    col = "var(--brand)" if r["rating"] == "Flagship" else "var(--coral)" if r["rating"] == "Rough" else "var(--soft)"
     return (f'<div class="ring" role="img" aria-label="Keel Score {e(score_txt(r["score"]))}, {e(r["rating"])}">'
             f'<svg viewBox="0 0 {size} {size}"><circle cx="48" cy="48" r="{R}" fill="none" stroke="var(--card2)" stroke-width="6"/>'
             f'<circle cx="48" cy="48" r="{R}" fill="none" stroke="{col}" stroke-width="6" stroke-linecap="round" '
