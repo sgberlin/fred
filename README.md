@@ -97,3 +97,27 @@ Accounts and alerts. Free options: Supabase for sign-in and saved lists, Resend'
 ## Design standards
 
 The design rules (color tokens, type, sizes, components, number formats, accessibility) live in the Keel design standards doc. Before shipping a change to `site/index.html`, paste `tools/measure.js` into the browser console with the page open (or run it with Playwright's `page.evaluate`). It reports every pill, tag and button whose label is off-center by more than 1px, plus the heights in use.
+
+## Stock pages, alerts and the installable app
+
+`pages.py` runs after every refresh (about 15 seconds) and writes:
+
+- `s/<TICKER>/`: one page per stock with its score, rating, grades and every check in plain words, made to be found by search engines and shared. The app links to it from each stock, and `?s=TICKER` opens any stock in the app.
+- `og/<TICKER>.png`: link-preview images for the 600 largest stocks (`og/keel.png` for the rest and the home page).
+- `feed.xml`: every rating upgrade and downgrade, newest first, as RSS. Stocks that have changed rating also get `s/<TICKER>/feed.xml`. The history is kept in `feeds.json` for 120 days.
+- `sitemap.xml` and `robots.txt`.
+
+The site can be installed on a phone or desktop (Add to Home Screen): `manifest.webmanifest`, `icons/`, and `sw.js`, which opens instantly and shows the last data when offline.
+
+## Settings that need an account: `site/config.json`
+
+```json
+{"relay": "", "cfBeacon": ""}
+```
+
+- `relay`: the address of your Cloudflare Worker (see `relay/worker.js`). Watchlist, portfolio and the open stock then update every 10 seconds.
+- `cfBeacon`: the token from Cloudflare Web Analytics (free, no cookies, no consent banner). Leave empty for no analytics.
+
+## Your own domain
+
+Settings > Pages > Custom domain, then a CNAME record at your DNS host pointing to `sgberlin.github.io`. Stock pages, feeds and previews pick up the new address on the next run. Add the domain to `ALLOWED_ORIGINS` in `relay/worker.js` too.

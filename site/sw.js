@@ -1,0 +1,29 @@
+// Keel service worker: opens instantly and works offline with the last data you saw.
+// Pages and data always try the network first, so nothing is ever older than it has to be.
+const CACHE = "keel-v1";
+const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "config.json"];
+
+self.addEventListener("install", e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting()));
+});
+self.addEventListener("activate", e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+self.addEventListener("fetch", e => {
+  const req = e.request, url = new URL(req.url);
+  if (req.method !== "GET" || url.origin !== location.origin) return;   // fonts, relay, analytics: untouched
+  const key = new Request(url.origin + url.pathname);                    // ignore cache-busting queries
+  const fresh = /\.(json|xml)$/.test(url.pathname) || req.mode === "navigate" || url.pathname.endsWith("/");
+  if (fresh) {
+    e.respondWith(fetch(req).then(r => {
+      if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(key, copy)); }
+      return r;
+    }).catch(() => caches.match(key).then(m => m || caches.match("index.html"))));
+  } else {
+    e.respondWith(caches.match(key).then(m => {
+      const net = fetch(req).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(key, copy)); } return r; });
+      return m || net;
+    }));
+  }
+});

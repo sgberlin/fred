@@ -28,7 +28,7 @@ def _num(s):
 def fetch_one(sym, assetclass="stocks", tries=3):
     """[(iso_date, close, volume_thousands)] oldest first, or None."""
     to = dt.date.today()
-    url = (f"https://api.nasdaq.com/api/quote/{sym.replace('-', '%2F')}/historical?assetclass={assetclass}"
+    url = (f"https://api.nasdaq.com/api/quote/{sym.replace('-', '.')}/historical?assetclass={assetclass}"
            f"&fromdate={(to - dt.timedelta(days=400)).isoformat()}&limit=400&todate={to.isoformat()}")
     for i in range(tries):
         try:
