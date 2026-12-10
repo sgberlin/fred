@@ -1,0 +1,117 @@
+name: Refresh scores and publish
+
+on:
+  schedule:
+    # Every 15 minutes, 13:00-21:59 UTC on weekdays: covers the US trading day (9:30am-4pm New York)
+    # in both summer and winter. GitHub may start a run a few minutes late when it's busy.
+    - cron: "*/15 13-21 * * 1-5"
+    # Full rebuild every weekday at 13:07 UTC, before the open (8:07am New York in winter, 9:07am in
+    # summer): SEC filings, foreign companies, insider buying, earnings dates, currencies, the last
+    # session's closes, chart checks, the track record, economy signals, Wikipedia attention and crypto.
+    - cron: "7 13 * * 1-5"
+    # Crypto trades around the clock: refresh it every 2 hours, weekends included.
+    - cron: "41 */2 * * *"
+  # A push of code to main rebuilds and republishes everything.
+  push:
+    branches: [main]
+    paths-ignore: ["README.md", "tools/**"]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "full = everything, prices = 15-minute refresh, crypto = crypto only"
+        type: choice
+        options: [full, prices, crypto]
+        default: full
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      pages: ${{ steps.pages.outcome == 'success' }}
+    # The very first full run downloads a year of prices for every stock and a month of insider
+    # filings (about 40 minutes). After that a full run takes about 10 minutes, a price refresh 3.
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Fails until Pages is turned on (Settings > Pages > Source: GitHub Actions). The build still
+      # runs; its data is saved as a run artifact instead of being published.
+      - id: pages
+        uses: actions/configure-pages@v5
+        continue-on-error: true
+
+      - name: Bring back the data files from the live site
+        id: mode
+        run: |
+          base="${{ steps.pages.outputs.base_url }}"
+          [ -n "$base" ] && for f in fundamentals.json spark.json history.json insiders.json foreign.json track.json scorehist.json \
+                   fx.json crypto.json scores.json live.json today.json economy.json attention.json wikimap.json; do
+            # keep the copy in the repo if the live site doesn't have one yet
+            curl -fsS "$base/$f" -o "site/$f.new" && mv "site/$f.new" "site/$f" || rm -f "site/$f.new"
+          done
+          mode="prices"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then mode="${{ inputs.mode }}"; fi
+          if [ "${{ github.event_name }}" = "push" ]; then mode="full"; fi
+          if [ "${{ github.event.schedule }}" = "7 13 * * 1-5" ]; then mode="full"; fi
+          if [ "${{ github.event.schedule }}" = "41 */2 * * *" ]; then mode="crypto"; fi
+          if [ ! -f site/history.json ]; then mode="full"; fi   # first run
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+
+      - name: Full rebuild (SEC EDGAR, Nasdaq, ECB, CoinGecko; no API keys)
+        if: steps.mode.outputs.mode == 'full'
+        env:
+          # The SEC asks for a name and email in the User-Agent. Set it under
+          # Settings > Secrets and variables > Actions > Variables.
+          SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+          # Free key from fred.stlouisfed.org (My Account > API Keys), saved as a repository secret.
+          # Without it the economy page keeps its last data; everything else still runs.
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: python build_scores.py site
+
+      - name: Price refresh (live Nasdaq quotes, 20 stocks per request)
+        if: steps.mode.outputs.mode == 'prices'
+        env:
+          SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: python refresh_prices.py site
+
+      - name: Crypto refresh
+        if: steps.mode.outputs.mode == 'crypto'
+        run: python crypto.py site/crypto.json
+
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.pages.outcome == 'success'
+        with:
+          path: site
+
+      - name: Keep the data when Pages is off
+        if: steps.pages.outcome != 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: keel-site
+          path: site
+          retention-days: 7
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.pages == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
