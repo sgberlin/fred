@@ -73,9 +73,9 @@ header nav a{flex:none}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.16s}
 </style>
 <header><div class="wrap">
-  <a class="brand" href="#scanner" aria-label="Keel home"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="var(--brand)"/><path d="M6 13h22l-3.5 7.5a3 3 0 0 1-2.7 1.7H12.2a3 3 0 0 1-2.7-1.7Z" fill="var(--on-brand)"/><path d="M17 22.2v6.3" stroke="var(--on-brand)" stroke-width="2.6" stroke-linecap="round"/><path d="M17 6v6.2M17 6l5.5 6.2H17" fill="var(--on-brand)" stroke="var(--on-brand)" stroke-width="1.4" stroke-linejoin="round"/></svg>
+  <a class="brand" href="#rankings" aria-label="Keel home"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="var(--brand)"/><path d="M6 13h22l-3.5 7.5a3 3 0 0 1-2.7 1.7H12.2a3 3 0 0 1-2.7-1.7Z" fill="var(--on-brand)"/><path d="M17 22.2v6.3" stroke="var(--on-brand)" stroke-width="2.6" stroke-linecap="round"/><path d="M17 6v6.2M17 6l5.5 6.2H17" fill="var(--on-brand)" stroke="var(--on-brand)" stroke-width="1.4" stroke-linejoin="round"/></svg>
     <span><b>Keel</b><small id="ranked">The open stock score</small></span></a>
-  <nav aria-label="Views"><a href="#scanner">Scanner</a><a href="#today">Today</a><a href="#economy">Economy</a><a href="#record">Track record</a><a href="#portfolio">Portfolio</a><a href="#map">Map</a><a href="#crypto">Crypto</a><a href="#earnings">Earnings</a></nav>
+  <nav aria-label="Views"><a href="#rankings">Rankings</a><a href="#today">Today</a><a href="#economy">Economy</a><a href="#record">Track record</a><a href="#portfolio">Portfolio</a><a href="#map">Map</a><a href="#crypto">Crypto</a><a href="#earnings">Earnings</a></nav>
   <div class="jump"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M11 11l4 4" stroke="currentColor" stroke-width="1.6"/></svg>
     <input id="jq" role="combobox" aria-expanded="false" aria-controls="jopts" aria-autocomplete="list" autocomplete="off" placeholder="Search, or try “cheap profitable tech”" aria-label="Search stocks and coins, or describe a screen" aria-keyshortcuts="Control+K Meta+K /">
     <ul class="jopts" id="jopts" role="listbox" hidden></ul></div>
@@ -284,7 +284,7 @@ footer a{color:var(--soft);text-decoration:none}footer a:hover{color:var(--ink);
 <footer><div class="wrap">
   <p class="fstat" id="fstat"><span class="dot" aria-hidden="true"></span><b id="fses">Loading</b><span id="fupd"></span><a href="#sources">Data sources</a></p>
   <div class="fcols" role="navigation" aria-label="Site">
-    <div><h2>Explore</h2><a href="#scanner">Scanner</a><a href="#today">What changed today</a><a href="#map">Market map</a><a href="#earnings">Earnings calendar</a><a href="#crypto">Crypto</a><a href="#economy">Economy</a></div>
+    <div><h2>Explore</h2><a href="#rankings">Rankings</a><a href="#today">What changed today</a><a href="#map">Market map</a><a href="#earnings">Earnings calendar</a><a href="#crypto">Crypto</a><a href="#economy">Economy</a></div>
     <div><h2>Tools</h2><a href="#portfolio">Portfolio check-up</a><a href="#record">Track record</a><a href="sitemap.xml" class="pub">Every stock page</a><a href="feed.xml" class="pub">Rating alerts (RSS)</a><a href="#keys" data-keys>Keyboard shortcuts</a></div>
     <div><h2>About</h2><a href="#how">How the score works</a><a href="#sources">Data sources</a><a href="#terms">Terms of use</a><a href="#privacy">Privacy</a><a href="#support">Support</a></div>
   </div>
@@ -903,7 +903,7 @@ function renderHow(){
    ${sec("Ratings",`<ul class="list">${RATINGS.map((r,i)=>`<li><span class="rt ${RCLS[r]}">${r}</span><span class="mut">${RHELP[r]}${i<5&&D.labels[i]?` · score ${fmtScore(D.labels[i][1])} and up today`:""}</span></li>`).join("")}</ul>`,"ra")}
    ${sec("Company checks <small>from SEC filings</small>",`<ul class="list"><li><b>Earnings growth</b><span class="pt mut">−3 to +4</span></li><li><b>Sales growth</b><span class="pt mut">−2 to +3</span></li><li><span><b>Profitability</b> <span class="mut">net margin</span></span><span class="pt mut">−2 to +3</span></li><li><span><b>Cash generation</b> <span class="mut">free cash flow margin</span></span><span class="pt mut">−2 to +3</span></li><li><span><b>Balance sheet</b> <span class="mut">net debt ÷ EBITDA</span></span><span class="pt mut">−3 to +3</span></li><li><span><b>Valuation</b> <span class="mut">P/E, moves with the price</span></span><span class="pt mut">−2 to +3</span></li><li><span><b>Share count</b> <span class="mut">buybacks vs dilution</span></span><span class="pt mut">−3 to +3</span></li></ul>`,"co")}
    ${sec("Chart checks <small>a year of daily prices</small>",`<p class="mut" style="margin:0 0 6px">Points are the number passed minus 7, from −7 to +7. Ten or more passing is "Trending up"; four or fewer is "Trending down".</p><ul class="list cols2">${(D.checks||[]).map(c=>`<li>${esc(c)}</li>`).join("")}</ul>`,"ch")}
-   ${sec("Grades and your weights",`<p style="color:var(--soft);margin:0">The checks roll up into five A–F grades: ${GROUPS.slice(0,5).map(g=>`<b>${g.name}</b> (${g.help.toLowerCase()})`).join(", ")}. Grades use fixed cutoffs, so an A means the same thing every day. In the Scanner you can weight each group from 0 to 2× and add <b>insider buying</b> (open-market purchases by officers and directors in the last 30 days, from SEC Form 4). Every stock is then re-scored and re-ranked in your browser.</p>`,"gr")}
+   ${sec("Grades and your weights",`<p style="color:var(--soft);margin:0">The checks roll up into five A–F grades: ${GROUPS.slice(0,5).map(g=>`<b>${g.name}</b> (${g.help.toLowerCase()})`).join(", ")}. Grades use fixed cutoffs, so an A means the same thing every day. In Rankings you can weight each group from 0 to 2× and add <b>insider buying</b> (open-market purchases by officers and directors in the last 30 days, from SEC Form 4). Every stock is then re-scored and re-ranked in your browser.</p>`,"gr")}
    ${sec("Foreign companies",`<p style="color:var(--soft);margin:0">Companies that report under international rules or in another currency are read from each company's own SEC data. Growth, margins and debt are ratios, so the currency doesn't matter. The P/E converts profits to dollars at the European Central Bank's daily rate; where no free rate exists, the valuation check is left out.</p>`,"fo")}
    ${sec("Updates",`<p style="color:var(--soft);margin:0">Prices, chart checks, scores and ranks refresh every ${D.refreshMinutes} minutes while the market is open. Company figures, insider filings and earnings dates update every weekday morning before the open. The <a href="#record" style="color:var(--brand-ink)">track record</a> is public from day one.</p>`,"up")}
    </div>`;
@@ -965,13 +965,13 @@ async function pollRelay(){
 }
 
 // ===================== routing, live, events =====================
-const VIEWS = {scanner:renderScanner,today:renderToday,economy:renderEconomy,record:renderRecord,portfolio:renderPortfolio,map:renderMap,crypto:renderCrypto,earnings:renderEarnings,how:renderHow,sources:renderAbout,terms:renderAbout,privacy:renderAbout,support:renderAbout};
-function route(){ const h=(location.hash||"#scanner").slice(1); const v=VIEWS[h]?h:"scanner";
+const VIEWS = {rankings:renderScanner,scanner:renderScanner,today:renderToday,economy:renderEconomy,record:renderRecord,portfolio:renderPortfolio,map:renderMap,crypto:renderCrypto,earnings:renderEarnings,how:renderHow,sources:renderAbout,terms:renderAbout,privacy:renderAbout,support:renderAbout};
+function route(){ let h=(location.hash||"#rankings").slice(1); if(h==="scanner") h="rankings"; const v=VIEWS[h]?h:"rankings";
   document.querySelectorAll("header nav a").forEach(a=>a.setAttribute("aria-current", a.getAttribute("href")==="#"+v?"page":"false"));
   VIEWS[v](); }
 function rerenderAll(keepTyping){
-  const h=(location.hash||"#scanner").slice(1);
-  if(h==="map") drawMap(); else if(h==="scanner"||!VIEWS[h]){ $("wpanel")&&($("wpanel").innerHTML=weightsPanel()); $("watch")&&($("watch").innerHTML=watchPanel()); if(!keepTyping) renderResults(); }
+  const h=(location.hash||"#rankings").slice(1);
+  if(h==="map") drawMap(); else if(h==="rankings"||h==="scanner"||!VIEWS[h]){ $("wpanel")&&($("wpanel").innerHTML=weightsPanel()); $("watch")&&($("watch").innerHTML=watchPanel()); if(!keepTyping) renderResults(); }
   else if(h==="portfolio"&&PF) checkPortfolio();
 }
 function applyLive(d){
@@ -1056,10 +1056,10 @@ function parseScreen(q){
 function applyScreen(f){
   Object.assign(F,{q:"",sector:"",size:"",min:"",trend:"",gq:"",earn:false,mine:false,ins:false,foreign:false,att:false,sort:"score",dir:-1},f,{shown:24,page:0});
   if(F.sort==="t") F.dir=1; saveF();
-  if(location.hash!=="#scanner"&&location.hash) location.hash="#scanner"; else renderScanner();
+  if(location.hash&&!["#rankings","#scanner"].includes(location.hash)) location.hash="#rankings"; else renderScanner();
 }
 const COMMANDS = () => [
-  ...Object.entries({scanner:"Scanner",today:"What changed today",economy:"Economy",record:"Track record",portfolio:"Portfolio check-up",map:"Market map",crypto:"Crypto",earnings:"Earnings calendar",how:"How the score works"}).map(([h,n])=>({k:"go "+n,label:"Go to "+n,run:()=>{ location.hash="#"+h; }})),
+  ...Object.entries({rankings:"Rankings",today:"What changed today",economy:"Economy",record:"Track record",portfolio:"Portfolio check-up",map:"Market map",crypto:"Crypto",earnings:"Earnings calendar",how:"How the score works"}).map(([h,n])=>({k:"go "+n,label:"Go to "+n,run:()=>{ location.hash="#"+h; }})),
   {k:"theme dark light mode",label:document.documentElement.dataset.theme==="light"?"Switch to dark theme":"Switch to light theme",run:()=>toggleTheme()},
   {k:"reset clear filters",label:"Clear all filters",run:()=>applyScreen({})},
   {k:"keyboard shortcuts help",label:"Keyboard shortcuts",run:()=>showKeys()},
