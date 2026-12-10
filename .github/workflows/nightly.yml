@@ -65,6 +65,8 @@ jobs:
             # keep the copy in the repo if the live site doesn't have one yet
             curl -fsS "$base/$f" -o "site/$f.new" && mv "site/$f.new" "site/$f" || rm -f "site/$f.new"
           done
+          # company icons collected so far (one archive, unpacked safely)
+          [ -n "$base" ] && curl -fsS "$base/logos.tar" -o /tmp/logos.tar && python -c "import tarfile; tarfile.open('/tmp/logos.tar').extractall('site', filter='data')" || true
           # Nothing published yet: pick up the data a run saved while Pages was off.
           if [ -z "$base" ] || ! curl -fsSI "$base/history.json" >/dev/null 2>&1; then
             id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=keel-site&per_page=1" --jq '.artifacts[0].id // empty' || true)
@@ -101,11 +103,12 @@ jobs:
         if: steps.mode.outputs.mode == 'crypto'
         run: python crypto.py site/crypto.json
 
-      - name: Stock pages, preview images, RSS feeds, sitemap
+      - name: Company icons, stock pages, preview images, RSS feeds, sitemap
         env:
           SITE_URL: ${{ steps.pages.outputs.base_url }}
         run: |
           pip install --quiet pillow
+          python logos.py site || echo "icons skipped this run"
           python pages.py site
 
       - uses: actions/upload-pages-artifact@v3

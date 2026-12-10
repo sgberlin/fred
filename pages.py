@@ -243,7 +243,8 @@ a{color:var(--teal)}.wrap{margin:0 auto;padding:0 clamp(14px,2.5vw,40px)}
 header{border-bottom:1px solid var(--line)}header .wrap{display:flex;align-items:center;gap:10px;min-height:62px}
 .brand{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;font-weight:700;font-size:19px}
 main{padding:26px 0 50px}h1{font:400 clamp(30px,5vw,42px)/1.1 "Instrument Serif",Georgia,serif;margin:0 0 6px;text-wrap:balance}
-h2{font-size:18px;margin:28px 0 10px}.mut{color:var(--mut)}.up{color:var(--teal)}.dn{color:var(--coral)}.num{font-variant-numeric:tabular-nums}
+h2{font-size:18px;margin:28px 0 10px}
+h1 .lg{width:44px;height:44px;border-radius:11px;background:#fff;object-fit:contain;vertical-align:-6px;margin-right:12px;box-shadow:inset 0 0 0 1px var(--line)}.mut{color:var(--mut)}.up{color:var(--teal)}.dn{color:var(--coral)}.num{font-variant-numeric:tabular-nums}
 .hero{display:flex;gap:22px;align-items:center;flex-wrap:wrap;margin-top:18px}
 .ring{position:relative;width:96px;height:96px;flex:none}.ring svg{position:absolute;inset:0}
 .ring span{position:absolute;inset:0;display:grid;place-items:center;font:400 44px/1 "Instrument Serif",Georgia,serif}
@@ -282,7 +283,7 @@ def ring(r, total):
             f'<circle cx="48" cy="48" r="{R}" fill="none" stroke="{col}" stroke-width="6" stroke-linecap="round" '
             f'stroke-dasharray="{C*pctile:.1f} {C:.1f}" transform="rotate(-90 48 48)"/></svg><span>{e(score_txt(r["score"]))}</span></div>')
 
-def page(r, D, total, events, has_og, has_feed, asof_txt):
+def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
     t, nm = r["t"], short(r["n"])
     url = f"{BASE}/s/{t}/"
     desc = (f"{nm} ({t}) has a Keel Score of {score_txt(r['score'])}, rated {r['rating']} and ranked {ordinal(r['rank'])} "
@@ -337,7 +338,7 @@ def page(r, D, total, events, has_og, has_feed, asof_txt):
 <body><header><div class="wrap"><a class="brand" href="../../">{BRAND}Keel</a><span class="mut" style="margin-left:auto;font-size:13px">the open stock score</span></div></header>
 <main class="wrap">
 <p class="mut" style="margin:0 0 4px">{e(r['s'] or '')}{(' · ' + e(r['i'])) if r.get('i') else ''}</p>
-<h1>{e(nm)} ({e(t)})</h1>
+<h1>{f'<img class="lg" src="../../logos/{e(t)}.png" alt="" width="44" height="44">' if has_logo else ''}{e(nm)} ({e(t)})</h1>
 <p class="num" style="margin:0;font-size:17px"><b>{e(price(r['px']))}</b> <span class="{chg_cls}">{e(pct(r['chg']))}</span> <span class="mut">· {e(capf(r['cap']))} market value · as of {e(asof_txt)}</span></p>
 <div class="top"><div class="hero">{ring(r, total)}<div><span class="rt {RCLS[r['rating']]}">{e(r['rating'])}</span>
 <p style="margin:8px 0 0">Keel Score <b>{e(score_txt(r['score']))}</b>. Ranks <b>{ordinal(r['rank'])}</b> of {total:,} US-listed stocks{ind}.</p>
@@ -365,6 +366,7 @@ def main():
     write("feed.xml", rss("Keel: rating changes", BASE + "/#today",
                           "Every upgrade and downgrade in the Keel stock ratings, newest first.", items[:200], BASE + "/feed.xml"))
     og = og_images(rows, D)
+    logos = set(load("logos/index.json", []) or [])
     write("s/page.css", CSS)
     try:
         asof_txt = datetime.fromisoformat(D["asOf"]).strftime("%b %-d, %Y %-I:%M %p ET")
@@ -376,7 +378,7 @@ def main():
         if ev:
             write(f"s/{r['t']}/feed.xml", rss(f"Keel: {r['t']} rating changes", f"{BASE}/s/{r['t']}/",
                                               f"Rating changes for {r['n']} ({r['t']}).", ev[:30], f"{BASE}/s/{r['t']}/feed.xml"))
-        write(f"s/{r['t']}/index.html", page(r, D, total, ev, r["t"] in og, bool(ev), asof_txt))
+        write(f"s/{r['t']}/index.html", page(r, D, total, ev, r["t"] in og, bool(ev), asof_txt, r["t"] in logos))
         keep.add(r["t"])
     # drop pages for stocks no longer scored
     sdir = os.path.join(SITE, "s")

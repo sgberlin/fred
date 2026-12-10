@@ -128,7 +128,9 @@ main{padding:18px 0 60px}
 .watch li{display:flex;align-items:center;gap:10px;padding:8px 4px;border-top:1px solid var(--line);cursor:pointer;border-radius:6px}
 .watch li:hover{background:var(--card2)}
 .watch .empty{color:var(--mut);font-size:13px;border:0;cursor:default}
-.logo{flex:none;width:32px;height:32px;border-radius:var(--r-tile);display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px;line-height:1}
+.logo{flex:none;width:32px;height:32px;border-radius:var(--r-tile);display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px;line-height:1;position:relative;overflow:hidden}
+.logo.im{background:#fff!important;color:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
 .rt{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:var(--h-chip);padding:0 11px;border-radius:999px;font-size:13px;font-weight:600;line-height:1;white-space:nowrap;vertical-align:middle}
 .rt:has(>b){padding-left:2px}
 .rt b{display:inline-grid;place-items:center;min-width:28px;height:calc(var(--h-chip) - 4px);padding:0 6px;border-radius:999px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
@@ -289,7 +291,10 @@ const rsign = (v,d) => { const t=Math.abs(+v).toFixed(d); return +t===0?0:Math.s
 const pct = (v,d=2) => { if(v==null) return "–"; const g=rsign(v,d); return `${g>0?"+":g<0?"−":""}${Math.abs(+v).toFixed(d)}%`; };
 const chgSpan = (c,d=2) => { if(c==null) return ""; const g=rsign(c,d); return `<span class="num ${g>0?"up":g<0?"dn":"mut"}">${pct(c,d)}</span>`; };
 const hue = t => [...t].reduce((a,c)=>a*31+c.charCodeAt(0),7)%360;
-const logo = (t,size) => `<span class="logo" style="background:hsl(${hue(t)} 38% 38%)${size?`;width:${size}px;height:${size}px;font-size:${Math.round(size*.42)}px`:""}" aria-hidden="true">${esc(t.slice(0,1))}</span>`;
+// company and coin icons (logos/index.json lists which exist); a letter tile when there's none
+let LOGOS = new Set();
+const logo = (t,size,coin) => { const key=(coin?"c-":"")+t, im=LOGOS.has(key);
+  return `<span class="logo${im?" im":""}" style="background:hsl(${hue(t)} 38% 38%)${size?`;width:${size}px;height:${size}px;font-size:${Math.round(size*.42)}px`:""}" aria-hidden="true">${esc(t.slice(0,1))}${im?`<img src="logos/${encodeURIComponent(key)}.png" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.remove('im');this.remove()">`:""}</span>`; };
 const SUF = /,?\s+(Inc\.?|Incorporated|Corporation|Corp\.?|Company|Co\.?|plc|PLC|Ltd\.?|Limited|Holdings|Group|N\.V\.|S\.A\.|SE|AG|ASA|A\/S|L\.P\.|LP)$/i;
 const short = n => { let s=n.replace(/^The\s+/,""); for(;;){ const c=s.replace(SUF,""); if(c===s||c.length<3||/\s(&|and)$/i.test(c)) return s; s=c; } };
 const store = { get(k,d){ try{ const v=JSON.parse(localStorage.getItem("keel-"+k)); return v??d; }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem("keel-"+k,JSON.stringify(v)); }catch(e){} } };
@@ -552,7 +557,7 @@ function card(s){
 const COLS=[["#",null],["Ticker","t"],["Company",null],["Industry",null],["Mkt cap","cap",1],["Price",null,1],["Today","chg",1],["Score","score",1],["Rating",null],...GROUPS.slice(0,5).map(g=>[g.name==="Profitability"?"Profit":g.name,null]),["Chart","passed",1],["6M","r6",1],["P/E","pe",1],["Insiders","ins",1],["Earnings",null]];
 function table(rows){
   return `<div class="tbl"><table><thead><tr>${COLS.map(([h,k,n])=>`<th${n?' class="n"':""}${k&&F.sort===k?` aria-sort="${F.dir<0?"descending":"ascending"}"`:""}>${k?`<button data-sort="${k}">${h}${F.sort===k?(F.dir<0?" ↓":" ↑"):""}</button>`:h}</th>`).join("")}</tr></thead><tbody>
-  ${rows.map(s=>`<tr data-open="${esc(s.t)}" tabindex="0"><td class="num mut">${fmt(rankOf(s))}</td><td><b>${esc(s.t)}</b></td><td style="max-width:200px;overflow:hidden;text-overflow:ellipsis">${esc(s.name)}</td><td class="mut" style="max-width:180px;overflow:hidden;text-overflow:ellipsis">${esc(s.i||s.s)}</td>
+  ${rows.map(s=>`<tr data-open="${esc(s.t)}" tabindex="0"><td class="num mut">${fmt(rankOf(s))}</td><td><span style="display:inline-flex;align-items:center;gap:8px">${logo(s.t,22)}<b>${esc(s.t)}</b></span></td><td style="max-width:200px;overflow:hidden;text-overflow:ellipsis">${esc(s.name)}</td><td class="mut" style="max-width:180px;overflow:hidden;text-overflow:ellipsis">${esc(s.i||s.s)}</td>
    <td class="n num">${capf(s.cap)}</td><td class="n num" data-px="${esc(s.t)}">${usd(s.px)}</td><td class="n">${chgSpan(s.chg)}</td><td class="n num"><b>${fmtScore(s.ps)}</b></td><td>${pill(s)}</td>
    ${[...s.g].map(g=>`<td class="g${g}" style="font-weight:700;text-align:center">${g==="-"?"–":g}</td>`).join("")}
    <td class="n num">${s.passed??"–"}</td><td class="n num ${s.r6>0?"up":s.r6<0?"dn":""}">${s.r6!=null?pct(s.r6,1):"–"}</td><td class="n num">${s.f[5]&&s.f[5][1]?Math.round(s.f[5][1]):"–"}</td><td class="n num">${s.ins?capf(s.ins[1]):"–"}</td><td class="mut">${esc(earnShort(s).replace("Earnings ",""))}</td></tr>`).join("")}
@@ -840,7 +845,7 @@ function renderCrypto(){
    <div class="grid3"><div class="box panel"><span class="lab">Total crypto market</span><div class="serif big">${capf(C.total)}</div>${chgSpan(C.totalChg)} <span class="mut">24h</span></div>
     <div class="box panel"><span class="lab">Bitcoin's share</span><div class="serif big">${C.btcDom?C.btcDom.toFixed(1)+"%":"–"}</div><span class="mut">of all crypto by value</span></div>
     <div class="box panel"><span class="lab">Coins trending up</span><div class="serif big">${C.coins.filter(c=>c.passed>=10).length} of ${C.coins.length}</div><span class="mut">10 or more chart checks pass</span></div></div>
-   <ul class="cards">${C.coins.map(c=>`<li class="box card" data-coin="${esc(c.sym)}" tabindex="0"><div class="ch">${logo(c.sym)}<div><div class="tk">${esc(c.sym)}</div><div class="co">${esc(c.name)} · #${c.rank}</div></div><div class="pr"><b class="num">${usd(c.px)}</b>${chgSpan(c.d1)} <span class="mut" style="font-size:12px">24h</span></div></div>
+   <ul class="cards">${C.coins.map(c=>`<li class="box card" data-coin="${esc(c.sym)}" tabindex="0"><div class="ch">${logo(c.sym,0,1)}<div><div class="tk">${esc(c.sym)}</div><div class="co">${esc(c.name)} · #${c.rank}</div></div><div class="pr"><b class="num">${usd(c.px)}</b>${chgSpan(c.d1)} <span class="mut" style="font-size:12px">24h</span></div></div>
      <div class="sc"><div class="ring" style="width:60px;height:60px"><span class="g${tgrade(c.passed)}" style="font-size:34px"><i>${tgrade(c.passed)}</i></span></div><div><b>Trend grade</b><div class="t2">${c.passed!=null?`${c.passed} of 14 chart checks pass · ${TRENDTXT[TREND(c.passed)]}`:"Not enough price history"}</div></div></div>
      <div class="sp"><div class="l"><span>6 months</span>${c.r6!=null?`<span class="num ${c.r6>=0?"up":"dn"}">${pct(c.r6,1)}</span>`:""}</div><div class="spark">${sparkSVG(c.spark,"c"+c.sym)}</div></div>
      <div class="tags"><span>${capf(c.cap)}</span><span>7d ${pct(c.d7,1)}</span><span>30d ${pct(c.d30,1)}</span>${c.ath!=null?`<span>${pct(c.ath,0)} from record high</span>`:""}${c.rsi!=null?`<span>RSI ${Math.round(c.rsi)}</span>`:""}</div></li>`).join("")}</ul>`;
@@ -848,7 +853,7 @@ function renderCrypto(){
 function openCoin(sym){
   const c=CRYPTO?.coins?.find(x=>x.sym===sym); if(!c) return;
   const chk=(D.checks||[]).map((name,i)=>{ const nm=c.sym==="BTC"&&i===11?"Beating Bitcoin (not used for Bitcoin itself)":i===11?"Beating Bitcoin over 6 months":name; const ok=c.bits>>i&1; return `<li><span class="${ok?"up":"dn"}" style="font-weight:700;width:14px">${ok?"✓":"✗"}</span><span>${esc(nm)}</span></li>`; }).join("");
-  $("dpanel").innerHTML = `<div class="dh">${logo(c.sym,40)}<div style="flex:1"><h2 id="dtitle" style="font-size:20px">${esc(c.sym)} <span class="mut" style="font-weight:400;font-size:15px">${esc(c.name)}</span></h2><div class="mut" style="font-size:13px">Crypto · #${c.rank} by market value</div></div><button class="x" data-close aria-label="Close">✕</button></div>
+  $("dpanel").innerHTML = `<div class="dh">${logo(c.sym,40,1)}<div style="flex:1"><h2 id="dtitle" style="font-size:20px">${esc(c.sym)} <span class="mut" style="font-weight:400;font-size:15px">${esc(c.name)}</span></h2><div class="mut" style="font-size:13px">Crypto · #${c.rank} by market value</div></div><button class="x" data-close aria-label="Close">✕</button></div>
    <div style="display:flex;gap:18px;align-items:center;margin-top:18px"><div class="ring" style="width:84px;height:84px"><span class="g${tgrade(c.passed)}" style="font-size:48px"><i>${tgrade(c.passed)}</i></span></div><div><b>Trend grade</b><p style="margin:4px 0 0;color:var(--soft)">${c.passed??"–"} of 14 chart checks pass. ${TRENDTXT[TREND(c.passed)]||""}.</p><p style="margin:4px 0 0"><b class="num" style="font-size:22px">${usd(c.px)}</b> ${chgSpan(c.d1)} <span class="mut">24h</span></p></div></div>
    <div class="dsec"><h3>Last 6 months ${c.r6!=null?`<span class="num ${c.r6>=0?"up":"dn"}">${pct(c.r6,1)}</span>`:""}</h3><div class="chart">${sparkSVG(c.spark,"cb"+c.sym,600,200,true)}</div></div>
    <div class="dsec"><h3>Chart checks</h3><div class="box boxlist"><ul class="list">${chk}</ul></div></div>
@@ -1009,7 +1014,7 @@ function jump(q){
   box.innerHTML = [...(scr?[`<li role="option" data-screen="1"><span class="logo" style="background:var(--teal);color:var(--on-solid)" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M11 11l4 4" stroke="currentColor" stroke-width="1.8"/></svg></span><span style="flex:1;min-width:0"><b>Screen:</b> ${esc(scr.said.join(" · "))}</span><span class="mut num" style="white-space:nowrap">${fmt(scrN)} stocks</span></li>`]:[]),
     ...cmds.map((c,i)=>`<li role="option" data-cmd="${i}"><span class="logo" style="background:var(--card2);color:var(--soft)" aria-hidden="true">›</span><span style="flex:1">${esc(c.label)}</span></li>`),
     ...hits.map(s=>`<li role="option" data-open="${esc(s.t)}">${logo(s.t)}<b style="width:56px">${esc(s.t)}</b><span class="mut" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.name)}</span>${pill(s)}</li>`),
-    ...coins.map(c=>`<li role="option" data-coin="${esc(c.sym)}">${logo(c.sym)}<b style="width:56px">${esc(c.sym)}</b><span class="mut" style="flex:1">${esc(c.name)} · crypto</span><span class="g${tgrade(c.passed)}" style="font-weight:700">Trend ${tgrade(c.passed)}</span></li>`)].join("") || (q?`<li class="empty">No match. Try a ticker, a company, or words like "cheap profitable tech".</li>`:"");
+    ...coins.map(c=>`<li role="option" data-coin="${esc(c.sym)}">${logo(c.sym,0,1)}<b style="width:56px">${esc(c.sym)}</b><span class="mut" style="flex:1">${esc(c.name)} · crypto</span><span class="g${tgrade(c.passed)}" style="font-weight:700">Trend ${tgrade(c.passed)}</span></li>`)].join("") || (q?`<li class="empty">No match. Try a ticker, a company, or words like "cheap profitable tech".</li>`:"");
   box.querySelectorAll("li[role=option]").forEach((li,i)=>li.setAttribute("aria-selected",i===0));
 }
 function runOption(li){ if(li.dataset.screen&&JSCR) return applyScreen(JSCR.f); if(li.dataset.cmd!=null) return JCMD[+li.dataset.cmd]?.run(); if(li.dataset.coin) return openCoin(li.dataset.coin); if(li.dataset.open) return openStock(li.dataset.open); }
@@ -1047,8 +1052,8 @@ document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==
 $("view").innerHTML=`<div aria-busy="true" aria-label="Loading today's scores"><div class="skel" style="height:34px;width:min(520px,80%);margin:6px 0 10px"></div><div class="skel" style="height:16px;width:min(680px,90%);margin-bottom:20px"></div>
   <div class="cards">${Array.from({length:6},()=>`<div class="box card" style="cursor:default"><div class="skel" style="height:32px;width:60%"></div><div class="skel" style="height:68px"></div><div class="skel" style="height:90px"></div></div>`).join("")}</div></div>`;
 if(document.documentElement.dataset.theme==="light"){ $("theme").setAttribute("aria-label","Switch to dark theme"); document.querySelector('meta[name="theme-color"]')?.setAttribute("content","#f6f6f2"); }
-Promise.all([getJSON("scores.json"),getJSON("today.json"),getJSON("track.json"),getJSON("fx.json"),getJSON("crypto.json"),getJSON("economy.json"),getJSON("attention.json"),getJSON("vendors.json")]).then(([d,t,tr,fx,cr,ec,at,ve])=>{
-  ECON=ec; ATT=(at&&at.a)||{}; VEND=ve&&ve.v?ve:null;
+Promise.all([getJSON("scores.json"),getJSON("today.json"),getJSON("track.json"),getJSON("fx.json"),getJSON("crypto.json"),getJSON("economy.json"),getJSON("attention.json"),getJSON("vendors.json"),getJSON("logos/index.json",true)]).then(([d,t,tr,fx,cr,ec,at,ve,lg])=>{
+  ECON=ec; if(Array.isArray(lg)) LOGOS=new Set(lg); ATT=(at&&at.a)||{}; VEND=ve&&ve.v?ve:null;
   if(!d){ $("view").innerHTML=`<h1 style="padding:40px 0">Scores didn't load. Refresh the page to try again.</h1>`; return; }
   TODAY=t; TRACK=tr; FXD=fx; CRYPTO=cr; ingest(d); readURL(); renderWeather(); tick(); route();
   const want=(new URLSearchParams(location.search).get("s")||"").toUpperCase(); if(want&&BY[want]) openStock(want);
