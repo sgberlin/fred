@@ -1,6 +1,6 @@
 // Keel service worker: opens instantly and works offline with the last data you saw.
 // Pages and data always try the network first, so nothing is ever older than it has to be.
-const CACHE = "keel-v1";
+const CACHE = "keel-v2";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "config.json"];
 
 self.addEventListener("install", e => {
@@ -16,10 +16,13 @@ self.addEventListener("fetch", e => {
   const key = new Request(url.origin + url.pathname);                    // ignore cache-busting queries
   const fresh = /\.(json|xml)$/.test(url.pathname) || req.mode === "navigate" || url.pathname.endsWith("/");
   if (fresh) {
-    e.respondWith(fetch(req).then(r => {
+    // network first; if it hasn't answered in 3 seconds and we have a saved copy, show that instead
+    const net = fetch(req).then(r => {
       if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(key, copy)); }
       return r;
-    }).catch(() => caches.match(key).then(m => m || caches.match("index.html"))));
+    });
+    const slow = new Promise(res => setTimeout(res, 3000)).then(() => caches.match(key)).then(m => m || net);
+    e.respondWith(Promise.race([net, slow]).catch(() => caches.match(key).then(m => m || caches.match("index.html"))));
   } else {
     e.respondWith(caches.match(key).then(m => {
       const net = fetch(req).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(key, copy)); } return r; });

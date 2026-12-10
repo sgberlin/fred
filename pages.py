@@ -236,7 +236,8 @@ def og_images(rows, D):
     return made
 
 # ---------- stock pages ----------
-CSS = """:root{color-scheme:light dark;--bg:light-dark(#f6f6f2,#0e1417);--card:light-dark(#fff,#141c20);--card2:light-dark(#f1f2ee,#19232a);--ink:light-dark(#14181d,#e6edef);--soft:light-dark(#3d454d,#c2ccd1);--mut:light-dark(#646d76,#8e9aa1);--line:light-dark(#e2e4df,#22303a);--line2:light-dark(#d3d6d0,#2c3c47);--teal:light-dark(#0e7c6b,#4cc3a9);--teal2:light-dark(#0a5f52,#7ad8c3);--tealbg:light-dark(#e2f1ed,#123029);--coral:light-dark(#b8432a,#ff8366);--coralbg:light-dark(#fbe8e2,#36201b);--amb:light-dark(#95600f,#e3ae54);--ambbg:light-dark(#f8eed9,#30281a);--on-solid:light-dark(#fff,#0e1417)}
+CSS = """:root{color-scheme:dark;--bg:light-dark(#f6f6f2,#0e1417);--card:light-dark(#fff,#141c20);--card2:light-dark(#f1f2ee,#19232a);--ink:light-dark(#14181d,#e6edef);--soft:light-dark(#3d454d,#c2ccd1);--mut:light-dark(#646d76,#8e9aa1);--line:light-dark(#e2e4df,#22303a);--line2:light-dark(#d3d6d0,#2c3c47);--teal:light-dark(#0e7c6b,#4cc3a9);--teal2:light-dark(#0a5f52,#7ad8c3);--tealbg:light-dark(#e2f1ed,#123029);--coral:light-dark(#b8432a,#ff8366);--coralbg:light-dark(#fbe8e2,#36201b);--amb:light-dark(#95600f,#e3ae54);--ambbg:light-dark(#f8eed9,#30281a);--on-solid:light-dark(#fff,#0e1417)}
+:root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Instrument Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:var(--teal)}.wrap{max-width:860px;margin:0 auto;padding:0 18px}
 header{border-bottom:1px solid var(--line)}header .wrap{display:flex;align-items:center;gap:10px;min-height:62px}
@@ -325,7 +326,7 @@ def page(r, D, total, events, has_og, has_feed, asof_txt):
 <meta property="og:title" content="{e(t)}: Keel Score {e(score_txt(r['score']))}, {e(r['rating'])}"><meta property="og:description" content="{e(desc)}">
 <meta property="og:image" content="{e(img)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0e1417"><link rel="icon" href="../../icons/icon-192.png"><link rel="manifest" href="../../manifest.webmanifest">
+<meta name="theme-color" content="#0e1417"><script>try{{if(localStorage.getItem("keel-theme")==='"light"')document.documentElement.dataset.theme="light"}}catch(e){{}}</script><link rel="icon" href="../../icons/icon-192.png"><link rel="manifest" href="../../manifest.webmanifest">
 {feed_link}<link rel="alternate" type="application/rss+xml" title="Keel rating changes" href="../../feed.xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif&display=swap" rel="stylesheet">
 <script type="application/ld+json">{json.dumps(ld)}</script>
