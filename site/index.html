@@ -64,8 +64,9 @@ nav a[aria-current=page]{background:var(--tealbg);color:var(--teal2)}
 <style>
 .wx{margin-top:16px;overflow:hidden}
 .wx .top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,2fr) auto;gap:24px;align-items:center;padding:16px 18px}
-.idx{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.idx div{display:grid;gap:1px}
+.idx{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:14px;row-gap:3px}
+.idx>div{display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:3px;align-content:start}
+.idx .lab,.idx span.c{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .idx b{font-size:18px}
 .idx span.c{font-size:13px}
 .mood{display:flex;gap:14px;align-items:center}
@@ -243,7 +244,7 @@ const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">
 const p1 = v => Math.abs(v).toFixed(Math.abs(v)<10?1:0)+"%";
 const rsign = (v,d) => { const t=Math.abs(+v).toFixed(d); return +t===0?0:Math.sign(v); };
 const pct = (v,d=2) => { if(v==null) return "–"; const g=rsign(v,d); return `${g>0?"+":g<0?"−":""}${Math.abs(+v).toFixed(d)}%`; };
-const chgSpan = (c,d=2) => { if(c==null) return ""; const g=rsign(c,d); return `<span class="num ${g>0?"up":g<0?"dn":""}">${pct(c,d)}</span>`; };
+const chgSpan = (c,d=2) => { if(c==null) return ""; const g=rsign(c,d); return `<span class="num ${g>0?"up":g<0?"dn":"mut"}">${pct(c,d)}</span>`; };
 const hue = t => [...t].reduce((a,c)=>a*31+c.charCodeAt(0),7)%360;
 const logo = (t,size) => `<span class="logo" style="background:hsl(${hue(t)} 38% 38%)${size?`;width:${size}px;height:${size}px;font-size:${Math.round(size*.42)}px`:""}" aria-hidden="true">${esc(t.slice(0,1))}</span>`;
 const SUF = /,?\s+(Inc\.?|Incorporated|Corporation|Corp\.?|Company|Co\.?|plc|PLC|Ltd\.?|Limited|Holdings|Group|N\.V\.|S\.A\.|SE|AG|ASA|A\/S|L\.P\.|LP)$/i;
@@ -360,10 +361,10 @@ function renderWeather(){
   const h=D.health, ses=session(), [wname,wcol,wicon]=WEATHER[h.mood]||WEATHER.Mixed, ad=h.adv+h.dec||1;
   const btc = CRYPTO?.coins?.find(c=>c.sym==="BTC");
   const idx = [
-    h.spy && `<div><span class="lab">S&amp;P 500 (SPY)</span><b class="num">${usd(h.spy.px)}</b><span class="c">${chgSpan(h.spy.chg)}</span></div>`,
-    h.comp && `<div><span class="lab">Nasdaq Composite</span><b class="num">${fmt(Math.round(h.comp.px))}</b><span class="c">${chgSpan(h.comp.chg)}</span></div>`,
-    FXD?.dollar && `<div><span class="lab">US dollar index</span><b class="num">${FXD.dollar.v.toFixed(2)}</b><span class="c">${chgSpan(FXD.dollar.d1)} <span class="mut">ECB rates</span></span></div>`,
-    btc && `<div><span class="lab">Bitcoin</span><b class="num">${usd(Math.round(btc.px))}</b><span class="c">${chgSpan(btc.d1)} <span class="mut">24h</span></span></div>`].filter(Boolean).join("");
+    h.spy && `<div><span class="lab" title="S&amp;P 500 (SPY)">S&amp;P 500</span><b class="num">${usd(h.spy.px)}</b><span class="c">${chgSpan(h.spy.chg)}</span></div>`,
+    h.comp && `<div><span class="lab" title="Nasdaq Composite">Nasdaq</span><b class="num">${fmt(Math.round(h.comp.px))}</b><span class="c">${chgSpan(h.comp.chg)}</span></div>`,
+    FXD?.dollar && `<div><span class="lab" title="US dollar index, from ECB rates">Dollar index</span><b class="num">${FXD.dollar.v.toFixed(2)}</b><span class="c">${chgSpan(FXD.dollar.d1)} <span class="mut">today</span></span></div>`,
+    btc && `<div><span class="lab">Bitcoin</span><b class="num">$${fmt(Math.round(btc.px))}</b><span class="c">${chgSpan(btc.d1)} <span class="mut">24h</span></span></div>`].filter(Boolean).join("");
   const insWeek = TODAY?.insiders?.length ?? 0;
   $("wx").innerHTML = `<div class="top"><div class="idx">${idx}</div>
     <div class="mood">${weatherIcon(wicon,wcol)}<div><span class="lab">Market weather</span><strong style="color:${wcol}">${wname}</strong>
