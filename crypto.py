@@ -68,7 +68,7 @@ def build():
         ratio = btc_ratio if c["symbol"].lower() != "btc" else None
         bits, passed, r6 = T.checks(b, px, ratio) if b else (0, None, None)
         coins_out.append({
-            "id": c["id"], "sym": c["symbol"].upper(), "name": c["name"], "px": px,
+            "id": c["id"], "sym": c["symbol"].upper(), "name": c["name"], "img": c.get("image"), "px": px,
             "cap": c.get("market_cap"), "vol": c.get("total_volume"), "rank": c.get("market_cap_rank"),
             "d1": c.get("price_change_percentage_24h_in_currency") or c.get("price_change_percentage_24h"),
             "d7": c.get("price_change_percentage_7d_in_currency"), "d30": c.get("price_change_percentage_30d_in_currency"),
