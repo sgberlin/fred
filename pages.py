@@ -239,7 +239,7 @@ def og_images(rows, D):
 CSS = """:root{color-scheme:dark;--bg:light-dark(#f6f6f2,#0e1417);--card:light-dark(#fff,#141c20);--card2:light-dark(#f1f2ee,#19232a);--ink:light-dark(#14181d,#e6edef);--soft:light-dark(#3d454d,#c2ccd1);--mut:light-dark(#646d76,#8e9aa1);--line:light-dark(#e2e4df,#22303a);--line2:light-dark(#d3d6d0,#2c3c47);--teal:light-dark(#0e7c6b,#4cc3a9);--teal2:light-dark(#0a5f52,#7ad8c3);--tealbg:light-dark(#e2f1ed,#123029);--coral:light-dark(#b8432a,#ff8366);--coralbg:light-dark(#fbe8e2,#36201b);--amb:light-dark(#95600f,#e3ae54);--ambbg:light-dark(#f8eed9,#30281a);--on-solid:light-dark(#fff,#0e1417)}
 :root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Instrument Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-a{color:var(--teal)}.wrap{max-width:860px;margin:0 auto;padding:0 18px}
+a{color:var(--teal)}.wrap{margin:0 auto;padding:0 clamp(14px,2.5vw,40px)}
 header{border-bottom:1px solid var(--line)}header .wrap{display:flex;align-items:center;gap:10px;min-height:62px}
 .brand{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;font-weight:700;font-size:19px}
 main{padding:26px 0 50px}h1{font:400 clamp(30px,5vw,42px)/1.1 "Instrument Serif",Georgia,serif;margin:0 0 6px;text-wrap:balance}
@@ -255,12 +255,15 @@ h2{font-size:18px;margin:28px 0 10px}.mut{color:var(--mut)}.up{color:var(--teal)
 ul.list{list-style:none;margin:0;padding:4px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px}
 ul.list li{display:flex;gap:10px;padding:9px 2px;border-top:1px solid var(--line);align-items:baseline}ul.list li:first-child{border-top:0}
 ul.list .pt{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600}
-ul.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px}ul.checks li:nth-child(2){border-top:0}ul.checks li>span:first-child{font-weight:700;width:14px;flex:none}
+ul.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px}ul.checks li:nth-child(2){border-top:0}
+@media(min-width:1000px) and (max-width:1400px){ul.checks{grid-template-columns:minmax(0,1fr)}ul.checks li:nth-child(2){border-top:1px solid var(--line)}}ul.checks li>span:first-child{font-weight:700;width:14px;flex:none}
 @media(max-width:560px){ul.checks{grid-template-columns:minmax(0,1fr)}ul.checks li:nth-child(2){border-top:1px solid var(--line)}}
 .cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:10px;background:var(--teal);color:var(--on-solid);font-weight:600;text-decoration:none;line-height:1}
 .btn2{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid var(--line2);border-radius:10px;color:var(--soft);text-decoration:none;font-weight:500;line-height:1}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
 footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mut);font-size:13px}footer a{color:var(--soft)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);column-gap:28px;align-items:start}
+@media(min-width:1000px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;align-items:end}.top .grades{margin-top:0}}
 @media(max-width:560px){.grades div{padding:10px 4px}.grades b{font-size:22px}.grades span{font-size:11px}}"""
 
 BRAND = ('<svg width="32" height="32" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="var(--teal)"/>'
@@ -336,17 +339,17 @@ def page(r, D, total, events, has_og, has_feed, asof_txt):
 <p class="mut" style="margin:0 0 4px">{e(r['s'] or '')}{(' · ' + e(r['i'])) if r.get('i') else ''}</p>
 <h1>{e(nm)} ({e(t)})</h1>
 <p class="num" style="margin:0;font-size:17px"><b>{e(price(r['px']))}</b> <span class="{chg_cls}">{e(pct(r['chg']))}</span> <span class="mut">· {e(capf(r['cap']))} market value · as of {e(asof_txt)}</span></p>
-<div class="hero">{ring(r, total)}<div><span class="rt {RCLS[r['rating']]}">{e(r['rating'])}</span>
+<div class="top"><div class="hero">{ring(r, total)}<div><span class="rt {RCLS[r['rating']]}">{e(r['rating'])}</span>
 <p style="margin:8px 0 0">Keel Score <b>{e(score_txt(r['score']))}</b>. Ranks <b>{ordinal(r['rank'])}</b> of {total:,} US-listed stocks{ind}.</p>
 <p class="mut" style="margin:2px 0 0;font-size:13px">{e(r['rating'])} means {e(RHELP[r['rating']])} of all stocks today.</p></div></div>
-<div class="grades">{''.join(f'<div><b class="g{x}">{x if x != "-" else "–"}</b><span>{g}</span></div>' for g, x in zip(["Value", "Growth", "Profit", "Health", "Momentum"], r['g'] or '-----'))}</div>
+<div class="grades">{''.join(f'<div><b class="g{x}">{x if x != "-" else "–"}</b><span>{g}</span></div>' for g, x in zip(["Value", "Growth", "Profit", "Health", "Momentum"], r['g'] or '-----'))}</div></div>
 <div class="row"><a class="cta" href="../../?s={e(t)}">Open live in Keel</a>{'<a class="btn2" href="feed.xml">Rating alerts (RSS)</a>' if has_feed else '<a class="btn2" href="../../feed.xml">All rating alerts (RSS)</a>'}</div>
-<h2>Company checks <span class="mut" style="font-weight:400;font-size:13px">from SEC filings{(', fiscal year ended ' + fy.strftime('%b %Y')) if fy else ''}</span></h2>
+<div class="cols"><section><h2>Company checks <span class="mut" style="font-weight:400;font-size:13px">from SEC filings{(', fiscal year ended ' + fy.strftime('%b %Y')) if fy else ''}</span></h2>
 <ul class="list">{''.join(comp) or '<li class="mut">No filing data yet.</li>'}{f'<li class="mut">Not enough data for: {e(", ".join(missing))}.</li>' if missing and comp else ''}</ul>
-<h2>Chart checks <span class="mut" style="font-weight:400;font-size:13px">{f'{chk} of 14 pass, {signed(chart_pts)} points' if chk is not None else 'not enough price history'}</span></h2>
+</section><section><h2>Chart checks <span class="mut" style="font-weight:400;font-size:13px">{f'{chk} of 14 pass, {signed(chart_pts)} points' if chk is not None else 'not enough price history'}</span></h2>
 {('<ul class="list checks">' + "".join(f'<li><span class="up" aria-label="passes">✓</span><span>{e(c)}</span></li>' for c in passed_names) + "".join(f'<li><span class="dn" aria-label="fails">✗</span><span>{e(c)}</span></li>' for c in failed_names) + '</ul>') if chk is not None else ''}
-{f'<h2>Also worth knowing</h2><ul class="list">{"".join(extra)}</ul>' if extra else ''}
-{f'<h2>Rating history</h2><ul class="list">{hist}</ul>' if hist else ''}
+</section></div><div class="cols"><section>{f'<h2>Also worth knowing</h2><ul class="list">{"".join(extra)}</ul>' if extra else ''}
+</section><section>{f'<h2>Rating history</h2><ul class="list">{hist}</ul>' if hist else ''}</section></div>
 <p class="mut" style="margin-top:26px;font-size:13px">The Keel Score adds up seven company checks from SEC filings and fourteen chart checks. Ratings come from where the score falls among all US-listed stocks each day. <a href="../../#how">How the score works</a>.</p>
 </main>
 <footer><div class="wrap"><p>Data: SEC EDGAR, Nasdaq, ECB. Prices can be delayed. Keel describes stocks; it is not investment advice.</p><p><a href="../../">All {total:,} stocks</a> · <a href="../../#today">What changed today</a> · <a href="../../feed.xml">RSS</a></p></div></footer>

@@ -11,7 +11,7 @@ found = {}
 try:
     with sync_playwright() as pw:
         b = pw.chromium.launch()
-        for w in (1280, 820, 390):
+        for w in (1710, 1280, 820, 390):
             pg = b.new_page(viewport={"width": w, "height": 900})
             errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
             pg.goto(f"http://127.0.0.1:{port}/"); pg.wait_for_selector(".card", timeout=30000); pg.wait_for_timeout(1500)
