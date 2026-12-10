@@ -109,7 +109,12 @@ def valuation(px, eps, cap=None, ni=None, fx=1.0):
 def quote(sym, assetclass):
     try:
         d = fetch_json(f"https://api.nasdaq.com/api/quote/{sym}/info?assetclass={assetclass}")["data"]["primaryData"]
-        return {"px": num(d["lastSalePrice"]), "chg": num(d["percentageChange"]) or 0.0}
+        px, chg, net = num(d["lastSalePrice"]), num(d["percentageChange"]), num(d.get("netChange"))
+        # Right at the open Nasdaq can send an empty percent change: work it out from the net change,
+        # and never report a missing change as 0.00%.
+        if chg is None and px and net is not None and px != net:
+            chg = round(net / (px - net) * 100, 2)
+        return {"px": px, "chg": chg}
     except Exception:
         return None
 
