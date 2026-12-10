@@ -49,10 +49,10 @@ header .wrap{display:flex;align-items:center;gap:18px;min-height:62px;flex-wrap:
 .brand{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none}
 .brand b{font-size:19px;letter-spacing:-.01em}
 .brand small{display:block;color:var(--mut);font-size:12px;line-height:1.2}
-nav{display:flex;gap:2px;flex-wrap:wrap}
-nav a{padding:0 12px;border-radius:var(--r-ctl);color:var(--soft);text-decoration:none;min-height:var(--h-ctl);line-height:1;display:flex;align-items:center;font-weight:500}
-nav a:hover{background:var(--card2)}
-nav a[aria-current=page]{background:var(--brandbg);color:var(--brand2)}
+header nav{display:flex;gap:2px;flex-wrap:wrap}
+header nav a{padding:0 12px;border-radius:var(--r-ctl);color:var(--soft);text-decoration:none;min-height:var(--h-ctl);line-height:1;display:flex;align-items:center;font-weight:500}
+header nav a:hover{background:var(--card2)}
+header nav a[aria-current=page]{background:var(--brandbg);color:var(--brand2)}
 .jump{margin-left:auto;position:relative;width:min(260px,100%)}
 .jump input{width:100%;min-height:var(--h-ctl);border:1px solid var(--line2);border-radius:var(--r-ctl);background:var(--card);padding:0 12px 0 34px;font-size:15px}
 .jump svg{position:absolute;left:11px;top:calc(var(--h-ctl)/2 - 8px);color:var(--mut);pointer-events:none}
@@ -63,9 +63,9 @@ nav a[aria-current=page]{background:var(--brandbg);color:var(--brand2)}
 @media(max-width:1340px){.jump{order:3;margin-left:0;width:100%;padding-bottom:10px}.themebtn{order:1;margin-left:auto}}
 :root[data-theme=light] .themebtn .moon{display:none}:root:not([data-theme=light]) .themebtn .sun{display:none}
 /* phones: one swipeable row of views instead of two wrapped rows */
-nav a{flex:none}
-@media(max-width:700px){header .wrap{row-gap:6px}nav{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;width:calc(100% + 2*var(--gut));order:2;margin:0 calc(-1*var(--gut));padding:0 var(--gut);
-  mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 24px),transparent)}nav::-webkit-scrollbar{display:none}nav a{scroll-snap-align:start;white-space:nowrap}}
+header nav a{flex:none}
+@media(max-width:700px){header .wrap{row-gap:6px}header nav{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;width:calc(100% + 2*var(--gut));order:2;margin:0 calc(-1*var(--gut));padding:0 var(--gut);
+  mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 24px),transparent)}header nav::-webkit-scrollbar{display:none}header nav a{scroll-snap-align:start;white-space:nowrap}}
 /* loading placeholders */
 .skel{background:linear-gradient(90deg,var(--card2) 0,color-mix(in srgb,var(--card2) 60%,var(--card)) 50%,var(--card2) 100%);background-size:200% 100%;animation:sk 1.2s linear infinite;border-radius:8px}
 @keyframes sk{to{background-position:-200% 0}}
@@ -261,14 +261,36 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:24px
 <div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dtitle"><div class="scrim" data-close></div><div class="panel2" id="dpanel"></div></div>
 
 <style>
-footer{border-top:1px solid var(--line);padding:26px 0 50px;color:var(--mut);font-size:13px}
-footer p{max-width:85ch;margin:6px 0}
-footer a{color:var(--soft)}
+footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mut);font-size:13px;margin-top:20px}
+footer a{color:var(--soft);text-decoration:none}footer a:hover{color:var(--ink);text-decoration:underline}
+.fstat{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;margin:0 0 18px;font-size:14px}
+.fstat b{font-weight:600;color:var(--soft)}.fstat a{text-decoration:underline dotted;text-underline-offset:3px}
+.fstat .dot{width:9px;height:9px;border-radius:50%;background:var(--mut);flex:none}
+.fstat.open .dot{background:var(--teal);box-shadow:0 0 0 3px color-mix(in srgb,var(--teal) 25%,transparent)}.fstat.ext .dot{background:var(--amb)}
+.fcols{display:grid;grid-template-columns:repeat(3,minmax(0,200px));gap:8px 40px;margin:0 0 18px}
+.fcols h2{font-size:12px;font-weight:600;color:var(--mut);margin:0 0 6px;text-transform:none}
+.fcols a{display:flex;align-items:center;min-height:32px;font-size:14px}
+@media(max-width:560px){.fcols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fnote{max-width:95ch;margin:6px 0;line-height:1.55}
+.fbase{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between;border-top:1px solid var(--line);margin:18px 0 0;padding-top:14px}
+.fbase a{color:var(--brand-ink);font-weight:600}
+.legal{display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px;align-items:start}
+.legal .toc{position:sticky;top:80px;display:grid;gap:2px}.legal .toc a{display:flex;align-items:center;min-height:36px;padding:0 10px;border-radius:8px;color:var(--soft);text-decoration:none}
+.legal .toc a:hover{background:var(--card2)}.legal .toc a[aria-current=true]{background:var(--brandbg);color:var(--brand2)}
+.legal .sec{scroll-margin-top:84px}.legal .sec p,.legal .sec li{color:var(--soft);max-width:80ch}.legal .sec ul{padding-left:20px;margin:6px 0}.legal .sec li{margin:4px 0}
+.legal .sec a{color:var(--brand-ink)}
+@media(max-width:900px){.legal{grid-template-columns:minmax(0,1fr)}.legal .toc{position:static;display:flex;flex-wrap:wrap}}
 </style>
 <footer><div class="wrap">
-  <p id="foot"></p>
-  <p id="footlinks" hidden><a href="feed.xml">Rating changes (RSS)</a> · <a href="sitemap.xml">Every stock page</a> · <a href="#how">How the score works</a></p>
-  <p>Company figures come from SEC EDGAR filings, insider purchases from SEC Form 4, prices and earnings dates from Nasdaq's public quote pages, currency rates from the European Central Bank, economic data from FRED (Federal Reserve Bank of St. Louis), AI adoption from the Ramp AI Index (© Ramp Business Corporation, via FRED), reader counts from Wikimedia, and crypto prices from CoinGecko and Coinbase. The S&amp;P 500 is shown through the SPDR S&amp;P 500 fund (SPY). Keel is an automated screen of public numbers, not investment advice. <a href="#how">How the score works</a></p>
+  <p class="fstat" id="fstat"><span class="dot" aria-hidden="true"></span><b id="fses">Loading</b><span id="fupd"></span><a href="#sources">Data sources</a></p>
+  <div class="fcols" role="navigation" aria-label="Site">
+    <div><h2>Explore</h2><a href="#scanner">Scanner</a><a href="#today">What changed today</a><a href="#map">Market map</a><a href="#earnings">Earnings calendar</a><a href="#crypto">Crypto</a><a href="#economy">Economy</a></div>
+    <div><h2>Tools</h2><a href="#portfolio">Portfolio check-up</a><a href="#record">Track record</a><a href="sitemap.xml" class="pub">Every stock page</a><a href="feed.xml" class="pub">Rating alerts (RSS)</a><a href="#keys" data-keys>Keyboard shortcuts</a></div>
+    <div><h2>About</h2><a href="#how">How the score works</a><a href="#sources">Data sources</a><a href="#terms">Terms of use</a><a href="#privacy">Privacy</a><a href="#support">Support</a></div>
+  </div>
+  <p class="fnote" id="foot"></p>
+  <p class="fnote">Keel gives every US-listed stock one score from public numbers: company filings, the price chart and insider buying. One formula, the same score for everyone. Keel publishes general research and tools, not personalized investment advice, and nothing here is a recommendation to buy or sell any security. Prices can be delayed; check before you trade.</p>
+  <p class="fbase"><span>© <span id="fyear">2026</span> Keel</span><span>Powered by <a href="https://gizlenglobal.com/" target="_blank" rel="noopener">Gizlen Global</a></span></p>
 </div></footer>
 <dialog id="keys" aria-labelledby="keysh"><h2 id="keysh">Keyboard shortcuts</h2>
   <dl><dt><kbd>⌘</kbd> <kbd>K</kbd> or <kbd>/</kbd></dt><dd>Search stocks, or describe a screen: “small caps trending up with insider buying”</dd>
@@ -455,6 +477,9 @@ function tick(){
   if(!D) return;
   $("ranked").textContent = `${fmt(D.count)} stocks scored · ${ago(D.asOf)}`;
   const ses=session(), b=$("mktbox"); if(b){ b.className="mkt "+ses.k; b.innerHTML=`<b>${ses.a}</b><span class="mut">${ses.b}</span>`; }
+  const fs=$("fstat"); if(fs){ fs.className="fstat "+ses.k; $("fses").textContent=ses.a;
+    const at=new Date(D.asOf), et=at.toLocaleTimeString("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"});
+    $("fupd").textContent=`Prices updated ${et} ET (${ago(D.asOf)})${RELAY&&ses.k==="open"?" · watchlist live every 10s":""}`; }
 }
 
 // ===================== sparklines =====================
@@ -884,6 +909,42 @@ function renderHow(){
    </div>`;
 }
 
+// ===================== about: data sources, terms, privacy, support =====================
+let ANALYTICS=false;
+const ABOUT=["sources","terms","privacy","support"];
+function renderAbout(){
+  const want=(location.hash||"").slice(1), sec=(id,h,body)=>`<section class="box sec" id="a-${id}"><h2>${h}</h2>${body}</section>`;
+  const src=[["SEC EDGAR","Company financials (annual filings), insider purchases (Form 4), fresh filings","sec.gov","Every weekday morning"],
+    ["Nasdaq","Prices, volume, a year of daily history, company profiles, earnings dates","nasdaq.com","Every 15 minutes in market hours"],
+    ["European Central Bank","Currency rates, used for the dollar index and foreign companies' P/E","ecb.europa.eu","Every weekday"],
+    ["FRED, Federal Reserve Bank of St. Louis","Economic signals and the Ramp AI Index (© Ramp Business Corporation)","fred.stlouisfed.org","Several times a day"],
+    ["CoinGecko and Coinbase","Crypto prices, market values and daily history","coingecko.com","Every 2 hours"],
+    ["Wikimedia","Daily Wikipedia readers, for attention spikes","wikimedia.org","Every weekday morning"],
+    ["Company websites and DuckDuckGo","Company icons","duckduckgo.com","As new companies appear"]];
+  $("view").innerHTML=`<div class="intro"><div><h1 class="serif">About Keel</h1><p>Where the numbers come from, the terms for using them, and what happens to your data (nothing leaves your browser).</p></div></div>
+  <div class="legal"><nav class="toc" aria-label="On this page">${[["sources","Data sources"],["terms","Terms of use"],["privacy","Privacy"],["support","Support"]].map(([k,n])=>`<a href="#${k}" aria-current="${want===k}">${n}</a>`).join("")}<a href="#how">How the score works</a></nav>
+  <div style="display:grid;gap:14px">
+  ${sec("sources","Data sources",`<p>Keel uses only public, free sources, and shows how old every number is. Prices can be delayed by up to 15 minutes, sometimes more when GitHub's scheduler runs late.</p>
+    <div class="tbl" style="margin-top:10px"><table><thead><tr><th>Source</th><th>What Keel takes</th><th>How often</th></tr></thead><tbody>${src.map(r=>`<tr><td><b>${r[0]}</b><br><span class="mut">${r[2]}</span></td><td style="white-space:normal">${r[1]}</td><td style="white-space:normal">${r[3]}</td></tr>`).join("")}</tbody></table></div>
+    <p style="margin-top:12px">The S&amp;P 500 is shown through the SPDR S&amp;P 500 ETF (SPY). Company icons and names belong to their owners and are shown only to identify each company; Keel isn't affiliated with any of them.</p>`)}
+  ${sec("terms","Terms of use",`<ul>
+    <li><b>Information, not advice.</b> Keel publishes general research: one formula applied the same way to every stock. It isn't personalized investment, tax or legal advice, and nothing here recommends buying or selling any security.</li>
+    <li><b>No guarantees.</b> The data comes from third parties and can be late, incomplete or wrong. Scores and ratings describe the past and don't predict returns. Check anything important at the source before you act on it.</li>
+    <li><b>Your decisions are yours.</b> You use Keel at your own risk. Keel and Gizlen Global aren't liable for losses from using the site.</li>
+    <li><b>Sharing.</b> You're welcome to link to Keel, share stock pages and quote scores with credit. Don't present Keel's scores as your own advice or suggest Keel endorses you.</li>
+    <li><b>Changes.</b> The formula, features and these terms can change; the <a href="#record">track record</a> stays public either way.</li></ul>`)}
+  ${sec("privacy","Privacy",`<ul>
+    <li><b>No accounts, no cookies, no ads.</b> Keel doesn't ask who you are.</li>
+    <li><b>Your watchlist, weights, filters, theme and portfolio stay in your browser</b> (local storage). The portfolio check-up runs entirely on your device; nothing you paste is sent anywhere. Clearing your browser's site data removes all of it.</li>
+    <li><b>Visitor counts:</b> ${ANALYTICS?"Keel uses Cloudflare Web Analytics, which counts visits without cookies and without tracking you across sites.":"none at the moment. If they're turned on, Keel will use a cookie-free service and say so here."}</li>
+    <li><b>Services the page loads:</b> the site is hosted on GitHub Pages and fonts come from Google Fonts, so those services see your IP address like any web request. Company icons are served from Keel itself.</li>
+    <li><b>Feeds:</b> RSS readers fetch public files; Keel doesn't know who subscribes.</li></ul>`)}
+  ${sec("support","Support",`<p>Found a wrong number, a missing company or a bug? Open an issue on <a href="https://github.com/sgberlin/fred/issues" target="_blank" rel="noopener">GitHub</a> with the ticker and what you expected. The code that builds every score is public in the same place.</p>
+    <p>Keel is powered by <a href="https://gizlenglobal.com/" target="_blank" rel="noopener">Gizlen Global</a>.</p>`)}
+  </div></div>`;
+  if(ABOUT.includes(want)) setTimeout(()=>$("a-"+want)?.scrollIntoView({block:"start"}),0);
+}
+
 // ===================== optional real-time prices =====================
 // Deploy relay/worker.js (free Cloudflare Worker) and paste its address here: watchlist, portfolio
 // and the open stock then get live quotes every 10 seconds while the market is open.
@@ -904,9 +965,9 @@ async function pollRelay(){
 }
 
 // ===================== routing, live, events =====================
-const VIEWS = {scanner:renderScanner,today:renderToday,economy:renderEconomy,record:renderRecord,portfolio:renderPortfolio,map:renderMap,crypto:renderCrypto,earnings:renderEarnings,how:renderHow};
+const VIEWS = {scanner:renderScanner,today:renderToday,economy:renderEconomy,record:renderRecord,portfolio:renderPortfolio,map:renderMap,crypto:renderCrypto,earnings:renderEarnings,how:renderHow,sources:renderAbout,terms:renderAbout,privacy:renderAbout,support:renderAbout};
 function route(){ const h=(location.hash||"#scanner").slice(1); const v=VIEWS[h]?h:"scanner";
-  document.querySelectorAll("nav a").forEach(a=>a.setAttribute("aria-current", a.getAttribute("href")==="#"+v?"page":"false"));
+  document.querySelectorAll("header nav a").forEach(a=>a.setAttribute("aria-current", a.getAttribute("href")==="#"+v?"page":"false"));
   VIEWS[v](); }
 function rerenderAll(keepTyping){
   const h=(location.hash||"#scanner").slice(1);
@@ -929,6 +990,7 @@ async function poll(){ if(document.visibilityState!=="visible") return; const d=
 document.addEventListener("click",e=>{
   const opt=e.target.closest("#jopts li[role=option]"); if(opt&&(opt.dataset.screen||opt.dataset.cmd!=null)){ $("jopts").hidden=true; $("jq").value=""; runOption(opt); return; }
   if(e.target.closest("#theme")) return toggleTheme();
+  if(e.target.closest("[data-keys]")){ e.preventDefault(); return showKeys(); }
   const ug=e.target.closest("[data-ungq]"); if(ug){ F.gq=F.gq.replace(ug.dataset.ungq,""); F.shown=24; F.page=0; saveF(); renderScanner(); return; }
   if(e.target.closest("#copylink")){ const b=e.target.closest("#copylink"); syncURL(); const done=()=>{ b.textContent="Link copied"; setTimeout(()=>b.textContent="Copy link to this list",1600); };
     (navigator.clipboard?.writeText(location.href)||Promise.reject()).then(done).catch(()=>{ prompt("Copy this link:",location.href); }); return; }
@@ -1058,7 +1120,7 @@ Promise.all([getJSON("scores.json"),getJSON("today.json"),getJSON("track.json"),
   if(!d){ $("view").innerHTML=`<h1 style="padding:40px 0">Scores didn't load. Refresh the page to try again.</h1>`; return; }
   TODAY=t; TRACK=tr; FXD=fx; CRYPTO=cr; ingest(d); readURL(); renderWeather(); tick(); route();
   const want=(new URLSearchParams(location.search).get("s")||"").toUpperCase(); if(want&&BY[want]) openStock(want);
-  if(STANDALONE) $("footlinks").hidden=false;
+  if(!STANDALONE) document.querySelectorAll("footer .pub").forEach(a=>a.remove()); $("fyear").textContent=new Date().getFullYear();
   $("foot").textContent=`${fmt(D.count)} US-listed stocks. Prices refresh every ${D.refreshMinutes} minutes in market hours; filings were checked ${new Date(D.fundamentalsAsOf+"T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"})}.`;
   setInterval(tick,20000); setInterval(poll,60000); setInterval(pollRelay,10000);
   getJSON("spark.json").then(j=>{ if(j){ SPARK=j.s; drawSparks(document); } });
@@ -1069,7 +1131,7 @@ window.keelApplyLive=applyLive;
 // config.json (optional): {"relay": "https://keel-relay.<you>.workers.dev", "cfBeacon": "<Cloudflare Web Analytics token>"}
 getJSON("config.json",true).then(c=>{ if(!c) return;
   if(typeof c.relay==="string"&&/^https:\/\//.test(c.relay)) RELAY=c.relay.replace(/\/$/,"");
-  if(STANDALONE&&typeof c.cfBeacon==="string"&&/^[a-f0-9]{32}$/.test(c.cfBeacon)){ const sc=document.createElement("script"); sc.defer=true; sc.src="https://static.cloudflareinsights.com/beacon.min.js"; sc.setAttribute("data-cf-beacon",JSON.stringify({token:c.cfBeacon})); document.head.appendChild(sc); }
+  if(STANDALONE&&typeof c.cfBeacon==="string"&&/^[a-f0-9]{32}$/.test(c.cfBeacon)){ ANALYTICS=true; const sc=document.createElement("script"); sc.defer=true; sc.src="https://static.cloudflareinsights.com/beacon.min.js"; sc.setAttribute("data-cf-beacon",JSON.stringify({token:c.cfBeacon})); document.head.appendChild(sc); }
 });
 if(STANDALONE&&"serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
