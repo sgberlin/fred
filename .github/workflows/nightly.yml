@@ -61,7 +61,7 @@ jobs:
         run: |
           base="${{ steps.pages.outputs.base_url }}"
           [ -n "$base" ] && for f in fundamentals.json spark.json history.json insiders.json foreign.json track.json scorehist.json \
-                   fx.json crypto.json scores.json live.json today.json economy.json attention.json wikimap.json; do
+                   fx.json crypto.json scores.json live.json today.json economy.json attention.json wikimap.json feeds.json; do
             # keep the copy in the repo if the live site doesn't have one yet
             curl -fsS "$base/$f" -o "site/$f.new" && mv "site/$f.new" "site/$f" || rm -f "site/$f.new"
           done
@@ -100,6 +100,13 @@ jobs:
       - name: Crypto refresh
         if: steps.mode.outputs.mode == 'crypto'
         run: python crypto.py site/crypto.json
+
+      - name: Stock pages, preview images, RSS feeds, sitemap
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          pip install --quiet pillow
+          python pages.py site
 
       - uses: actions/upload-pages-artifact@v3
         if: steps.pages.outcome == 'success'

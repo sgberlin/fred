@@ -5,20 +5,22 @@
 // Cloudflare's free plan allows 100,000 requests a day.
 //
 // Deploy: dash.cloudflare.com > Workers & Pages > Create > "Hello World" worker >
-// Edit code > paste this file > Deploy. Then set ALLOWED_ORIGIN below to your site's
-// address and paste the worker's URL into RELAY in site/index.html.
+// Edit code > paste this file > Deploy. Add your own domain to ALLOWED_ORIGINS below if you
+// use one, then put the worker's URL in site/config.json as "relay".
 //
 // GET /quotes?s=AAPL,NVDA,BRK-B  ->  [{"t":"AAPL","px":346.49,"chg":0.18,"time":"..."}, ...]
 
-const ALLOWED_ORIGIN = "https://YOUR-USER.github.io";  // your site's origin, no trailing slash
+// Sites allowed to call this relay (no trailing slash). Add a custom domain here when you set one up.
+const ALLOWED_ORIGINS = ["https://sgberlin.github.io"];
 const MAX_SYMBOLS = 25;
 const CACHE_SECONDS = 10;
 
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    const origin = request.headers.get("Origin") || "";
     const cors = {
-      "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+      "Access-Control-Allow-Origin": ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0],
       "Access-Control-Allow-Methods": "GET",
       "Vary": "Origin",
     };

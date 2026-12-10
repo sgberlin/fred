@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Keel · the open stock score</title>
+<meta name="description" content="Every US-listed stock scored in the open: seven company checks from SEC filings and fourteen chart checks, with every point shown. Free.">
+<!--meta--><!--/meta-->
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f6f2"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1417">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Keel">
+<link rel="alternate" type="application/rss+xml" title="Keel rating changes" href="feed.xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif&display=swap" rel="stylesheet">
 <style>
@@ -229,6 +235,7 @@ footer a{color:var(--soft)}
 </style>
 <footer><div class="wrap">
   <p id="foot"></p>
+  <p id="footlinks" hidden><a href="feed.xml">Rating changes (RSS)</a> · <a href="sitemap.xml">Every stock page</a> · <a href="#how">How the score works</a></p>
   <p>Company figures come from SEC EDGAR filings, insider purchases from SEC Form 4, prices and earnings dates from Nasdaq's public quote pages, currency rates from the European Central Bank, economic data from FRED (Federal Reserve Bank of St. Louis), AI adoption from the Ramp AI Index (© Ramp Business Corporation, via FRED), reader counts from Wikimedia, and crypto prices from CoinGecko and Coinbase. The S&amp;P 500 is shown through the SPDR S&amp;P 500 fund (SPY). Keel is an automated screen of public numbers, not investment advice. <a href="#how">How the score works</a></p>
 </div></footer>
 
@@ -236,6 +243,8 @@ footer a{color:var(--soft)}
 {
 // ===================== basics =====================
 const $ = id => document.getElementById(id);
+// true on the published site; false inside a preview frame, where stock pages and feeds don't exist
+const STANDALONE = (()=>{ try{ return window.top===window && /^https?:$/.test(location.protocol); }catch(e){ return false; } })();
 const fmt = n => n==null?"–":n.toLocaleString("en-US");
 const usd = v => v==null?"–":"$"+v.toLocaleString("en-US",{minimumFractionDigits:v<1?4:2,maximumFractionDigits:v<1?6:2});
 const capf = c => !c?"–":c>=1e12?`$${(c/1e12).toFixed(2)}T`:c>=1e9?`$${(c/1e9).toFixed(1)}B`:c>=1e6?`$${Math.round(c/1e6)}M`:`$${fmt(Math.round(c))}`;
@@ -503,7 +512,8 @@ async function openStock(t){
      <button class="star" data-star="${esc(t)}" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} watchlist">${on?"★":"☆"}</button><button class="x" data-close aria-label="Close">✕</button></div>
    <div style="display:flex;gap:18px;align-items:center;margin-top:18px;flex-wrap:wrap">${ring(s,96)}<div style="flex:1;min-width:200px"><span class="rt lg ${RCLS[r]}">${r}</span>
      <p style="margin:6px 0 0;color:var(--soft)">Ranks <b>${ord(rankOf(s))}</b> of ${fmt(STOCKS.length)}${s.irk&&s.i?` and <b>${ord(s.irk[0])}</b> of ${s.irk[1]} in ${esc(s.i)}`:""}${custom()?" under your weights":""}.</p>
-     <p style="margin:4px 0 0"><b class="num" style="font-size:22px" data-px="${esc(s.t)}">${usd(s.px)}</b> ${chgSpan(s.chg)}</p></div></div>
+     <p style="margin:4px 0 0"><b class="num" style="font-size:22px" data-px="${esc(s.t)}">${usd(s.px)}</b> ${chgSpan(s.chg)}</p>
+     ${STANDALONE?`<p style="margin:8px 0 0;font-size:13px"><a href="s/${encodeURIComponent(s.t)}/" style="color:var(--teal);font-weight:600">${esc(s.t)}'s page</a> <span class="mut">· shareable, with rating alerts</span></p>`:""}</div></div>
    <div class="dsec"><h3>What drives the score</h3><div class="box" style="padding:12px 14px">${waterfall(s,true)}</div></div>
    <div class="dsec"><h3>Last 6 months ${s.r6!=null?`<span class="num ${s.r6>=0?"up":"dn"}">${pct(s.r6,1)}</span>`:""}</h3>${SPARK[t]?`<div class="chart">${sparkSVG(SPARK[t],t,600,200,true)}</div><div class="mut" style="display:flex;justify-content:space-between;font-size:12px"><span>6 months ago</span><span>Low ${usd(SPARK[t][0])} · High ${usd(SPARK[t][1])}</span><span>Today</span></div>`:`<p class="empty">Chart loading or not available.</p>`}</div>
    <div class="dsec" id="dhist"><h3>Score history</h3><p class="empty">Loading…</p></div>
@@ -581,7 +591,7 @@ function renderToday(){
   const ratingPill = (r,v) => `<span class="rt ${RCLS[r]}"><b>${fmtScore(v)}</b>${r}</span>`;
   const ch = arr => arr.map(([t,a,b,o,n])=>stockLine(t,`<span style="display:flex;gap:6px;align-items:center">${ratingPill(a,o)}<span class="mut">→</span>${ratingPill(b,n)}</span>`)).join("");
   const sec = (title, sub, body, empty) => `<section class="box sec"><h2>${title} ${sub?`<small>${sub}</small>`:""}</h2>${body?`<ul class="list">${body}</ul>`:`<p class="empty">${empty}</p>`}</section>`;
-  $("view").innerHTML = `<div class="intro"><div><h1 class="serif">What changed today</h1><p>Rating changes, fresh SEC filings, insider buying and new highs among the best-rated stocks. ${T?`Updated ${ago(T.asOf)}.`:""}</p></div></div>
+  $("view").innerHTML = `<div class="intro"><div><h1 class="serif">What changed today</h1><p>Rating changes, fresh SEC filings, insider buying and new highs among the best-rated stocks. ${T?`Updated ${ago(T.asOf)}.`:""}${STANDALONE?` <a href="feed.xml">Get rating changes by RSS ›</a>`:""}</p></div></div>
    <div class="grid2">
     ${sec("Upgrades", since?`since ${since}`:"", T?.up?.length?ch(T.up.slice(0,15)):"", since?"No rating upgrades yet.":"Rating changes appear once two mornings of scores have been recorded.")}
     ${sec("Downgrades", since?`since ${since}`:"", T?.down?.length?ch(T.down.slice(0,15)):"", since?"No rating downgrades yet.":"Rating changes appear once two mornings of scores have been recorded.")}
@@ -797,7 +807,7 @@ function renderHow(){
 // ===================== optional real-time prices =====================
 // Deploy relay/worker.js (free Cloudflare Worker) and paste its address here: watchlist, portfolio
 // and the open stock then get live quotes every 10 seconds while the market is open.
-const RELAY = "";
+let RELAY = "";   // set in config.json ("relay"), not here
 async function pollRelay(){
   if(!RELAY||document.visibilityState!=="visible"||session().k==="closed") return;
   const open=document.querySelector("#dpanel [data-star]")?.dataset.star;
@@ -896,11 +906,21 @@ Promise.all([getJSON("scores.json"),getJSON("today.json"),getJSON("track.json"),
   ECON=ec; ATT=(at&&at.a)||{}; VEND=ve&&ve.v?ve:null;
   if(!d){ $("view").innerHTML=`<h1 style="padding:40px 0">Scores didn't load. Refresh the page to try again.</h1>`; return; }
   TODAY=t; TRACK=tr; FXD=fx; CRYPTO=cr; ingest(d); renderWeather(); tick(); route();
+  const want=(new URLSearchParams(location.search).get("s")||"").toUpperCase(); if(want&&BY[want]) openStock(want);
+  if(STANDALONE) $("footlinks").hidden=false;
   $("foot").textContent=`${fmt(D.count)} US-listed stocks. Prices refresh every ${D.refreshMinutes} minutes in market hours; filings were checked ${new Date(D.fundamentalsAsOf+"T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"})}.`;
   setInterval(tick,20000); setInterval(poll,60000); setInterval(pollRelay,10000);
   getJSON("spark.json").then(j=>{ if(j){ SPARK=j.s; drawSparks(document); } });
 });
 window.keelApplyLive=applyLive;
+
+// ===================== site settings, analytics, installable app =====================
+// config.json (optional): {"relay": "https://keel-relay.<you>.workers.dev", "cfBeacon": "<Cloudflare Web Analytics token>"}
+getJSON("config.json",true).then(c=>{ if(!c) return;
+  if(typeof c.relay==="string"&&/^https:\/\//.test(c.relay)) RELAY=c.relay.replace(/\/$/,"");
+  if(STANDALONE&&typeof c.cfBeacon==="string"&&/^[a-f0-9]{32}$/.test(c.cfBeacon)){ const sc=document.createElement("script"); sc.defer=true; sc.src="https://static.cloudflareinsights.com/beacon.min.js"; sc.setAttribute("data-cf-beacon",JSON.stringify({token:c.cfBeacon})); document.head.appendChild(sc); }
+});
+if(STANDALONE&&"serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
 </script>
 </body>
