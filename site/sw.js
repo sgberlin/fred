@@ -1,6 +1,6 @@
 // Keel service worker: opens instantly and works offline with the last data you saw.
 // Pages and data always try the network first, so nothing is ever older than it has to be.
-const CACHE = "keel-v4";
+const CACHE = "keel-v5";
 const SHELL = ["app", "app.html", "manifest.webmanifest", "icons/icon-192.png", "config.json", "fonts/fonts.css", "fonts/instrument-sans.woff2", "js/forms.js", "js/share.js"];
 
 self.addEventListener("install", e => {
@@ -29,4 +29,22 @@ self.addEventListener("fetch", e => {
       return m || net;
     }));
   }
+});
+
+// notifications from Keel (rating changes, price targets, insider buys, earnings)
+self.addEventListener("push", e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: "Keel", body: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(d.title || "Keel", {
+    body: d.body || "", icon: "icons/icon-192.png", badge: "icons/icon-192.png", tag: d.tag || "keel", renotify: true,
+    data: { url: d.url || "app" }
+  }));
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || "app", self.registration.scope).href;
+  e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then(cs => {
+    for (const c of cs) if (new URL(c.url).origin === new URL(url).origin && "focus" in c) { c.navigate(url); return c.focus(); }
+    return clients.openWindow(url);
+  }));
 });

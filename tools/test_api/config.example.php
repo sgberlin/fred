@@ -4,5 +4,5 @@
   'db' => ['dsn' => 'sqlite:/tmp/keelpriv/keel.sqlite', 'user' => null, 'pass' => null],
   'mail' => ['transport' => 'log', 'log' => '/tmp/keelpriv/mail.log', 'address' => 'Gizlen Global LLC, 123 Test St, Ridgefield, NJ 07657'],
   'stripe' => ['secret' => 'sk_test_x', 'webhook' => 'whsec_test', 'price_month' => 'price_m', 'price_year' => 'price_y', 'api' => 'http://127.0.0.1:8792'],
-  'pow_bits' => 12, 'cookie_name' => 'keel', 'cookie_secure' => false, 'check_mx' => false,
+  'pow_bits' => 12, 'cookie_name' => 'keel', 'cookie_secure' => false, 'check_mx' => false, 'push_test_any' => true,
 ];

@@ -28,6 +28,8 @@
     if (navigator.share) scope.querySelectorAll(".shr [data-share]").forEach(b => { b.hidden = false; });
   }
   document.addEventListener("click", async e => {
+    const ct = e.target.closest("[data-copytext]");
+    if (ct) { const el = document.getElementById(ct.dataset.copytext); try { await navigator.clipboard.writeText(el.value || el.textContent); const t = ct.textContent; ct.textContent = "Copied"; setTimeout(() => { ct.textContent = t; }, 1500); } catch (err) { el.select && el.select(); } return; }
     const b = e.target.closest(".shr [data-share], .shr [data-copy]"); if (!b) return;
     const row = b.closest(".shr"), url = row.dataset.url, text = row.dataset.text;
     if (b.hasAttribute("data-share")) { try { await navigator.share({ title: "Keel", text, url }); } catch (err) {} return; }

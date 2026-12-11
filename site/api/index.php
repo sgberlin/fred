@@ -25,6 +25,9 @@ $route = trim((string)($_GET['r'] ?? ''), '/');
 if ($route === '') { $p = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: ''; $route = trim(preg_replace('#^.*?/api/?#', '', $p), '/'); }
 $M = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
+// the MCP server for AI assistants answers its own methods (and allows other origins, since it serves public data only)
+if ($route === 'mcp') { require __DIR__ . '/mcp.php'; try { mcp_handle(); } catch (Throwable $e) { error_log('keel mcp: ' . $e->getMessage()); fail(500, 'Something went wrong on our side.', 'server'); } }
+
 try {
     switch ("$M $route") {
 
@@ -98,6 +101,30 @@ try {
         out(['ok' => true, 'next' => '/app#account?' . ($new ? 'welcome=1' : 'signedin=1')]);
     }
 
+    // notifications on phones and computers
+    case 'GET push-key': require __DIR__ . '/push.php'; out(['ok' => true, 'key' => vapid()['pub']]);
+    case 'POST push-sub': {
+        same_origin(); $u = require_user(); $b = body(); require __DIR__ . '/push.php';
+        $sub = $b['sub'] ?? []; $ep = (string)($sub['endpoint'] ?? ''); $p = (string)($sub['keys']['p256dh'] ?? ''); $a = (string)($sub['keys']['auth'] ?? '');
+        if (strlen($ep) > 1000 || !push_host_ok($ep) || strlen(b64u_dec($p)) !== 65 || strlen(b64u_dec($a)) !== 16) fail(400, 'This browser\'s notification service isn\'t supported.', 'pushsub');
+        if ((int)(one('SELECT COUNT(*) n FROM push_subs WHERE user_id=?', [(int)$u['id']])['n'] ?? 0) >= 10) fail(400, 'Notifications are on for 10 devices already. Turn one off first.', 'pushmax');
+        q('DELETE FROM push_subs WHERE hash=?', [h($ep)]);
+        q('INSERT INTO push_subs (hash, user_id, endpoint, p256dh, auth, created) VALUES (?, ?, ?, ?, ?, ?)', [h($ep), (int)$u['id'], $ep, $p, $a, now()]);
+        out(['ok' => true]);
+    }
+    case 'POST push-unsub': {
+        same_origin(); $u = require_user(); $b = body();
+        if (!empty($b['all'])) q('DELETE FROM push_subs WHERE user_id=?', [(int)$u['id']]);
+        else q('DELETE FROM push_subs WHERE hash=? AND user_id=?', [h((string)($b['endpoint'] ?? '')), (int)$u['id']]);
+        out(['ok' => true]);
+    }
+    case 'POST push-test': {
+        same_origin(); $u = require_user(); require __DIR__ . '/push.php';
+        if (limited('pt|' . $u['id'], 5, 3600)) fail(429, 'Try again in a little while.', 'rate');
+        $n = push_user((int)$u['id'], 'Keel notifications are on', 'You\'ll hear from Keel here when your stocks change.', site() . '/app#watchlist', 'test');
+        out(['ok' => true, 'sent' => $n]);
+    }
+
     case 'GET me': {
         $u = current_user();
         out($u ? me($u) : ['ok' => true, 'signedIn' => false]);
@@ -114,6 +141,10 @@ try {
             'watch' => array_values(array_slice(array_filter((array)($d['watch'] ?? []), fn($t) => is_string($t) && preg_match('/^[A-Z0-9.\-]{1,10}$/', $t)), 0, 500)),
             'paper' => is_array($d['paper'] ?? null) ? $d['paper'] : null,
             'screens' => array_values(array_slice(array_filter((array)($d['screens'] ?? []), fn($s) => is_array($s) && isset($s['n'], $s['q']) && strlen((string)$s['n']) <= 60 && strlen((string)$s['q']) <= 600), 0, 50)),
+            'targets' => (object)array_slice(array_filter(array_map(fn($x) => is_array($x) ? ['a' => is_numeric($x['a'] ?? null) && $x['a'] > 0 ? (float)$x['a'] : null, 'b' => is_numeric($x['b'] ?? null) && $x['b'] > 0 ? (float)$x['b'] : null] : null, (array)($d['targets'] ?? [])),
+                fn($x, $t) => $x && ($x['a'] || $x['b']) && preg_match('/^[A-Z0-9.\-]{1,10}$/', (string)$t), ARRAY_FILTER_USE_BOTH), 0, 200, true),
+            'kinds' => ['insider' => !empty($d['kinds']['insider']), 'earnings' => !empty($d['kinds']['earnings']), 'flagship' => !empty($d['kinds']['flagship'])],
+            'holdings' => array_values(array_slice(array_filter(array_map(fn($h) => is_array($h) && preg_match('/^[A-Z0-9.\-]{1,10}$/', (string)($h['t'] ?? '')) ? array_filter(['t' => $h['t'], 'q' => is_numeric($h['q'] ?? null) ? (float)$h['q'] : null, 'w' => is_numeric($h['w'] ?? null) ? (float)$h['w'] : null], fn($v) => $v !== null) : null, (array)($d['holdings'] ?? []))), 0, 500)),
         ];
         $j = json_encode($clean);
         if (strlen($j) > 200000) fail(413, 'That is more than an account can hold.', 'size');
@@ -201,6 +232,7 @@ try {
             try { stripe('DELETE', '/v1/subscriptions/' . rawurlencode($u['stripe_sub'])); } catch (Throwable $e) { fail(502, 'We couldn\'t cancel your subscription automatically. Please email info@keelratings.com.', 'stripe'); }
         }
         q('DELETE FROM sessions WHERE user_id=?', [(int)$u['id']]);
+        q('DELETE FROM push_subs WHERE user_id=?', [(int)$u['id']]);
         q('UPDATE users SET referred_by=NULL WHERE referred_by=?', [(int)$u['id']]);
         q('DELETE FROM users WHERE id=?', [(int)$u['id']]);
         set_cookie('', 1);

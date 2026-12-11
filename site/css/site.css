@@ -286,3 +286,7 @@ footer{border-top:1px solid var(--line);padding:56px 0 40px;margin-top:0;backgro
   body[data-page=index] footer{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
 }
 html{-webkit-tap-highlight-color:transparent}
+
+.fjoin{display:grid;gap:6px;margin-top:16px;max-width:360px}.fjoin label{font-size:13px;color:var(--soft);font-weight:600}
+.fjoin span{display:flex;gap:6px}.fjoin input[type=email]{flex:1;min-width:0;min-height:var(--h-ctl);border:1px solid var(--line2);border-radius:var(--r-ctl);background:var(--bg);padding:0 10px;font-size:15px}
+footer .fmsg{max-width:360px}
