@@ -285,6 +285,8 @@ def ring(r, total):
             f'<circle cx="48" cy="48" r="{R}" fill="none" stroke="{col}" stroke-width="6" stroke-linecap="round" '
             f'stroke-dasharray="{C*pctile:.1f} {C:.1f}" transform="rotate(-90 48 48)"/></svg><span>{e(score_txt(r["score"]))}</span></div>')
 
+EXTRA = {}
+
 def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
     t, nm = r["t"], short(r["n"])
     url = f"{BASE}/s/{t}/"
@@ -310,6 +312,27 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
     if r.get("e"):
         d = datetime.fromisoformat(r["e"][0])
         extra.append(f"<li><span><b>Next earnings.</b> {d.strftime('%B')} {d.day}, {d.year}{(', ' + e(r['e'][1])) if r['e'][1] else ''} (Nasdaq; dates can move).</span></li>")
+    dv = (EXTRA.get("div") or {}).get("v", {}).get(t)
+    if dv and r.get("px") and (r.get("ccy") in (None, "USD")) and 0 < dv[0] / r["px"] * 100 <= 20:
+        raises = "10 or more years in a row" if dv[2] >= 10 else f"{dv[2]} year{'s' if dv[2] != 1 else ''} in a row" if dv[2] else "not last year"
+        extra.append(f"<li><span><b>Dividends.</b> Paid {e(money(dv[0]))} a share in {dv[1]}, a {dv[0] / r['px'] * 100:.2f}% yield at this price; "
+                     f"raised {raises}{f', paying out {dv[4]}% of earnings' if dv[4] is not None else ''} (SEC filings).</span></li>")
+    fd = (EXTRA.get("funds") or {}).get("v", {}).get(t)
+    if fd:
+        n, np_, sh, shp, val, pc, op, cl, top = fd
+        ch = (sh / shp - 1) * 100 if np_ >= 20 and shp > 0 and sh / shp <= 4 else None
+        try:
+            wd = datetime.fromisoformat(EXTRA["funds"]["asOf"]); when = f"{wd.strftime('%B')} {wd.day}, {wd.year}"
+        except (KeyError, ValueError):
+            when = "the latest quarter's end"
+        holders = ", ".join(x[0] for x in top[:3])
+        shares = "" if ch is None else f", with {abs(ch):.1f}% {'more' if ch >= 0 else 'fewer'} shares"
+        extra.append(f"<li><span><b>Fund ownership.</b> {n:,} funds held it on {e(when)} ({'+' if n >= np_ else MINUS}{abs(n - np_):,} from the quarter before){shares}. "
+                     f"Largest holders: {e(holders)} (SEC Form 13F).</span></li>")
+    sv = (EXTRA.get("shorts") or {}).get("v", {}).get(t)
+    if sv:
+        extra.append(f"<li><span><b>Short selling.</b> {sv[2]}% of reported trades over the last 5 days were short sales, against a 20-day normal of {sv[1]}% "
+                     f"(FINRA daily short volume; most stocks run 40-55%).</span></li>")
     if r.get("r6") is not None:
         extra.append(f"<li><span><b>Last 6 months.</b> The price is {'up' if r['r6'] >= 0 else 'down'} {p1(r['r6'])}.</span></li>")
     hist = "".join(
@@ -371,6 +394,7 @@ def main():
                           "Every upgrade and downgrade in the Keel stock ratings, newest first.", items[:200], BASE + "/feed.xml"))
     og = og_images(rows, D)
     logos = set(load("logos/index.json", []) or [])
+    EXTRA.update(div=load("dividends.json"), funds=load("funds.json"), shorts=load("shorts.json"))
     write("s/page.css", CSS)
     try:
         asof_txt = datetime.fromisoformat(D["asOf"]).strftime("%b %-d, %Y %-I:%M %p ET")

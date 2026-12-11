@@ -208,6 +208,20 @@ def main(site, fund_src=None):
     mins = now.hour * 60 + now.minute
     frac = min(1.0, max(0.1, (mins - 570) / 390)) if market and market.get("business") and mins < 960 else 1.0
 
+    # returns over a week, a month and the year so far, from the stored daily closes
+    try:
+        with open(os.path.join(site, "history.json")) as fh:
+            HH = json.load(fh)
+        hd = HH["dates"]; y0 = max((i for i, d in enumerate(hd) if d < f"{now.year}-01-01"), default=None)
+    except (OSError, ValueError, KeyError):
+        HH, hd, y0 = {"c": {}}, [], None
+    def period(t, px):
+        c = HH["c"].get(t) or []
+        if not px or len(c) < 6: return None, None, None
+        pick = lambda i: c[i] if -len(c) <= i < len(c) and c[i] else None
+        r = lambda base: round((px / base - 1) * 100, 2) if base else None
+        return r(pick(-5)), r(pick(-21)), r(pick(y0) if y0 is not None and y0 < len(c) else None)
+
     rows = []
     fxr = F.get("fx", {})
     for row in F["rows"]:
@@ -227,7 +241,7 @@ def main(site, fund_src=None):
                      "cap": round(cap), "px": px, "chg": round(chg, 2), "fy": fy, "f": f, "score": total,
                      "bits": bits, "passed": passed, "r6": r6, "rsi": b and b.get("rsi"), "volx": volx,
                      "hi": b and max(b["hi"], px), "lo": b and min(b["lo"], px), "g": grades(f, passed),
-                     "e": F.get("earnings", {}).get(t)})
+                     "e": F.get("earnings", {}).get(t), "per": period(t, px)})
 
     # overall rank, label cutoffs, industry rank
     scores = sorted(r["score"] for r in rows)
@@ -306,7 +320,7 @@ def main(site, fund_src=None):
     head = {"asOf": now.isoformat(), "livePrices": len(live), "fundamentalsAsOf": F["asOf"], "count": n, "market": market,
             "refreshMinutes": 15, "labels": cut, "health": health, "checks": T.CHECKS}
     cols = ["t", "n", "s", "i", "cap", "px", "chg", "fy", "f", "score", "under", "ir", "bits", "passed",
-            "r6", "rsi", "volx", "hi", "lo", "g", "e", "ins", "ccy"]
+            "r6", "rsi", "volx", "hi", "lo", "g", "e", "ins", "ccy", "per"]
     full = dict(head, fields=cols, rows=[[r[c] for c in cols] for r in rows])
     lcols = ["t", "px", "chg", "score", "under", "ir", "bits", "passed", "r6", "volx", "g"]
     live = dict(head, fields=lcols + ["pe"], r=[[r[c] for c in lcols] + [r["f"][5]] for r in rows])

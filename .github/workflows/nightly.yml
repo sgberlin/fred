@@ -61,7 +61,8 @@ jobs:
         run: |
           base="${{ steps.pages.outputs.base_url }}"
           [ -n "$base" ] && for f in fundamentals.json spark.json history.json insiders.json foreign.json track.json scorehist.json \
-                   fx.json crypto.json scores.json live.json today.json economy.json attention.json wikimap.json feeds.json; do
+                   fx.json crypto.json scores.json live.json today.json economy.json attention.json wikimap.json feeds.json \
+                   funds.json dividends.json shorts.json shorts_raw.json; do
             # keep the copy in the repo if the live site doesn't have one yet
             curl -fsS "$base/$f" -o "site/$f.new" && mv "site/$f.new" "site/$f" || rm -f "site/$f.new"
           done
@@ -103,11 +104,19 @@ jobs:
         if: steps.mode.outputs.mode == 'crypto'
         run: python crypto.py site/crypto.json
 
-      - name: Company icons, stock pages, preview images, RSS feeds, sitemap
+      - name: Short selling, dividends, fund ownership, icons, stock pages, previews, feeds, sitemap
         env:
           SITE_URL: ${{ steps.pages.outputs.base_url }}
         run: |
           pip install --quiet pillow
+          if [ "${{ steps.mode.outputs.mode }}" != "crypto" ]; then
+            python shorts.py site || echo "short volume skipped this run"
+            python dividends.py site || echo "dividends skipped this run"
+          fi
+          # 13F data changes quarterly: check each morning, or right away if the site has none yet
+          if [ "${{ steps.mode.outputs.mode }}" = "full" ] || [ ! -f site/funds.json ]; then
+            python funds.py site || echo "fund ownership skipped this run"
+          fi
           python logos.py site || echo "icons skipped this run"
           python pages.py site
 
