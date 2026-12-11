@@ -106,7 +106,8 @@ jobs:
 
       - name: Short selling, dividends, fund ownership, icons, stock pages, previews, feeds, sitemap
         env:
-          SITE_URL: ${{ steps.pages.outputs.base_url }}
+          # set the repository variable SITE_URL to https://keelratings.com once the domain is live
+          SITE_URL: ${{ vars.SITE_URL || steps.pages.outputs.base_url }}
         run: |
           pip install --quiet pillow
           if [ "${{ steps.mode.outputs.mode }}" != "crypto" ]; then
@@ -119,6 +120,45 @@ jobs:
           fi
           python logos.py site || echo "icons skipped this run"
           python pages.py site
+
+      # keelratings.com on Hostinger. Skipped until the SSH key secret and host variables exist.
+      # Variables: HOSTINGER_HOST, HOSTINGER_PORT (65002), HOSTINGER_USER, HOSTINGER_PATH (domains/keelratings.com/public_html)
+      # Secrets:   HOSTINGER_SSH_KEY, and for accounts KEEL_SECRET, KEEL_DB_DSN, KEEL_DB_USER, KEEL_DB_PASS, KEEL_SMTP_PASS,
+      #            KEEL_POSTAL_ADDRESS, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, STRIPE_PRICE_MONTH, STRIPE_PRICE_YEAR
+      - name: Publish to keelratings.com
+        env:
+          SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+          HOST: ${{ vars.HOSTINGER_HOST }}
+          PORT: ${{ vars.HOSTINGER_PORT || '65002' }}
+          USERNAME: ${{ vars.HOSTINGER_USER }}
+          DEST: ${{ vars.HOSTINGER_PATH || 'domains/keelratings.com/public_html' }}
+          HOSTKEY: ${{ vars.HOSTINGER_HOSTKEY }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://keelratings.com' }}
+          KEEL_SECRET: ${{ secrets.KEEL_SECRET }}
+          KEEL_DB_DSN: ${{ secrets.KEEL_DB_DSN }}
+          KEEL_DB_USER: ${{ secrets.KEEL_DB_USER }}
+          KEEL_DB_PASS: ${{ secrets.KEEL_DB_PASS }}
+          KEEL_SMTP_PASS: ${{ secrets.KEEL_SMTP_PASS }}
+          KEEL_POSTAL_ADDRESS: ${{ secrets.KEEL_POSTAL_ADDRESS }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          STRIPE_PRICE_MONTH: ${{ secrets.STRIPE_PRICE_MONTH }}
+          STRIPE_PRICE_YEAR: ${{ secrets.STRIPE_PRICE_YEAR }}
+        run: |
+          if [ -z "$SSH_KEY" ] || [ -z "$HOST" ] || [ -z "$USERNAME" ]; then echo "keelratings.com not connected yet: skipping"; exit 0; fi
+          umask 077; mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/keel
+          if [ -n "$HOSTKEY" ]; then echo "[$HOST]:$PORT $HOSTKEY" > ~/.ssh/known_hosts; else ssh-keyscan -p "$PORT" "$HOST" > ~/.ssh/known_hosts 2>/dev/null; fi
+          SSH="ssh -i $HOME/.ssh/keel -p $PORT -o BatchMode=yes -o StrictHostKeyChecking=yes"
+          # the keelratings.com copy has accounts switched on
+          rm -rf /tmp/www && cp -r site /tmp/www
+          python -c "import json; p='/tmp/www/config.json'; c=json.load(open(p)); c['api']='/api'; json.dump(c, open(p,'w'))"
+          rsync -az --delete-after --exclude '.well-known/' --exclude '.user.ini' --exclude 'cgi-bin/' -e "$SSH" /tmp/www/ "$USERNAME@$HOST:$DEST/"
+          if [ -n "$KEEL_SECRET" ] && [ -n "$KEEL_DB_DSN" ]; then
+            PRIV="$(dirname "$DEST")/keel-private"
+            python tools/keel_config.py | $SSH "$USERNAME@$HOST" "mkdir -p '$PRIV' && chmod 700 '$PRIV' && umask 077 && cat > '$PRIV/config.php.new' && mv '$PRIV/config.php.new' '$PRIV/config.php'"
+          fi
+          rm -f ~/.ssh/keel
 
       - uses: actions/upload-pages-artifact@v3
         if: steps.pages.outcome == 'success'

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the Keel Score works · methodology</title>
+<meta name="description" content="The Keel Score adds up company checks from SEC filings and fourteen chart checks. Every point, every threshold and every data source, explained.">
+<!--meta--><!--/meta-->
+<meta name="theme-color" content="#0b1020">
+<script>try{if(localStorage.getItem("keel-theme")==="\"light\"")document.documentElement.dataset.theme="light"}catch(e){}</script>
+<link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="alternate" type="application/rss+xml" title="Keel rating changes" href="feed.xml">
+<link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts/fonts.css"><link rel="stylesheet" href="css/site.css">
+<script src="js/site.js" defer></script>
+</head>
+<body data-page="methodology" data-base="">
+<a class="skip" href="#main">Skip to content</a>
+<header class="hd"><div class="wrap">
+  <a class="brand" href="./" aria-label="Keel home"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="var(--brand)"/><path d="M6 13h22l-3.5 7.5a3 3 0 0 1-2.7 1.7H12.2a3 3 0 0 1-2.7-1.7Z" fill="var(--on-brand)"/><path d="M17 22.2v6.3" stroke="var(--on-brand)" stroke-width="2.6" stroke-linecap="round"/><path d="M17 6v6.2M17 6l5.5 6.2H17" fill="var(--on-brand)" stroke="var(--on-brand)" stroke-width="1.4" stroke-linejoin="round"/></svg><b>Keel</b></a>
+  <nav aria-label="Main"><a href="app">Rankings</a><a href="methodology" aria-current="page">How it works</a><a href="pricing">Pricing</a><a href="app#today">Today</a></nav>
+  <div class="act"><button class="themebtn" id="theme" type="button" aria-label="Switch theme" title="Switch theme"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path class="moon" d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg></button><a class="ghost sm" href="app#account" data-signin>Sign in</a><a class="cta sm" href="./#start">Start free</a></div>
+</div></header>
+<main id="main" class="wrap doc">
+<nav class="toc" aria-label="On this page"><a href="#score">The score</a><a href="#company">Company checks</a><a href="#chart">Chart checks</a><a href="#ratings">Ratings</a><a href="#grades">Grades and weights</a><a href="#extra">Also on each stock</a><a href="#data">Data and timing</a><a href="#limits">Limits</a></nav>
+<article>
+<span class="eyebrow">Methodology</span>
+<h1 class="serif">How the Keel Score works</h1>
+<p class="upd">Keel scores <span data-stat="total">4,000+</span> US-listed stocks with one public formula. This page lists every rule. The code that applies them is <a href="https://github.com/sgberlin/fred" target="_blank" rel="noopener">on GitHub</a>.</p>
+
+<h2 id="score">The score in one sentence</h2>
+<p>The Keel Score is the sum of points from seven company checks, read from each company's latest annual SEC filing, plus points from fourteen chart checks on a year of daily prices. A stock passing everything scores +29; one failing everything scores −24. Nothing is adjusted by hand, and no company can pay for coverage or a better score.</p>
+<div class="callout">Every stock page shows each check, the number behind it and the points it earned, so you can see exactly why a stock is rated the way it is.</div>
+
+<h2 id="company">Seven company checks, from SEC filings</h2>
+<p>Figures come from the financial data companies file with the SEC (XBRL), comparing the latest fiscal year with the year before. A stock needs at least five of the seven to be scored.</p>
+<div class="tw"><table>
+<thead><tr><th>Check</th><th>What it measures</th><th>Points</th></tr></thead>
+<tbody>
+<tr><td><b>Earnings growth</b></td><td>Earnings per share vs a year earlier: +40% or more earns 4, +20% earns 3, +10% earns 2, flat or up earns 1, down to −15% loses 1, worse loses 3. Swinging from a loss to a profit earns 2.</td><td>−3 to +4</td></tr>
+<tr><td><b>Sales growth</b></td><td>Revenue vs a year earlier: +25% or more earns 3, +10% earns 2, +3% earns 1, roughly flat earns 0, down more than 3% loses 2.</td><td>−2 to +3</td></tr>
+<tr><td><b>Profitability</b></td><td>Net income as a share of sales: 25% or more earns 3, 15% earns 2, 5% earns 1, break-even earns 0, a loss loses 2.</td><td>−2 to +3</td></tr>
+<tr><td><b>Cash generation</b></td><td>Free cash flow (operating cash flow minus capital spending) as a share of sales: 20% earns 3, 10% earns 2, 3% earns 1, 0% earns 0, burning cash loses 2.</td><td>−2 to +3</td></tr>
+<tr><td><b>Balance sheet</b></td><td>Net debt divided by EBITDA: net cash earns 3, up to 1× earns 2, up to 2.5× earns 1, up to 4× loses 1, more (or negative EBITDA with debt) loses 3.</td><td>−3 to +3</td></tr>
+<tr><td><b>Valuation</b></td><td>Price to last year's earnings (P/E), recalculated with every price update: 15 or less earns 3, 25 earns 2, 35 earns 1, 60 earns 0, higher or loss-making loses 2.</td><td>−2 to +3</td></tr>
+<tr><td><b>Share count</b></td><td>Change in shares outstanding: shrinking 2% or more (buybacks) earns 3, flat or shrinking earns 2, up to +2% earns 1, up to +5% loses 1, more dilution loses 3.</td><td>−3 to +3</td></tr>
+</tbody></table></div>
+<p>Companies that report in another currency or under international rules are read from their own SEC data. Growth, margins and debt are ratios, so currency doesn't matter; for the P/E, profits are converted to dollars at the European Central Bank's daily rate.</p>
+
+<h2 id="chart">Fourteen chart checks, from daily prices</h2>
+<p>Each check passes or fails. Chart points are the number passed minus 7, so they run from −7 to +7. Ten or more passing is labeled "Trending up"; four or fewer is "Trending down".</p>
+<ol>
+<li>Above its 20-day average</li><li>Above its 50-day average</li><li>Above its 200-day average</li><li>20-day average above the 50-day</li><li>50-day average above the 200-day</li><li>200-day average rising</li><li>50-day average rising</li><li>Within 15% of its 52-week high</li><li>At least 30% above its 52-week low</li><li>Up over 3 months</li><li>Up over 6 months</li><li>Beating the S&amp;P 500 over 6 months</li><li>Healthy momentum (RSI between 40 and 75)</li><li>More volume on up days than down days</li>
+</ol>
+
+<h2 id="ratings">Ratings: where a score ranks today</h2>
+<p>Each day every score is ranked against all US-listed stocks Keel covers, and the rating comes from where it falls. Because ratings are relative, the share of stocks in each rating stays the same; the score needed to reach each one moves with the market.</p>
+<div class="tw"><table><thead><tr><th>Rating</th><th>Share of stocks</th></tr></thead><tbody>
+<tr><td><span class="rt r-flag">Flagship</span></td><td>Top 2%</td></tr><tr><td><span class="rt">Steady</span></td><td>Next 8% (to the top 10%)</td></tr><tr><td><span class="rt">Sound</span></td><td>Next 25% (to the top 35%)</td></tr><tr><td><span class="rt">Fair</span></td><td>Middle 30%</td></tr><tr><td><span class="rt">Choppy</span></td><td>Next 20%</td></tr><tr><td><span class="rt r-rough">Rough</span></td><td>Bottom 15%</td></tr>
+</tbody></table></div>
+<p>Every change of rating is recorded in the public <a href="app#record">track record</a> and the <a href="feed.xml">rating changes feed</a>.</p>
+
+<h2 id="grades">Grades and your own weights</h2>
+<p>The checks roll up into five A to F grades with fixed cutoffs, so an A means the same thing every day: <b>Value</b> (valuation), <b>Growth</b> (earnings and sales growth), <b>Profitability</b> (margins and free cash flow), <b>Health</b> (debt and share count) and <b>Momentum</b> (the chart checks).</p>
+<p>In the rankings you can weight each group from 0 to 2× and add <b>insider buying</b>: open-market purchases by officers and directors in the last 30 days, from SEC Form 4, worth up to 3 points. Every stock is then re-scored and re-ranked in your browser. The published Keel Score always uses equal weights and leaves insider buying out.</p>
+
+<h2 id="extra">Also on each stock, not part of the score</h2>
+<ul>
+<li><b>Fund ownership</b>: how many funds held the stock at the end of the last quarter and how their holdings changed, from SEC Form 13F. Funds over $100 million must file within 45 days of each quarter's end.</li>
+<li><b>Short selling</b>: the share of each day's reported trades that were short sales, from FINRA, against the stock's own 20-day normal.</li>
+<li><b>Dividends</b>: dividends per share, years of raises and payout ratio, from SEC filings. Yields above 20% usually reflect a one-off payout or share split and aren't shown.</li>
+<li><b>Attention</b>: daily Wikipedia readers, which can flag a stock suddenly in the news.</li>
+</ul>
+
+<h2 id="data">Data and timing</h2>
+<ul>
+<li>Prices, chart checks, valuation, scores and ranks: every 15 minutes while the US market is open, from Nasdaq. Prices can be delayed by 15 minutes or more.</li>
+<li>Company figures from filings, insider purchases and earnings dates: every weekday morning, from SEC EDGAR and Nasdaq.</li>
+<li>Fund holdings: each quarter, after the 13F filing deadline. Short sale volume: every trading day.</li>
+</ul>
+<p>The <a href="app#sources">data sources page</a> lists every source.</p>
+
+<h2 id="limits">What the score can't tell you</h2>
+<ul>
+<li>It describes the past: last year's filings and the last year of prices. It doesn't predict returns, and a high score can fall quickly.</li>
+<li>It knows nothing about you: your goals, timeline, taxes or what you already own.</li>
+<li>Filings can be restated, and data feeds can be late or wrong. Check anything important at the source.</li>
+<li>Some businesses, such as banks, insurers and young biotech companies, report in ways a single formula reads imperfectly. Compare them with their own industry; every stock page shows its rank there.</li>
+</ul>
+<p>Keel is general research, not investment advice. See the <a href="disclaimer">Disclaimer</a>.</p>
+</article>
+</main>
+
+<footer><div class="wrap">
+  <div class="fgrid">
+    <div><a class="brand" href="./" aria-label="Keel home"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="var(--brand)"/><path d="M6 13h22l-3.5 7.5a3 3 0 0 1-2.7 1.7H12.2a3 3 0 0 1-2.7-1.7Z" fill="var(--on-brand)"/><path d="M17 22.2v6.3" stroke="var(--on-brand)" stroke-width="2.6" stroke-linecap="round"/><path d="M17 6v6.2M17 6l5.5 6.2H17" fill="var(--on-brand)" stroke="var(--on-brand)" stroke-width="1.4" stroke-linejoin="round"/></svg><b>Keel</b></a><p>Every US stock, scored in the open. One public formula, every point shown, updated every 15 minutes in market hours.</p></div>
+    <div><h2>Product</h2><a href="app">Rankings</a><a href="app#today">What changed today</a><a href="app#map">Market map</a><a href="app#compare">Compare stocks</a><a href="app#record">Track record</a><a href="pricing">Pricing</a></div>
+    <div><h2>Learn</h2><a href="methodology">How the score works</a><a href="app#sources">Data sources</a><a href="sitemap.xml">Every stock page</a><a href="feed.xml">Rating alerts (RSS)</a><a href="llms.txt">For AI assistants</a></div>
+    <div><h2>Company</h2><a href="contact">Contact</a><a href="app#account">Refer a friend</a><a href="https://gizlenglobal.com/" target="_blank" rel="noopener">Gizlen Global</a><a href="https://github.com/sgberlin/fred" target="_blank" rel="noopener">Source code</a></div>
+    <div><h2>Legal</h2><a href="terms">Terms of Service</a><a href="privacy">Privacy Policy</a><a href="disclaimer">Disclaimer</a><a href="privacy#choices">Your privacy choices</a></div>
+  </div>
+  <div class="fine">
+    <p><b>Keel publishes information only.</b> Keel is published by Gizlen Global LLC, which is not registered as an investment adviser or broker-dealer with the SEC, FINRA or any state. Keel does not execute trades, hold funds or securities, or give advice tailored to anyone's situation. Ratings, scores and other content are general and impersonal, produced by the same published formula for every reader, and are not a recommendation to buy, sell or hold any security.</p>
+    <p>Investing involves risk, including the possible loss of principal. Past performance, including Keel's published track record, does not guarantee future results. Data comes from public sources such as SEC EDGAR, FINRA and Nasdaq, may be delayed, incomplete or wrong, and is provided "as is." Check important information at the source and consider consulting a licensed professional before investing. See the full <a href="disclaimer">Disclaimer</a>.</p>
+    <p>Company names, tickers and logos belong to their owners and appear only to identify each company; Keel is not affiliated with or endorsed by them.</p>
+  </div>
+  <div class="fbase"><span>© <span id="fyear">2026</span> Gizlen Global LLC · Ridgefield, New Jersey · <a href="mailto:info@keelratings.com">info@keelratings.com</a></span><span>Powered by <a href="https://gizlenglobal.com/" target="_blank" rel="noopener">Gizlen Global</a></span></div>
+</div></footer>
+</body>
+</html>

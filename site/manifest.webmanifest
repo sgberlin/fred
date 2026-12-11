@@ -2,7 +2,7 @@
   "name": "Keel · the open stock score",
   "short_name": "Keel",
   "description": "Every US-listed stock scored in the open, with every point shown.",
-  "start_url": "./",
+  "start_url": "./app",
   "scope": "./",
   "display": "standalone",
   "background_color": "#0b1020",
@@ -13,7 +13,8 @@
     {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ],
   "shortcuts": [
-    {"name": "What changed today", "url": "./#today"},
-    {"name": "Portfolio check-up", "url": "./#portfolio"}
+    {"name": "What changed today", "url": "./app#today"},
+    {"name": "Portfolio check-up", "url": "./app#portfolio"},
+    {"name": "Your account", "url": "./app#account"}
   ]
 }

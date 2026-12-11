@@ -1,0 +1,290 @@
+<?php
+// Keel accounts: shared helpers. No framework, no Composer: plain PHP 8.1+ with PDO (MySQL on Hostinger, SQLite in tests).
+declare(strict_types=1);
+
+if (PHP_SAPI !== 'cli' && basename($_SERVER['SCRIPT_FILENAME'] ?? '') === 'lib.php') { http_response_code(404); exit; }
+
+const SCHEMA_VERSION = 1;
+const SESSION_DAYS = 60;
+const TOKEN_MINUTES = 30;
+const FREE_ALERTS = 5;
+const TRIAL_DAYS = 14;
+const GIFT_DAYS = 30;
+
+// ---------- configuration (kept outside the public website) ----------
+function cfg(?string $key = null, $default = null) {
+    static $C = null;
+    if ($C === null) {
+        $path = getenv('KEEL_CONFIG') ?: dirname(__DIR__, 2) . '/keel-private/config.php';
+        if (!is_file($path)) { fail(503, 'Accounts are not set up yet.', 'noconfig'); }
+        $C = require $path;
+        $C += ['pow_bits' => 16, 'cookie_name' => '__Host-keel', 'cookie_secure' => true, 'contact_to' => 'info@keelratings.com'];
+        if (strlen($C['secret'] ?? '') < 32) { fail(503, 'Accounts are not set up yet.', 'nosecret'); }
+    }
+    if ($key === null) return $C;
+    $v = $C;
+    foreach (explode('.', $key) as $k) { if (!is_array($v) || !array_key_exists($k, $v)) return $default; $v = $v[$k]; }
+    return $v;
+}
+function site(): string { return rtrim((string)cfg('site', 'https://keelratings.com'), '/'); }
+
+// ---------- responses ----------
+function out($data, int $code = 200): never {
+    http_response_code($code);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    header('X-Content-Type-Options: nosniff');
+    echo json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    exit;
+}
+function fail(int $code, string $msg, string $err = ''): never { out(['ok' => false, 'error' => $msg, 'code' => $err ?: $code], $code); }
+
+function body(): array {
+    $raw = file_get_contents('php://input', false, null, 0, 300000) ?: '';
+    $j = json_decode($raw, true);
+    return is_array($j) ? $j : [];
+}
+
+// requests that change something must come from Keel's own pages: a custom header (which other sites can't send
+// without our permission) and, when the browser says where it came from, our own address
+function same_origin(): void {
+    if (($_SERVER['HTTP_X_KEEL'] ?? '') !== '1') fail(403, 'Please use the form on keelratings.com.', 'origin');
+    $o = $_SERVER['HTTP_ORIGIN'] ?? '';
+    if ($o !== '' && rtrim($o, '/') !== site() && !in_array(rtrim($o, '/'), (array)cfg('extra_origins', []), true)) fail(403, 'Please use the form on keelratings.com.', 'origin');
+}
+
+// ---------- database ----------
+function db(): PDO {
+    static $pdo = null;
+    if ($pdo) return $pdo;
+    $pdo = new PDO(cfg('db.dsn'), cfg('db.user'), cfg('db.pass'), [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_EMULATE_PREPARES => false]);
+    if (driver() === 'sqlite') $pdo->exec('PRAGMA journal_mode=WAL; PRAGMA busy_timeout=3000;');
+    migrate($pdo);
+    return $pdo;
+}
+function driver(): string { return str_starts_with((string)cfg('db.dsn'), 'sqlite') ? 'sqlite' : 'mysql'; }
+function q(string $sql, array $args = []): PDOStatement { $st = db()->prepare($sql); $st->execute($args); return $st; }
+function one(string $sql, array $args = []): ?array { $r = q($sql, $args)->fetch(); return $r ?: null; }
+
+function migrate(PDO $pdo): void {
+    $marker = dirname((string)(getenv('KEEL_CONFIG') ?: dirname(__DIR__, 2) . '/keel-private/config.php')) . '/.schema-' . SCHEMA_VERSION . '-' . substr(md5((string)cfg('db.dsn')), 0, 8);
+    if (is_file($marker)) return;
+    $id = driver() === 'sqlite' ? 'id INTEGER PRIMARY KEY AUTOINCREMENT' : 'id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY';
+    $tail = driver() === 'sqlite' ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+    $sql = [
+        "CREATE TABLE IF NOT EXISTS users ($id, email VARCHAR(254) NOT NULL UNIQUE, created INT NOT NULL, last_login INT NOT NULL DEFAULT 0,
+          ref_code VARCHAR(16) NOT NULL UNIQUE, referred_by INT NULL, ref_rewarded TINYINT NOT NULL DEFAULT 0,
+          pro_until INT NOT NULL DEFAULT 0, trial_used TINYINT NOT NULL DEFAULT 0,
+          stripe_customer VARCHAR(64) NULL, stripe_sub VARCHAR(64) NULL, sub_status VARCHAR(24) NULL, sub_interval VARCHAR(8) NULL,
+          period_end INT NOT NULL DEFAULT 0, cancel_at_end TINYINT NOT NULL DEFAULT 0,
+          digest TINYINT NOT NULL DEFAULT 1, alerts TINYINT NOT NULL DEFAULT 1, news TINYINT NOT NULL DEFAULT 0,
+          data MEDIUMTEXT NULL, data_updated INT NOT NULL DEFAULT 0, reminded INT NOT NULL DEFAULT 0)$tail",
+        "CREATE TABLE IF NOT EXISTS tokens (hash CHAR(64) PRIMARY KEY, email VARCHAR(254) NOT NULL, exp INT NOT NULL, used INT NOT NULL DEFAULT 0, meta TEXT NULL)$tail",
+        "CREATE TABLE IF NOT EXISTS sessions (hash CHAR(64) PRIMARY KEY, user_id INT NOT NULL, exp INT NOT NULL, created INT NOT NULL)$tail",
+        "CREATE TABLE IF NOT EXISTS rl (k VARCHAR(90) PRIMARY KEY, n INT NOT NULL, exp INT NOT NULL)$tail",
+        "CREATE TABLE IF NOT EXISTS used_ch (ch CHAR(32) PRIMARY KEY, exp INT NOT NULL)$tail",
+        "CREATE TABLE IF NOT EXISTS events (id VARCHAR(80) PRIMARY KEY, at INT NOT NULL)$tail",
+        "CREATE TABLE IF NOT EXISTS kv (k VARCHAR(40) PRIMARY KEY, v TEXT NULL)$tail",
+    ];
+    foreach ($sql as $s) $pdo->exec($s);
+    @file_put_contents($marker, (string)time());
+}
+function kv_get(string $k, $d = null) { $r = one('SELECT v FROM kv WHERE k=?', [$k]); return $r ? json_decode((string)$r['v'], true) : $d; }
+function kv_set(string $k, $v): void {
+    $j = json_encode($v);
+    if (q('UPDATE kv SET v=? WHERE k=?', [$j, $k])->rowCount() === 0) { try { q('INSERT INTO kv (k, v) VALUES (?, ?)', [$k, $j]); } catch (PDOException $e) { q('UPDATE kv SET v=? WHERE k=?', [$j, $k]); } }
+}
+
+// ---------- small utilities ----------
+function now(): int { return time(); }
+function rand_token(int $bytes = 32): string { return rtrim(strtr(base64_encode(random_bytes($bytes)), '+/', '-_'), '='); }
+function h(string $s): string { return hash('sha256', $s); }
+function mac(string $s): string { return hash_hmac('sha256', $s, (string)cfg('secret')); }
+function client_ip(): string {
+    // Cloudflare in front of Hostinger passes the visitor's address; otherwise use the connection's
+    $ip = $_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
+    return filter_var($ip, FILTER_VALIDATE_IP) ? $ip : '0.0.0.0';
+}
+function ip_key(): string { return substr(mac('ip|' . client_ip()), 0, 24); }   // hashed, never stored raw
+function esc(string $s): string { return htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
+function norm_email(string $e): string { return strtolower(trim($e)); }
+function valid_email(string $e): bool {
+    if (strlen($e) > 254 || !filter_var($e, FILTER_VALIDATE_EMAIL)) return false;
+    $dom = substr(strrchr($e, '@'), 1);
+    if (cfg('check_mx', true) && function_exists('checkdnsrr') && !checkdnsrr($dom . '.', 'MX') && !checkdnsrr($dom . '.', 'A')) return false;
+    return true;
+}
+
+// ---------- rate limits: at most $limit hits per key in $window seconds ----------
+function limited(string $key, int $limit, int $window): bool {
+    $t = now();
+    $r = one('SELECT n, exp FROM rl WHERE k=?', [$key]);
+    if (!$r || (int)$r['exp'] < $t) {
+        q('DELETE FROM rl WHERE k=?', [$key]);
+        try { q('INSERT INTO rl (k, n, exp) VALUES (?, 1, ?)', [$key, $t + $window]); } catch (PDOException $e) {}
+        return false;
+    }
+    if ((int)$r['n'] >= $limit) return true;
+    q('UPDATE rl SET n=n+1 WHERE k=?', [$key]);
+    return false;
+}
+
+// ---------- spam protection: signed challenge + proof of work + single use ----------
+function challenge(): array {
+    $ts = now(); $ch = bin2hex(random_bytes(16)); $bits = (int)cfg('pow_bits', 16);
+    return ['ts' => $ts, 'ch' => $ch, 'bits' => $bits, 'sig' => mac("ch|$ts|$ch|$bits")];
+}
+function check_proof(array $b): void {
+    $ts = (int)($b['ts'] ?? 0); $ch = (string)($b['ch'] ?? ''); $nonce = (string)($b['nonce'] ?? ''); $sig = (string)($b['sig'] ?? '');
+    $bits = (int)cfg('pow_bits', 16);
+    $age = now() - $ts;
+    if (!preg_match('/^[0-9a-f]{32}$/', $ch) || !preg_match('/^\d{1,12}$/', $nonce) || !hash_equals(mac("ch|$ts|$ch|$bits"), $sig))
+        fail(400, 'This form has expired. Please reload the page and try again.', 'proof');
+    if ($age < 1) fail(429, 'That was quick! Please try again in a moment.', 'fast');
+    if ($age > 3 * 3600) fail(400, 'This form has expired. Please reload the page and try again.', 'stale');
+    if (hexdec(substr(hash('sha256', "$ch:$nonce"), 0, 8)) >= 2 ** (32 - $bits)) fail(400, 'This form has expired. Please reload the page and try again.', 'pow');
+    try { q('INSERT INTO used_ch (ch, exp) VALUES (?, ?)', [$ch, $ts + 4 * 3600]); }
+    catch (PDOException $e) { fail(400, 'This form was already sent. Please reload the page.', 'replay'); }
+}
+
+// ---------- sessions ----------
+function current_user(): ?array {
+    $c = $_COOKIE[cfg('cookie_name')] ?? '';
+    if ($c === '' || strlen($c) > 100) return null;
+    $s = one('SELECT user_id, exp FROM sessions WHERE hash=?', [h($c)]);
+    if (!$s || (int)$s['exp'] < now()) return null;
+    return one('SELECT * FROM users WHERE id=?', [(int)$s['user_id']]);
+}
+function require_user(): array { $u = current_user(); if (!$u) fail(401, 'Please sign in again.', 'signin'); return $u; }
+function set_cookie(string $val, int $exp): void {
+    setcookie((string)cfg('cookie_name'), $val, ['expires' => $exp, 'path' => '/', 'secure' => (bool)cfg('cookie_secure'), 'httponly' => true, 'samesite' => 'Lax']);
+}
+function start_session(int $uid): void {
+    $tok = rand_token(); $exp = now() + SESSION_DAYS * 86400;
+    q('INSERT INTO sessions (hash, user_id, exp, created) VALUES (?, ?, ?, ?)', [h($tok), $uid, $exp, now()]);
+    q('UPDATE users SET last_login=? WHERE id=?', [now(), $uid]);
+    set_cookie($tok, $exp);
+}
+function end_session(): void {
+    $c = $_COOKIE[cfg('cookie_name')] ?? '';
+    if ($c !== '') q('DELETE FROM sessions WHERE hash=?', [h($c)]);
+    set_cookie('', 1);
+}
+
+// ---------- plans ----------
+function is_pro(array $u): bool {
+    return in_array($u['sub_status'] ?? '', ['active', 'trialing', 'past_due'], true) || (int)$u['pro_until'] > now();
+}
+function me(array $u): array {
+    $pro = is_pro($u);
+    $paid = in_array($u['sub_status'] ?? '', ['active', 'trialing', 'past_due'], true);
+    $inv = (int)(one('SELECT COUNT(*) n FROM users WHERE referred_by=?', [(int)$u['id']])['n'] ?? 0);
+    $rew = (int)(one('SELECT COUNT(*) n FROM users WHERE referred_by=? AND ref_rewarded=1', [(int)$u['id']])['n'] ?? 0);
+    return [
+        'ok' => true, 'signedIn' => true, 'email' => $u['email'], 'plan' => $pro ? 'pro' : 'free',
+        'paid' => $paid, 'status' => $u['sub_status'], 'interval' => $u['sub_interval'], 'periodEnd' => (int)$u['period_end'] ?: null,
+        'cancelAtEnd' => (bool)$u['cancel_at_end'], 'proUntil' => (int)$u['pro_until'] > now() ? (int)$u['pro_until'] : null,
+        'trialUsed' => (bool)$u['trial_used'], 'canTrial' => !$u['trial_used'] && !$paid,
+        'refCode' => $u['ref_code'], 'refLink' => site() . '/?ref=' . $u['ref_code'], 'invited' => $inv, 'rewarded' => $rew,
+        'prefs' => ['digest' => (bool)$u['digest'], 'alerts' => (bool)$u['alerts'], 'news' => (bool)$u['news']],
+        'limits' => ['alerts' => $pro ? null : FREE_ALERTS, 'compare' => $pro ? 10 : 4],
+        'data' => $u['data'] ? json_decode((string)$u['data'], true) : null, 'dataUpdated' => (int)$u['data_updated'] ?: null,
+        'billing' => (bool)cfg('stripe.secret'),
+    ];
+}
+function new_ref_code(): string {
+    $abc = 'abcdefghjkmnpqrstuvwxyz23456789';
+    for ($i = 0; $i < 20; $i++) {
+        $c = ''; for ($j = 0; $j < 7; $j++) $c .= $abc[random_int(0, strlen($abc) - 1)];
+        if (!one('SELECT id FROM users WHERE ref_code=?', [$c])) return $c;
+    }
+    return bin2hex(random_bytes(6));
+}
+
+// ---------- email ----------
+function unsub_link(int $uid, string $kind): string {
+    return site() . '/api/unsubscribe?u=' . $uid . '&k=' . $kind . '&s=' . substr(mac("unsub|$uid|$kind"), 0, 32);
+}
+function email_html(string $title, string $bodyHtml, ?string $unsub = null): string {
+    $addr = esc((string)cfg('mail.address', 'Gizlen Global LLC, Ridgefield, NJ, USA'));
+    $u = $unsub ? '<a href="' . esc($unsub) . '" style="color:#8f9bb3">Unsubscribe</a> · ' : '';
+    return '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>' . esc($title) . '</title></head>'
+        . '<body style="margin:0;background:#f5f6f9;font:16px/1.55 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#121826">'
+        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:28px 14px">'
+        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #dfe3ec;border-radius:14px">'
+        . '<tr><td style="padding:22px 26px 0"><b style="font-size:20px;color:#121826">Keel</b> <span style="color:#5f6b82;font-size:13px">the open stock score</span></td></tr>'
+        . '<tr><td style="padding:14px 26px 26px">' . $bodyHtml . '</td></tr></table>'
+        . '<p style="max-width:560px;color:#5f6b82;font-size:12px;line-height:1.5;margin:16px auto 0">Keel publishes general research, not personalized investment advice, and is not a broker or investment adviser. '
+        . 'Investing involves risk, including loss of principal.<br>' . $u . '<a href="' . esc(site()) . '/privacy" style="color:#8f9bb3">Privacy</a><br>' . $addr . '</p>'
+        . '</td></tr></table></body></html>';
+}
+function button(string $href, string $label): string {
+    return '<p style="margin:22px 0"><a href="' . esc($href) . '" style="display:inline-block;background:#b7862b;color:#151004;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:10px">' . esc($label) . '</a></p>';
+}
+function send_mail(string $to, string $subject, string $html, string $text, array $extra = []): bool {
+    $from = (string)cfg('mail.from', 'info@keelratings.com'); $name = (string)cfg('mail.from_name', 'Keel');
+    $bnd = 'k' . bin2hex(random_bytes(12));
+    $id = '<' . bin2hex(random_bytes(12)) . '@' . (substr(strrchr($from, '@'), 1) ?: 'keelratings.com') . '>';
+    $hdr = ['From' => '"' . $name . '" <' . $from . '>', 'To' => $to, 'Subject' => '=?UTF-8?B?' . base64_encode($subject) . '?=', 'Date' => date(DATE_RFC2822),
+            'Message-ID' => $id, 'MIME-Version' => '1.0', 'Content-Type' => 'multipart/alternative; boundary="' . $bnd . '"'] + $extra;
+    $body = "--$bnd\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($text))
+          . "--$bnd\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($html)) . "--$bnd--\r\n";
+    $t = (string)cfg('mail.transport', 'smtp');
+    if ($t === 'log') {
+        $f = (string)cfg('mail.log', sys_get_temp_dir() . '/keel-mail.log');
+        $raw = ''; foreach ($hdr as $k => $v) $raw .= "$k: $v\r\n";
+        file_put_contents($f, json_encode(['to' => $to, 'subject' => $subject, 'text' => $text, 'headers' => $hdr]) . "\n", FILE_APPEND | LOCK_EX);
+        return true;
+    }
+    if ($t === 'mail') {
+        $h2 = $hdr; unset($h2['To'], $h2['Subject']);
+        $hs = ''; foreach ($h2 as $k => $v) $hs .= "$k: $v\r\n";
+        return mail($to, $hdr['Subject'], $body, rtrim($hs), '-f' . $from);
+    }
+    return smtp_send($from, $to, $hdr, $body);
+}
+function smtp_send(string $from, string $to, array $hdr, string $body): bool {
+    $host = (string)cfg('mail.host', 'smtp.hostinger.com'); $port = (int)cfg('mail.port', 465);
+    $ctx = stream_context_create(['ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
+    $s = @stream_socket_client(($port === 465 ? 'ssl://' : 'tcp://') . "$host:$port", $en, $es, 15, STREAM_CLIENT_CONNECT, $ctx);
+    if (!$s) { error_log("keel smtp connect: $es"); return false; }
+    stream_set_timeout($s, 20);
+    $read = function () use ($s) { $r = ''; while (($l = fgets($s, 1024)) !== false) { $r .= $l; if (strlen($l) < 4 || $l[3] === ' ') break; } return $r; };
+    $cmd = function (string $c, array $ok) use ($s, $read) { if ($c !== '') fwrite($s, $c . "\r\n"); $r = $read(); if (!in_array((int)substr($r, 0, 3), $ok, true)) throw new RuntimeException(trim($r)); return $r; };
+    try {
+        $cmd('', [220]); $cmd('EHLO keelratings.com', [250]);
+        if ($port === 587) { $cmd('STARTTLS', [220]); stream_socket_enable_crypto($s, true, STREAM_CRYPTO_METHOD_TLS_CLIENT); $cmd('EHLO keelratings.com', [250]); }
+        $cmd('AUTH LOGIN', [334]); $cmd(base64_encode((string)cfg('mail.user')), [334]); $cmd(base64_encode((string)cfg('mail.pass')), [235]);
+        $cmd("MAIL FROM:<$from>", [250]); $cmd("RCPT TO:<$to>", [250, 251]); $cmd('DATA', [354]);
+        $raw = ''; foreach ($hdr as $k => $v) $raw .= "$k: $v\r\n";
+        $data = preg_replace('/^\./m', '..', $raw . "\r\n" . $body);
+        $cmd($data . "\r\n.", [250]); $cmd('QUIT', [221]);
+        fclose($s); return true;
+    } catch (Throwable $e) { error_log('keel smtp: ' . $e->getMessage()); @fclose($s); return false; }
+}
+
+// ---------- Stripe (form-encoded REST, no SDK) ----------
+function stripe(string $method, string $path, array $params = []): array {
+    $key = (string)cfg('stripe.secret');
+    if ($key === '') fail(503, 'Billing is not set up yet.', 'nobilling');
+    $url = rtrim((string)cfg('stripe.api', 'https://api.stripe.com'), '/') . $path;
+    $ch = curl_init();
+    $opt = [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 25, CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $key, 'Stripe-Version: 2024-06-20']];
+    if ($method === 'GET') $opt[CURLOPT_URL] = $url . ($params ? '?' . http_build_query($params) : '');
+    else { $opt[CURLOPT_URL] = $url; $opt[CURLOPT_POST] = true; $opt[CURLOPT_POSTFIELDS] = http_build_query($params); }
+    if ($method === 'DELETE') $opt[CURLOPT_CUSTOMREQUEST] = 'DELETE';
+    curl_setopt_array($ch, $opt);
+    $res = curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+    $j = json_decode((string)$res, true) ?: [];
+    if ($code >= 400 || !$j) { error_log('keel stripe ' . $path . ': ' . substr((string)$res, 0, 400)); throw new RuntimeException($j['error']['message'] ?? 'Stripe error'); }
+    return $j;
+}
+function stripe_verify(string $payload, string $header): bool {
+    $secret = (string)cfg('stripe.webhook'); if ($secret === '') return false;
+    $t = 0; $sigs = [];
+    foreach (explode(',', $header) as $p) { [$k, $v] = array_pad(explode('=', trim($p), 2), 2, ''); if ($k === 't') $t = (int)$v; if ($k === 'v1') $sigs[] = $v; }
+    if (!$t || abs(now() - $t) > 300) return false;
+    $exp = hash_hmac('sha256', $t . '.' . $payload, $secret);
+    foreach ($sigs as $s) if (hash_equals($exp, $s)) return true;
+    return false;
+}
