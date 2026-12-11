@@ -178,6 +178,9 @@ jobs:
           # the keelratings.com copy has accounts switched on
           rm -rf /tmp/www && cp -r site /tmp/www
           python -c "import json; p='/tmp/www/config.json'; c=json.load(open(p)); c['api']='/api'; json.dump(c, open(p,'w'))"
+          # The build's .htaccess sends every visit to the site's main address, which stays github.io until the
+          # SITE_URL variable is set. The Hostinger copy must point at its own domain, or it would redirect away.
+          python tools/hostinger_htaccess.py /tmp/www/.htaccess "$SITE_URL"
           rsync -az --delete-after --exclude '.well-known/' --exclude '.user.ini' --exclude 'cgi-bin/' -e "$SSH" /tmp/www/ "$USERNAME@$HOST:$DEST/"
           if [ -n "$KEEL_SECRET" ] && [ -n "$KEEL_DB_DSN" ]; then
             PRIV="$(dirname "$DEST")/keel-private"
