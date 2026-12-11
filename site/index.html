@@ -95,7 +95,7 @@ header nav a{flex:none}
 .mood svg{flex:none}
 .mood strong{font-size:22px;display:block}
 .mood p{margin:2px 0 0;color:var(--soft);font-size:14px}
-.mkt{text-align:right;white-space:nowrap}.mkt b{display:block;color:var(--teal)}.mkt.closed b{color:var(--mut)}.mkt.ext b{color:var(--amb)}
+.mkt{text-align:right;white-space:nowrap;display:grid;gap:2px}.mkt b{display:block;color:var(--teal)}.mkt .num{font-variant-numeric:tabular-nums}.mkt.closed b{color:var(--mut)}.mkt.ext b{color:var(--amb)}
 .stats{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
 .stats>div{padding:12px 16px;background:var(--card);display:grid;gap:5px;align-content:start}
 .stats .v{font-size:16px;font-weight:600}
@@ -456,19 +456,22 @@ function readURL(){
 }
 
 // ===================== clock + weather =====================
-function etNow(){ const o={}; for(const p of new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23",weekday:"short"}).formatToParts(new Date())) o[p.type]=p.value; return {date:`${o.year}-${o.month}-${o.day}`,min:(+o.hour)*60+(+o.minute),wd:o.weekday}; }
+function etNow(){ const o={}; for(const p of new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23",weekday:"short"}).formatToParts(new Date())) o[p.type]=p.value; return {date:`${o.year}-${o.month}-${o.day}`,min:(+o.hour)*60+(+o.minute),sec:+o.second,wd:o.weekday,
+  clock:`${(+o.hour+11)%12+1}:${o.minute}:${o.second} ${+o.hour<12?"AM":"PM"}`}; }
 const dur = m => m>=60?`${Math.floor(m/60)}h ${m%60}m`:`${m}m`;
+// a countdown to the second: minutes until the event, less the seconds already gone in this minute
+const durS = (m, sec) => { let t=Math.max(0,m*60-sec), h=Math.floor(t/3600), mm=Math.floor(t%3600/60), ss=String(t%60).padStart(2,"0"); return h?`${h}h ${mm}m ${ss}s`:`${mm}m ${ss}s`; };
 const clock = m => `${(Math.floor(m/60)+11)%12+1}:${String(m%60).padStart(2,"0")} ${m<720?"AM":"PM"}`;
 function session(){
   const now=etNow(); let S=D.market&&D.market.date===now.date?D.market:null;
   if(!S) S={business:!["Sat","Sun"].includes(now.wd),pre:[240,570],reg:[570,960],post:[960,1200],next:null};
   if(!S.next||S.next<=now.date){ const d=new Date(now.date+"T12:00:00"); do d.setDate(d.getDate()+1); while([0,6].includes(d.getDay())); S={...S,next:d.toISOString().slice(0,10)}; }
   const m=now.min, day=new Date(S.next+"T12:00:00").toLocaleDateString("en-US",{weekday:"long"});
-  if(S.business&&m>=S.reg[0]&&m<S.reg[1]) return {k:"open",a:"Market open",b:`Closes in ${dur(S.reg[1]-m)}`};
-  if(S.business&&m>=S.pre[0]&&m<S.reg[0]) return {k:"ext",a:"Pre-market",b:`Opens in ${dur(S.reg[0]-m)}`};
-  if(S.business&&m>=S.post[0]&&m<S.post[1]) return {k:"ext",a:"After hours",b:`Until ${clock(S.post[1])} ET`};
-  if(S.business&&m<S.pre[0]) return {k:"closed",a:"Market closed",b:`Opens ${clock(S.reg[0])} ET`};
-  return {k:"closed",a:"Market closed",b:`Opens ${day} 9:30 AM ET`};
+  if(S.business&&m>=S.reg[0]&&m<S.reg[1]) return {k:"open",a:"Market open",b:`Closes in ${durS(S.reg[1]-m,now.sec)}`,now:now.clock};
+  if(S.business&&m>=S.pre[0]&&m<S.reg[0]) return {k:"ext",a:"Pre-market",b:`Opens in ${durS(S.reg[0]-m,now.sec)}`,now:now.clock};
+  if(S.business&&m>=S.post[0]&&m<S.post[1]) return {k:"ext",a:"After hours",b:`Until ${clock(S.post[1])} ET`,now:now.clock};
+  if(S.business&&m<S.pre[0]) return {k:"closed",a:"Market closed",b:`Opens ${clock(S.reg[0])} ET`,now:now.clock};
+  return {k:"closed",a:"Market closed",b:`Opens ${day} 9:30 AM ET`,now:now.clock};
 }
 const ago = iso => { const m=Math.round((Date.now()-new Date(iso))/6e4); return m<1?"just now":m<60?`${m} min ago`:m<1440?`${Math.round(m/60)} hr ago`:new Date(iso).toLocaleDateString("en-US",{month:"short",day:"numeric"}); };
 const WEATHER = {Healthy:["Fair weather","var(--teal)","sun"],Mixed:["Mixed","var(--amb)","cloud"],Weak:["Stormy","var(--coral)","storm"]};
@@ -501,11 +504,17 @@ function renderWeather(){
     <div><span class="lab">Earnings this week</span><span class="v num">${h.earningsWeek[0]}</span><span class="mut" style="font-size:12px">${h.earningsWeek[1].slice(0,3).map(esc).join(", ")}</span></div></div>
    ${FXD?`<div class="fxrow"><span class="lab" style="align-self:center">Currencies</span>${["EUR","JPY","GBP","CNY","CAD","MXN"].filter(c=>FXD.pairs[c]).map(c=>{const p=FXD.pairs[c]; return `<span><b>${p.label}</b> <span class="num">${p.v}</span> ${chgSpan(p.d1)}</span>`;}).join("")}<span class="mut">ECB daily rates, ${new Date(FXD.asOf+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})}</span></div>`:""}`;
 }
+// the market clock and countdown update every second; everything else every 20 seconds
+function clockTick(){
+  if(!D) return; const ses=session(), b=$("mktbox");
+  if(b){ b.className="mkt "+ses.k; b.innerHTML=`<b>${ses.a}</b><span class="mut num">${ses.now} ET</span><span class="mut num">${ses.b}</span>`; }
+  const fs=$("fses"); if(fs) fs.textContent=`${ses.a} · ${ses.now} ET`;
+}
 function tick(){
   if(!D) return;
   $("ranked").textContent = `${fmt(D.count)} stocks scored · ${ago(D.asOf)}`;
-  const ses=session(), b=$("mktbox"); if(b){ b.className="mkt "+ses.k; b.innerHTML=`<b>${ses.a}</b><span class="mut">${ses.b}</span>`; }
-  const fs=$("fstat"); if(fs){ fs.className="fstat "+ses.k; $("fses").textContent=ses.a;
+  clockTick();
+  const ses=session(), fs=$("fstat"); if(fs){ fs.className="fstat "+ses.k;
     const at=new Date(D.asOf), et=at.toLocaleTimeString("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"});
     $("fupd").textContent=`Prices updated ${et} ET (${ago(D.asOf)})${RELAY&&ses.k==="open"?" · watchlist live every 10s":""}`; }
 }
@@ -1318,7 +1327,7 @@ Promise.all([getJSON("scores.json"),getJSON("today.json"),getJSON("track.json"),
   const want=(new URLSearchParams(location.search).get("s")||"").toUpperCase(); if(want&&BY[want]) openStock(want);
   if(!STANDALONE) document.querySelectorAll("footer .pub").forEach(a=>a.remove()); $("fyear").textContent=new Date().getFullYear();
   $("foot").textContent=`${fmt(D.count)} US-listed stocks. Prices refresh every ${D.refreshMinutes} minutes in market hours; filings were checked ${new Date(D.fundamentalsAsOf+"T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"})}.`;
-  setInterval(tick,20000); setInterval(poll,60000); setInterval(pollRelay,10000);
+  setInterval(tick,20000); setInterval(clockTick,1000); setInterval(poll,60000); setInterval(pollRelay,10000);
   getJSON("spark.json").then(j=>{ if(j){ SPARK=j.s; drawSparks(document); } });
 });
 window.keelApplyLive=applyLive;
