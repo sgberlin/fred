@@ -271,3 +271,18 @@ footer{border-top:1px solid var(--line);padding:56px 0 40px;margin-top:0;backgro
 .reveal{transition:opacity .6s ease,transform .6s ease}
 .reveal.pre{opacity:0;transform:translateY(14px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal.pre{opacity:1;transform:none}html{scroll-behavior:auto}}
+
+/* the 6-digit code box shown after sign-up */
+.codef{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.codef input{width:150px;min-height:var(--h-cta);border:1px solid var(--line2);border-radius:var(--r-ctl);background:var(--card);padding:0 12px;font:600 20px/1 ui-monospace,Menlo,monospace;letter-spacing:3px;color:var(--ink)}
+.codef input:focus{border-color:var(--brand);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 25%,transparent)}
+.linkish{border:0;background:none;color:var(--brand-ink);font-weight:600;font-size:14px;padding:6px}
+/* phones: a sign-up bar at the bottom once the hero form scrolls away */
+.mbar{display:none}
+@media(max-width:760px){
+  .mbar{display:flex;gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:45;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);transform:translateY(110%);transition:transform .25s ease}
+  .mbar.show{transform:none}
+  .mbar a{flex:1}
+  body[data-page=index] footer{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+}
+html{-webkit-tap-highlight-color:transparent}

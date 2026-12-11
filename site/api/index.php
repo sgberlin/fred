@@ -3,6 +3,24 @@
 declare(strict_types=1);
 require __DIR__ . '/lib.php';
 
+// signs in (creating the account if needed) from a used token row; returns true for a new account
+function sign_in_row(array $row): bool {
+    $meta = json_decode((string)$row['meta'], true) ?: [];
+    $u = one('SELECT * FROM users WHERE email=?', [$row['email']]);
+    $new = false;
+    if (!$u) {
+        $ref = !empty($meta['ref']) ? one('SELECT id FROM users WHERE ref_code=?', [$meta['ref']]) : null;
+        q('INSERT INTO users (email, created, ref_code, referred_by) VALUES (?, ?, ?, ?)', [$row['email'], now(), new_ref_code(), $ref ? (int)$ref['id'] : null]);
+        $u = one('SELECT * FROM users WHERE email=?', [$row['email']]); $new = true;
+        if ($ref) q('UPDATE users SET pro_until=?, trial_used=1 WHERE id=?', [now() + GIFT_DAYS * 86400, (int)$u['id']]);   // invited: a month of Pro
+    }
+    if (($meta['plan'] ?? null) === 'pro' && !(int)$u['trial_used'] && !is_pro($u))
+        q('UPDATE users SET pro_until=?, trial_used=1 WHERE id=?', [now() + TRIAL_DAYS * 86400, (int)$u['id']]);
+    start_session((int)$u['id']);
+    q('DELETE FROM tokens WHERE email=? AND used=0', [$row['email']]);
+    return $new;
+}
+
 $route = trim((string)($_GET['r'] ?? ''), '/');
 if ($route === '') { $p = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: ''; $route = trim(preg_replace('#^.*?/api/?#', '', $p), '/'); }
 $M = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -26,15 +44,19 @@ try {
         if (limited('se|' . h($email), 3, 900) || limited('sd|' . h($email), 8, 86400)) fail(429, 'We just sent a link to that address. Please check your inbox (and spam folder) or try again in 15 minutes.', 'rate');
         $meta = ['ref' => preg_match('/^[a-z0-9]{4,16}$/', (string)($b['ref'] ?? '')) ? $b['ref'] : null,
                  'plan' => ($b['plan'] ?? '') === 'pro' ? 'pro' : null, 'bill' => ($b['bill'] ?? '') === 'month' ? 'month' : 'year'];
-        $tok = rand_token();
-        q('INSERT INTO tokens (hash, email, exp, meta) VALUES (?, ?, ?, ?)', [h($tok), $email, now() + TOKEN_MINUTES * 60, json_encode($meta)]);
+        $tok = rand_token(); $code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT); $exp = now() + TOKEN_MINUTES * 60;
+        q('INSERT INTO tokens (hash, email, exp, meta) VALUES (?, ?, ?, ?)', [h($tok), $email, $exp, json_encode($meta)]);
+        q('INSERT INTO tokens (hash, email, exp, meta) VALUES (?, ?, ?, ?)', [h("code|$email|$code"), $email, $exp, json_encode($meta)]);
+        $codeShow = substr($code, 0, 3) . ' ' . substr($code, 3);
         $link = site() . '/api/verify?t=' . $tok;
         $exists = (bool)one('SELECT id FROM users WHERE email=?', [$email]);
-        $subj = $exists ? 'Your Keel sign-in link' : 'Confirm your email to start with Keel';
+        $subj = ($exists ? 'Your Keel sign-in code: ' : 'Your Keel code: ') . $code;
         $lead = $exists ? 'Here is your link to sign in to Keel.' : ($meta['plan'] === 'pro' ? 'Confirm your email to start your 14-day Keel Pro trial. No card needed.' : 'Confirm your email to create your free Keel account.');
-        $html = email_html($subj, '<p style="margin:0">' . esc($lead) . '</p>' . button($link, $exists ? 'Sign in to Keel' : 'Confirm and continue')
-              . '<p style="color:#5f6b82;font-size:14px;margin:0">The link works once, for ' . TOKEN_MINUTES . ' minutes. If you didn\'t ask for it, ignore this email and nothing will happen.</p>');
-        $text = "$lead\n\n$link\n\nThe link works once, for " . TOKEN_MINUTES . " minutes. If you didn't ask for it, ignore this email.\n\n" . cfg('mail.address', 'Gizlen Global LLC, Ridgefield, NJ');
+        $html = email_html($subj, '<p style="margin:0">' . esc($lead) . '</p>'
+              . '<p style="margin:18px 0 4px;color:#5f6b82;font-size:14px">Type this code where you signed up:</p><p style="margin:0;font:700 34px/1.2 ui-monospace,Menlo,monospace;letter-spacing:6px;color:#121826">' . $codeShow . '</p>'
+              . '<p style="margin:18px 0 0;color:#5f6b82;font-size:14px">Or open Keel with this button:</p>' . button($link, $exists ? 'Sign in to Keel' : 'Confirm and continue')
+              . '<p style="color:#5f6b82;font-size:14px;margin:0">The code and button work once, for ' . TOKEN_MINUTES . ' minutes. Keel will never ask you for this code by phone or chat. If you didn\'t ask for it, ignore this email and nothing will happen.</p>');
+        $text = "$lead\n\nYour code: $codeShow\n\nOr open: $link\n\nThe code and link work once, for " . TOKEN_MINUTES . " minutes. Keel will never ask you for this code by phone or chat. If you didn't ask for it, ignore this email.\n\n" . cfg('mail.address', 'Gizlen Global LLC, Ridgefield, NJ');
         if (!send_mail($email, $subj, $html, $text)) fail(502, 'We couldn\'t send the email just now. Please try again in a minute.', 'mail');
         out(['ok' => true]);
     }
@@ -59,20 +81,21 @@ try {
         $row = $t !== '' ? one('SELECT * FROM tokens WHERE hash=?', [h($t)]) : null;
         if (!$row || (int)$row['used'] || (int)$row['exp'] < now()) { header('Location: ' . site() . '/app#account?err=link', true, 303); exit; }
         if (q('UPDATE tokens SET used=? WHERE hash=? AND used=0', [now(), $row['hash']])->rowCount() !== 1) { header('Location: ' . site() . '/app#account?err=link', true, 303); exit; }
-        $meta = json_decode((string)$row['meta'], true) ?: [];
-        $u = one('SELECT * FROM users WHERE email=?', [$row['email']]);
-        $new = false;
-        if (!$u) {
-            $ref = !empty($meta['ref']) ? one('SELECT id FROM users WHERE ref_code=?', [$meta['ref']]) : null;
-            q('INSERT INTO users (email, created, ref_code, referred_by) VALUES (?, ?, ?, ?)', [$row['email'], now(), new_ref_code(), $ref ? (int)$ref['id'] : null]);
-            $u = one('SELECT * FROM users WHERE email=?', [$row['email']]); $new = true;
-            if ($ref) q('UPDATE users SET pro_until=?, trial_used=1 WHERE id=?', [now() + GIFT_DAYS * 86400, (int)$u['id']]);   // invited: a month of Pro
-        }
-        if (($meta['plan'] ?? null) === 'pro' && !(int)$u['trial_used'] && !is_pro($u))
-            q('UPDATE users SET pro_until=?, trial_used=1 WHERE id=?', [now() + TRIAL_DAYS * 86400, (int)$u['id']]);
-        start_session((int)$u['id']);
-        q('DELETE FROM tokens WHERE email=? AND used=0', [$row['email']]);
+        $new = sign_in_row($row);
         header('Location: ' . site() . '/app#account?' . ($new ? 'welcome=1' : 'signedin=1'), true, 303); exit;
+    }
+
+    // the 6-digit code from the email, typed into the page (works inside an installed app, where email links open elsewhere)
+    case 'POST code': {
+        same_origin(); $b = body();
+        $email = norm_email((string)($b['email'] ?? '')); $code = preg_replace('/\D/', '', (string)($b['code'] ?? ''));
+        if (strlen($code) !== 6 || $email === '') fail(400, 'Enter the 6-digit code from the email.', 'code');
+        if (limited('cd|' . h($email), 6, 900) || limited('ci|' . ip_key(), 30, 3600)) fail(429, 'Too many tries. Ask for a new code in 15 minutes.', 'rate');
+        $row = one('SELECT * FROM tokens WHERE hash=?', [h("code|$email|$code")]);
+        if (!$row || (int)$row['used'] || (int)$row['exp'] < now()) fail(400, 'That code isn\'t right or has expired. Check the newest email from Keel.', 'badcode');
+        if (q('UPDATE tokens SET used=? WHERE hash=? AND used=0', [now(), $row['hash']])->rowCount() !== 1) fail(400, 'That code was already used.', 'badcode');
+        $new = sign_in_row($row);
+        out(['ok' => true, 'next' => '/app#account?' . ($new ? 'welcome=1' : 'signedin=1')]);
     }
 
     case 'GET me': {

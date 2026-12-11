@@ -78,6 +78,37 @@
   const validEmail = v => /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/i.test(v) && v.length <= 254;
   const ref = () => { const r = window.KeelStore?.get("ref", null); return r && Date.now() - r.t < 30 * 864e5 ? r.c : ""; };
 
+
+  // after sign-up: type the 6-digit code from the email right here (the email's button works too)
+  function askCode(form, email) {
+    const m = msgEl(form); if (!m) return;
+    m.className = "fmsg ok";
+    m.innerHTML = "";
+    const p = document.createElement("p"); p.style.margin = "0 0 8px";
+    p.textContent = `We emailed a 6-digit code to ${email}. Type it here, or tap the button in the email.`;
+    const f = document.createElement("form"); f.className = "codef"; f.noValidate = true;
+    f.innerHTML = '<label class="sr" for="kcode">6-digit code</label><input id="kcode" name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" placeholder="123 456" required><button class="cta" type="submit">Sign in</button><button type="button" class="linkish" data-again>Use a different email</button>';
+    const e2 = document.createElement("p"); e2.className = "fmsg"; e2.setAttribute("role", "status");
+    m.append(p, f, e2);
+    const inp = f.querySelector("input"); inp.focus({ preventScroll: true });
+    let busy = false;
+    const go = async () => {
+      const code = inp.value.replace(/\D/g, "");
+      if (code.length !== 6 || busy) { if (code.length !== 6) { e2.className = "fmsg err"; e2.textContent = "Enter all 6 digits."; } return; }
+      busy = true; e2.className = "fmsg"; e2.textContent = "Checking…";
+      try {
+        const j = await api("code", { email, code });
+        e2.className = "fmsg ok"; e2.textContent = "You're in. Opening Keel…";
+        const next = new URL(j.next || "/app#account", location.href);
+        if (next.pathname === location.pathname) { location.hash = next.hash; location.reload(); } else location.href = next.href;
+      } catch (err) { e2.className = "fmsg err"; e2.textContent = err.message; inp.select(); }
+      finally { busy = false; }
+    };
+    f.addEventListener("submit", ev => { ev.preventDefault(); ev.stopPropagation(); go(); });
+    inp.addEventListener("input", () => { if (inp.value.replace(/\D/g, "").length === 6) go(); });
+    f.querySelector("[data-again]").addEventListener("click", () => { m.innerHTML = ""; form.querySelector('input[type="email"]')?.focus(); });
+  }
+
   window.KeelAPI = { api, submit, prepare, validEmail, ref, cfg, _solve: solve, _sha: sha256first };
 
   // ---- sign-up forms (data-form="signup") and the contact form (data-form="contact") ----
@@ -85,7 +116,7 @@
   function say(form, text, kind) { const m = msgEl(form); if (!m) return; m.className = "fmsg" + (kind ? " " + kind : ""); m.textContent = text; }
   document.addEventListener("focusin", e => { const f = e.target.closest("form[data-form]"); if (f) prepare().catch(() => {}); });
   document.addEventListener("submit", async e => {
-    const form = e.target.closest("form[data-form]"); if (!form) return;
+    const form = e.target.closest("form[data-form]"); if (!form || e.target.classList.contains("codef")) return;
     e.preventDefault();
     const kind = form.dataset.form, btn = form.querySelector('button[type="submit"]'), fd = new FormData(form);
     const email = String(fd.get("email") || "").trim();
@@ -97,9 +128,9 @@
       if (kind === "signup") {
         const plan = sessionStorage.getItem("keel-plan") || "", bill = sessionStorage.getItem("keel-bill") || "year";
         await submit("signup", { email, website: fd.get("website") || "", ref: ref(), plan, bill, next: form.dataset.next || "" });
-        say(form, `Check your inbox: we sent a sign-in link to ${email}. It works for 30 minutes.`, "ok");
         try { sessionStorage.removeItem("keel-plan"); } catch (e) {}
         form.reset();
+        askCode(form, email);
       } else {
         await submit("contact", { email, name: String(fd.get("name") || "").slice(0, 120), topic: String(fd.get("topic") || ""), message: String(fd.get("message") || "").slice(0, 5000), website: fd.get("website") || "" });
         say(form, "Thanks, your message is on its way. We'll reply by email.", "ok");

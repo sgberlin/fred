@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Keel · the open stock score</title>
 <meta name="description" content="Every US-listed stock scored in the open: seven company checks from SEC filings and fourteen chart checks, with every point shown. Free.">
 <!--meta--><!--/meta-->
@@ -258,6 +258,9 @@ ul.cols2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1
 .fmsg{min-height:20px;margin-top:8px;font-size:14px;color:var(--soft)}.fmsg.ok{color:var(--teal)}.fmsg.err{color:var(--coral)}
 .sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .shr{display:flex;flex-wrap:wrap;gap:8px}.shr [hidden]{display:none}
+.codef{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.codef input{width:150px;min-height:var(--h-cta);border:1px solid var(--line2);border-radius:var(--r-ctl);background:var(--bg);padding:0 12px;font:600 20px/1 ui-monospace,Menlo,monospace;letter-spacing:3px;color:var(--ink)}
+.codef .cta{display:inline-flex;align-items:center;min-height:var(--h-cta);padding:0 18px;border:0;border-radius:var(--r-ctl);background:var(--brand);color:var(--on-brand);font-weight:600}
+.linkish{border:0;background:none;color:var(--brand-ink);font-weight:600;font-size:14px;padding:6px}
 .promsg{margin:-4px 0 10px;padding:10px 12px;border-radius:var(--r-ctl);background:var(--brandbg);color:var(--brand2);font-size:14px}.promsg a{color:inherit;font-weight:700}
 .linkbtn{margin-left:auto;border:0;background:none;color:var(--brand-ink);font-weight:600;font-size:13px;min-height:32px;padding:0 4px;border-radius:6px}
 .linkbtn:hover{text-decoration:underline}
@@ -295,6 +298,14 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:24px
 .share canvas{width:100%;height:auto;border-radius:var(--r-ctl);border:1px solid var(--line)}
 </style>
 <div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dtitle"><div class="scrim" data-close></div><div class="panel2" id="dpanel"></div></div>
+<nav class="tabbar" id="tabbar" aria-label="Main">
+  <a href="#rankings" data-tab="rankings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Rankings</span></a>
+  <a href="#today" data-tab="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-5 4 4 7-8"/><path d="M15 8h5v5"/></svg><span>Today</span></a>
+  <a href="#watchlist" data-tab="watchlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg><span>Watchlist</span></a>
+  <a href="#map" data-tab="map"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="1.5"/><rect x="15" y="3" width="6" height="6" rx="1.5"/><rect x="15" y="11" width="6" height="10" rx="1.5"/><rect x="3" y="15" width="10" height="6" rx="1.5"/></svg><span>Map</span></a>
+  <button type="button" data-tab="more" id="morebtn" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>More</span></button>
+</nav>
+<div class="sheet" id="more" role="dialog" aria-modal="true" aria-label="More" hidden><div class="scrim" data-moreclose></div><div class="sheetp"><div class="grab" aria-hidden="true"></div><div id="morebody"></div></div></div>
 
 <style>
 footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mut);font-size:13px;margin-top:20px}
@@ -316,6 +327,61 @@ footer a{color:var(--soft);text-decoration:none}footer a:hover{color:var(--ink);
 .legal .sec{scroll-margin-top:84px}.legal .sec p,.legal .sec li{color:var(--soft);max-width:80ch}.legal .sec ul{padding-left:20px;margin:6px 0}.legal .sec li{margin:4px 0}
 .legal .sec a{color:var(--brand-ink)}
 @media(max-width:900px){.legal{grid-template-columns:minmax(0,1fr)}.legal .toc{position:static;display:flex;flex-wrap:wrap}}
+
+
+.wxmore{display:none}
+@media(max-width:1000px){.layout>.rail{order:2}}
+@media(max-width:760px){
+  header .wrap{gap:10px}
+  .themebtn{display:none}
+  .acctbtn{margin-left:auto}
+  /* market weather: one compact card on phones; details on request */
+  .wx{margin-top:10px}
+  .wx .top{gap:10px;padding:12px 14px}
+  .idx{grid-template-columns:repeat(4,minmax(0,1fr));column-gap:10px}
+  .idx b{font-size:15px}.idx .lab{font-size:11px}.idx span.c{font-size:12px;padding-bottom:0}.idx span.c .mut{display:none}
+  .mood{gap:10px}.mood svg{width:30px;height:30px}.mood strong{font-size:17px;display:inline;margin-left:6px}.mood .lab{display:inline}
+  .mkt{display:flex;gap:8px;align-items:baseline;font-size:13px}.mkt b{display:inline}
+  .wx:not(.expanded) .stats,.wx:not(.expanded) .fxrow,.wx:not(.expanded) .mood p{display:none}
+  .wxmore{display:block;width:100%;min-height:40px;border:0;border-top:1px solid var(--line);background:var(--card);color:var(--brand-ink);font-weight:600;font-size:13px}
+}
+/* ===== phones: feels like an app (tab bar, bottom sheets, safe areas) ===== */
+html{-webkit-tap-highlight-color:transparent}
+.tabbar,.sheet{display:none}
+@media(max-width:760px){
+  header nav{display:none}
+  body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+  header .wrap{padding-top:env(safe-area-inset-top)}
+  .tabbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:45;padding:6px 6px calc(6px + env(safe-area-inset-bottom));
+    background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-top:1px solid var(--line)}
+  .tabbar a,.tabbar button{display:grid;justify-items:center;align-content:center;gap:3px;min-height:52px;border:0;background:none;border-radius:12px;color:var(--mut);text-decoration:none;font-size:11px;font-weight:600;padding:0;touch-action:manipulation}
+  .tabbar svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .tabbar [aria-current=page]{color:var(--brand2)}
+  .tabbar [aria-current=page] svg{stroke-width:2.2}
+  .tabbar a:active,.tabbar button:active{background:var(--card2)}
+  .cmptray{bottom:calc(74px + env(safe-area-inset-bottom))}
+  /* the stock opens as a sheet from the bottom that you can swipe down */
+  .drawer .panel2{left:0;right:0;top:max(6vh,calc(env(safe-area-inset-top) + 12px));width:auto;border-left:0;border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:0 16px calc(40px + env(safe-area-inset-bottom));animation:sheetup .28s cubic-bezier(.2,.8,.2,1);overscroll-behavior:contain}
+  .drawer .scrim{background:rgba(8,12,14,.55)}
+  .dh{margin:0 -16px;padding:22px 16px 12px;border-radius:20px 20px 0 0;touch-action:pan-x}
+  .dh::before{content:"";position:absolute;left:50%;top:8px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--line2)}
+  .sheet:not([hidden]){display:block;position:fixed;inset:0;z-index:60}
+  .sheet .scrim{position:absolute;inset:0;background:rgba(8,12,14,.55);animation:fade .2s}
+  .sheetp{position:absolute;left:0;right:0;bottom:0;max-height:85vh;overflow-y:auto;background:var(--bg);border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:8px 14px calc(16px + env(safe-area-inset-bottom));animation:sheetup .28s cubic-bezier(.2,.8,.2,1);overscroll-behavior:contain}
+  .grab{width:40px;height:5px;border-radius:3px;background:var(--line2);margin:4px auto 12px}
+  .mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .mgrid a,.mgrid button{display:grid;justify-items:center;gap:6px;padding:14px 6px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);text-decoration:none;font-size:13px;font-weight:600;text-align:center}
+  .mgrid a[aria-current=page]{border-color:var(--brand);color:var(--brand2)}
+  .mgrid svg{width:24px;height:24px;fill:none;stroke:var(--brand);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .mlist{display:grid;margin-top:12px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+  .mlist a,.mlist button{display:flex;justify-content:space-between;align-items:center;min-height:50px;padding:0 16px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);text-decoration:none;font-size:15px;text-align:left}
+  .mlist>:first-child{border-top:0}
+  .mlist .mut{font-size:13px}
+  .minstall{margin-top:12px;padding:14px 16px;border-radius:14px;background:var(--brandbg);color:var(--brand2);font-size:14px}
+  .minstall b{display:block;color:var(--ink);margin-bottom:2px}
+}
+@keyframes sheetup{from{transform:translateY(40%);opacity:.6}}
+@keyframes fade{from{opacity:0}}
 </style>
 <footer><div class="wrap">
   <p class="fstat" id="fstat"><span class="dot" aria-hidden="true"></span><b id="fses">Loading</b><span id="fupd"></span><a href="#sources">Data sources</a></p>
@@ -527,6 +593,7 @@ function renderWeather(){
     <div><span class="lab">Unusual volume</span><span class="v num">${fmt(h.unusual)}</span><span class="mut" style="font-size:12px">on pace for 2× normal</span></div>
     <div><span class="lab">Insider buying, 7 days</span><span class="v num">${insWeek}</span><span class="mut" style="font-size:12px">companies</span></div>
     <div><span class="lab">Earnings this week</span><span class="v num">${h.earningsWeek[0]}</span><span class="mut" style="font-size:12px">${h.earningsWeek[1].slice(0,3).map(esc).join(", ")}</span></div></div>
+   <button class="wxmore" type="button" data-wxmore aria-expanded="${$("wx").classList.contains("expanded")}">${$("wx").classList.contains("expanded")?"Fewer market details":"More market details"}</button>
    ${FXD?`<div class="fxrow"><span class="lab" style="align-self:center">Currencies</span>${["EUR","JPY","GBP","CNY","CAD","MXN"].filter(c=>FXD.pairs[c]).map(c=>{const p=FXD.pairs[c]; return `<span><b>${p.label}</b> <span class="num">${p.v}</span> ${chgSpan(p.d1)}</span>`;}).join("")}<span class="mut">ECB daily rates, ${new Date(FXD.asOf+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})}</span></div>`:""}`;
 }
 // the market clock and countdown update every second; everything else every 20 seconds
@@ -1244,6 +1311,53 @@ document.addEventListener("change", e=>{
 });
 window.addEventListener("DOMContentLoaded", ()=>{ if(STANDALONE) loadMe(); else { APIOK=false; drawAcct(); } });
 
+// ===================== phones: tab bar, More sheet, watchlist view, swipe-down sheets, install =====================
+let INSTALL=null;
+window.addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); INSTALL=e; });
+const STANDALONE_APP = matchMedia("(display-mode: standalone)").matches || navigator.standalone===true;
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+function markTabs(v){
+  const t = ["rankings","today","watchlist","map"].includes(v) ? v : "more";
+  document.querySelectorAll("#tabbar [data-tab]").forEach(a=>a.setAttribute("aria-current", a.dataset.tab===t?"page":"false"));
+}
+function renderWatchlist(){
+  const list=watch.map(t=>BY[t]).filter(Boolean).sort((a,b)=>b.ps-a.ps);
+  $("view").innerHTML=`<div class="intro"><div><h1 class="serif">Watchlist</h1><p>${list.length?`${list.length} stock${list.length===1?"":"s"} you follow, best rated first.`:"Stocks you follow, in one place."}</p></div></div>
+   <section class="box sec">${list.length?`<ul class="list">${list.map(s=>stockLine(s.t,`<span style="display:grid;justify-items:end;gap:3px">${pill(s)}<span class="num" style="font-size:12px" data-px="${esc(s.t)}">${usd(s.px)} ${chgSpan(s.chg)}</span></span>`)).join("")}</ul>`
+     :`<p class="empty">Tap ☆ on any stock to follow it. It shows up here with its live rating and price.</p><p style="margin-top:12px"><a class="btnp" href="#rankings">Browse the rankings</a></p>`}
+   ${watchNote()}</section>`;
+}
+const MOREV=[["economy","Economy",'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>'],["record","Track record",'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],["portfolio","Portfolio",'<path d="M4 7h16v12H4z"/><path d="M9 7V5h6v2"/>'],
+  ["paper","Paper trading",'<path d="M4 4h16v16H4z"/><path d="M8 15l3-3 2 2 4-5"/>'],["compare","Compare",'<rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/>'],["crypto","Crypto",'<circle cx="12" cy="12" r="9"/><path d="M9 8h4.5a2 2 0 0 1 0 4H9h5a2 2 0 0 1 0 4H9V8zM11 6v2M11 16v2"/>'],
+  ["earnings","Earnings",'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'],["how","How it works",'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3 2.4c-.6.2-.5.8-.5 1.6M12 17h.01"/>'],["account","Account",'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>']];
+function openMore(){
+  const cur=(location.hash||"#rankings").slice(1).split("?")[0];
+  const inst = STANDALONE_APP ? "" : INSTALL ? `<button class="minstall" data-install style="border:0;width:100%;text-align:left"><b>Install Keel</b>Add it to your home screen: opens full-screen, like an app.</button>`
+    : IOS ? `<div class="minstall"><b>Add Keel to your home screen</b>In Safari, tap Share <span aria-hidden="true">⬆︎</span>, then “Add to Home Screen.”</div>` : "";
+  $("morebody").innerHTML=`<div class="mgrid">${MOREV.map(([k,n,ic])=>`<a href="#${k}" data-moreclose${cur===k?' aria-current="page"':""}><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg>${n}</a>`).join("")}</div>${inst}
+   <div class="mlist"><button data-moretheme>Theme<span class="mut">${document.documentElement.dataset.theme==="light"?"Light":"Dark"}</span></button><a href="pricing">Pricing<span class="mut">Free · Pro</span></a><a href="methodology">Full methodology<span class="mut">›</span></a><a href="#sources" data-moreclose>Data sources<span class="mut">›</span></a><a href="contact">Contact<span class="mut">›</span></a><a href="terms">Terms · Privacy · Disclaimer<span class="mut">›</span></a></div>`;
+  $("more").hidden=false; $("morebtn").setAttribute("aria-expanded","true"); document.body.style.overflow="hidden";
+  $("morebody").querySelector("a,button")?.focus({preventScroll:true});
+}
+function closeMore(){ if($("more").hidden) return; $("more").hidden=true; $("morebtn").setAttribute("aria-expanded","false"); document.body.style.overflow=""; }
+document.addEventListener("click", e=>{
+  if(e.target.closest("[data-wxmore]")){ const w=$("wx"); w.classList.toggle("expanded"); const b=e.target.closest("[data-wxmore]"); const x=w.classList.contains("expanded"); b.setAttribute("aria-expanded",x); b.textContent=x?"Fewer market details":"More market details"; return; }
+  if(e.target.closest("#morebtn")){ e.preventDefault(); return $("more").hidden?openMore():closeMore(); }
+  if(e.target.closest("[data-moreclose]")) { closeMore(); return; }
+  if(e.target.closest("[data-moretheme]")){ $("theme").click(); openMore(); return; }
+  const ins=e.target.closest("[data-install]"); if(ins&&INSTALL){ INSTALL.prompt(); INSTALL.userChoice.finally(()=>{ INSTALL=null; closeMore(); }); return; }
+});
+document.addEventListener("keydown", e=>{ if(e.key==="Escape") closeMore(); });
+// swipe a sheet down to close it: the stock sheet by its header, the More sheet anywhere at its top
+function swipeClose(sheetSel, handleSel, close){
+  let y0=null, el=null, dy=0;
+  document.addEventListener("touchstart", e=>{ const h=e.target.closest(handleSel); if(!h||innerWidth>760) return; el=document.querySelector(sheetSel); if(!el||el.scrollTop>0&&!e.target.closest(".dh,.grab")) return; y0=e.touches[0].clientY; dy=0; el.style.transition="none"; }, {passive:true});
+  document.addEventListener("touchmove", e=>{ if(y0==null) return; dy=Math.max(0,e.touches[0].clientY-y0); el.style.transform=`translateY(${dy}px)`; }, {passive:true});
+  document.addEventListener("touchend", ()=>{ if(y0==null) return; el.style.transition="transform .2s ease"; if(dy>110){ el.style.transform="translateY(100%)"; setTimeout(()=>{ close(); el.style.transform=""; el.style.transition=""; },180); } else el.style.transform=""; y0=null; });
+}
+swipeClose("#dpanel", "#dpanel .dh", ()=>closeDrawer());
+swipeClose(".sheetp", ".sheetp .grab, .sheetp .mgrid", ()=>closeMore());
+
 // ===================== about: data sources, terms, privacy, support =====================
 let ANALYTICS=false;
 const ABOUT=["sources","terms","privacy","support"];
@@ -1293,11 +1407,12 @@ async function pollRelay(){
 }
 
 // ===================== routing, live, events =====================
-const VIEWS = {account:renderAccount,rankings:renderScanner,scanner:renderScanner,today:renderToday,economy:renderEconomy,record:renderRecord,portfolio:renderPortfolio,map:renderMap,crypto:renderCrypto,earnings:renderEarnings,how:renderHow,sources:renderAbout,terms:renderAbout,privacy:renderAbout,support:renderAbout,compare:renderCompare,paper:renderPaper};
+const VIEWS = {watchlist:renderWatchlist,account:renderAccount,rankings:renderScanner,scanner:renderScanner,today:renderToday,economy:renderEconomy,record:renderRecord,portfolio:renderPortfolio,map:renderMap,crypto:renderCrypto,earnings:renderEarnings,how:renderHow,sources:renderAbout,terms:renderAbout,privacy:renderAbout,support:renderAbout,compare:renderCompare,paper:renderPaper};
 function route(){ let h=(location.hash||"#rankings").slice(1); HQ=new URLSearchParams(h.includes("?")?h.slice(h.indexOf("?")+1):""); h=h.split("?")[0]; if(h==="scanner") h="rankings"; const v=VIEWS[h]?h:"rankings";
   const navv = v==="paper"?"portfolio":v==="compare"?"rankings":v;
   document.querySelectorAll("header nav a").forEach(a=>a.setAttribute("aria-current", a.getAttribute("href")==="#"+navv?"page":"false"));
   $("acct")?.setAttribute("aria-current", v==="account"?"page":"false");
+  markTabs(v); if(typeof closeMore==="function") closeMore();
   drawTray();
   VIEWS[v](); }
 function rerenderAll(keepTyping){
