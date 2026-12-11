@@ -361,7 +361,7 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 <link rel="preload" href="../../fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../fonts/fonts.css">
 <script type="application/ld+json">{json.dumps(ld)}</script>
 <link rel="stylesheet" href="../page.css"><script src="../../js/share.js" defer></script></head>
-<body><header><div class="wrap"><a class="brand" href="../../">{BRAND}Keel</a><nav class="tn"><a href="../../app">Rankings</a><a href="../../lists/">Lists</a><a href="../../sectors/">Sectors</a><a href="../../etfs/">ETFs</a></nav></div></header>
+<body><header><div class="wrap"><a class="brand" href="../../">{BRAND}Keel</a><nav class="tn"><a href="../../app">Rankings</a><a href="../../lists/">Lists</a><a href="../../sectors/">Sectors</a><a href="../../etfs/">ETFs</a><a href="../../analysis/">By the numbers</a></nav></div></header>
 <main class="wrap">
 <p class="mut" style="margin:0 0 4px">{e(r['s'] or '')}{(' · ' + e(r['i'])) if r.get('i') else ''}</p>
 <h1>{f'<img class="lg" src="../../logos/{e(t)}.png" alt="" width="44" height="44">' if has_logo else ''}{e(nm)} ({e(t)})</h1>

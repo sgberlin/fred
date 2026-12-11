@@ -26,3 +26,5 @@ site/badges/
 site/etfs.json
 site/etf_holdings.json
 site/social_state.json
+site/stats.json
+site/analysis/

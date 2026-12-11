@@ -204,10 +204,18 @@ def year_before(series_by_period, cik, end):
             break
     return best
 
+# Holding-company reorganizations: the SEC moves the ticker to a new CIK, but the company's XBRL history stays
+# with the old CIK until the new entity files a full annual report of its own. Until then, score from the old one.
+PREDECESSOR = {2115436: 34088}   # ExxonMobil Holdings Corp (2026) -> Exxon Mobil Corp
+def has_revenue(c):
+    return any(RV[t][p].get(c) for t in C["rev"] for p in ANNUAL[:2])
+
 rows, seen, why = [], set(), {}
 for cik, name, ticker, exch in tx["data"]:
     if cik in seen or exch not in ("Nasdaq", "NYSE", "CBOE") or not ticker:
         continue
+    if cik in PREDECESSOR and not has_revenue(cik):
+        cik = PREDECESSOR[cik]
     # newest fiscal year with revenue, then the same revenue tag a year earlier
     cands = []
     for c in C["rev"]:
@@ -276,6 +284,10 @@ for t in (os.environ.get("KEEL_WHY") or "").split(","):
     if t:
         print(f"  why {t}: {why.get(t, 'scored' if any(r['t'] == t for r in rows) else 'not considered')}", flush=True)
 print(f"Scored {len(rows)} companies from US-format filings", flush=True)
+# make gaps visible: large companies that couldn't be scored, and why
+big_missing = sorted(((p["cap"], t) for t, p in prices.items() if p["cap"] >= 2e10 and t in why), reverse=True)
+if big_missing:
+    print("  large companies not scored (US-format pass): " + ", ".join(f"{t} ({why[t]})" for _, t in big_missing[:25]), flush=True)
 if len(rows) < 1000:
     sys.exit(f"Only {len(rows)} stocks scored: something upstream failed, so nothing was overwritten.")
 
