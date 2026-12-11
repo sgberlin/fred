@@ -342,19 +342,22 @@ for t, cik, name in fc:
 print(f"  added {nf} foreign/other-currency companies; {len(rows)} in all", flush=True)
 
 # ---------- upcoming earnings dates (Nasdaq calendar, one request per weekday) ----------
+# Nasdaq can take ~10 s to answer each day, so the ~54 days are fetched 6 at a time (about 1.5 min, not 9).
+import concurrent.futures as cf
 print("Downloading earnings calendar...", flush=True)
-earnings = {}
-d = today
-while d <= today + dt.timedelta(days=75):
-    if d.weekday() < 5:
-        cal = get(f"https://api.nasdaq.com/api/calendar/earnings?date={d.isoformat()}",
+t0 = time.time()
+days = [today + dt.timedelta(days=k) for k in range(76) if (today + dt.timedelta(days=k)).weekday() < 5]
+def _cal(d):
+    return d, get(f"https://api.nasdaq.com/api/calendar/earnings?date={d.isoformat()}",
                   headers={"User-Agent": "Mozilla/5.0", "Origin": "https://www.nasdaq.com", "Referer": "https://www.nasdaq.com/"})
+earnings = {}
+with cf.ThreadPoolExecutor(6) as ex:
+    for d, cal in ex.map(_cal, days):          # in date order, so each stock keeps its soonest date
         for r in (((cal or {}).get("data") or {}).get("rows") or []):
             sym = (r.get("symbol") or "").replace("/", "-")
             when = {"time-pre-market": "before open", "time-after-hours": "after close"}.get(r.get("time"), "")
             earnings.setdefault(sym, [d.isoformat(), when])
-    d += dt.timedelta(days=1)
-print(f"  {len(earnings)} upcoming earnings dates", flush=True)
+print(f"  {len(earnings)} upcoming earnings dates ({time.time() - t0:.0f}s)", flush=True)
 
 # ---------- price history and chart-check inputs ----------
 import history, technicals, refresh_prices
@@ -423,13 +426,16 @@ if ec:
 WM = attention.load(os.environ.get("KEEL_WIKIMAP") or os.path.join(SITE, "wikimap.json"))
 by_cap = sorted(rows, key=lambda r: -r["cap"])
 print("Matching stocks to Wikipedia articles...", flush=True)
+# Both Wikipedia steps are time-boxed (Wikimedia throttles bursts): about 4 minutes of new matches and
+# 5 minutes of reader counts per run. ATTENTION_SECONDS / ATTENTION_VIEW_SECONDS override.
 attention.update_map(WM, [(r["t"], r["n"]) for r in by_cap], budget=int(os.environ.get("ATTENTION_BUDGET", "500")),
-                     log=lambda m: print(m, flush=True))
+                     seconds=int(os.environ.get("ATTENTION_SECONDS", "240")), log=lambda m: print(m, flush=True))
 with open(os.path.join(SITE, "wikimap.json"), "w") as fh:
     json.dump(WM, fh, separators=(",", ":"))
-AT = attention.build(WM, log=lambda m: print(m, flush=True))
+AT, AD = attention.build(WM, prev=attention.load(os.path.join(SITE, "attention.json")), order=[r["t"] for r in by_cap],
+                         seconds=int(os.environ.get("ATTENTION_VIEW_SECONDS", "300")), log=lambda m: print(m, flush=True))
 with open(os.path.join(SITE, "attention.json"), "w") as fh:
-    json.dump({"asOf": today.isoformat(), "a": AT}, fh, separators=(",", ":"))
+    json.dump({"asOf": today.isoformat(), "a": AT, "d": AD}, fh, separators=(",", ":"))
 
 import vendors
 vendors.build(SITE)   # does nothing until vendor-spend data access is set up (see vendors.py)

@@ -39,7 +39,8 @@ jobs:
     outputs:
       pages: ${{ steps.pages.outcome == 'success' }}
     # The very first full run downloads a year of prices for every stock and a month of insider
-    # filings (about 40 minutes). After that a full run takes about 10 minutes, a price refresh 3.
+    # filings (about 40 minutes). After that a full run takes about 20 minutes (the Wikipedia steps are
+    # time-boxed; Nasdaq's earnings calendar is read 6 days at a time), a price refresh 3.
     timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
