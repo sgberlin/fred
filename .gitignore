@@ -9,3 +9,7 @@ site/sitemap.xml
 site/robots.txt
 site/logos/
 site/logos.tar
+site/funds.json
+site/dividends.json
+site/shorts.json
+site/shorts_raw.json

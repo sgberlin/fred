@@ -121,3 +121,10 @@ The site can be installed on a phone or desktop (Add to Home Screen): `manifest.
 ## Your own domain
 
 Settings > Pages > Custom domain, then a CNAME record at your DNS host pointing to `sgberlin.github.io`. Stock pages, feeds and previews pick up the new address on the next run. Add the domain to `ALLOWED_ORIGINS` in `relay/worker.js` too.
+
+## Fund ownership, short selling, dividends, compare and paper trading
+
+- `funds.py`: who owns each stock, from the SEC's quarterly Form 13F data sets (every manager over $100M). Holdings are matched to tickers by company name and confirmed by price (value per share must match the stock's close on the quarter's last day, allowing for later splits). Garbled rows are dropped. Writes `funds.json`; reruns only when the SEC posts a new quarter.
+- `shorts.py`: FINRA daily short sale volume, 20 trading days per stock (`shorts.json`).
+- `dividends.py`: dividend per share by year from SEC XBRL frames: yield (worked out from the live price), years of raises, payout (`dividends.json`, weekly). One-off special dividends are replaced by the regular amount.
+- The app adds filters (Pays dividends, Funds buying, Short selling rising), sorts, stock-panel sections, Today lists, a Compare view (`#compare?c=AAPL,MSFT`), a browser-saved Paper portfolio (`#paper`) and 1-week / 1-month / year-to-date map views (`per` column from `refresh_prices.py`).
