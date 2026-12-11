@@ -80,7 +80,7 @@ header nav a{flex:none}
 <header><div class="wrap">
   <a class="brand" href="#rankings" aria-label="Keel home"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="var(--brand)"/><path d="M6 13h22l-3.5 7.5a3 3 0 0 1-2.7 1.7H12.2a3 3 0 0 1-2.7-1.7Z" fill="var(--on-brand)"/><path d="M17 22.2v6.3" stroke="var(--on-brand)" stroke-width="2.6" stroke-linecap="round"/><path d="M17 6v6.2M17 6l5.5 6.2H17" fill="var(--on-brand)" stroke="var(--on-brand)" stroke-width="1.4" stroke-linejoin="round"/></svg>
     <span><b>Keel</b><small id="ranked">The open stock score</small></span></a>
-  <nav aria-label="Views"><a href="#rankings">Rankings</a><a href="#today">Today</a><a href="#economy">Economy</a><a href="#record">Track record</a><a href="#portfolio">Portfolio</a><a href="#map">Map</a><a href="#crypto">Crypto</a><a href="#earnings">Earnings</a></nav>
+  <nav aria-label="Views"><a href="#rankings">Rankings</a><a href="#today">Today</a><a href="#economy">Economy</a><a href="#record">Track record</a><a href="#portfolio">Portfolio</a><a href="#map">Map</a><a href="#etfs">ETFs</a><a href="#crypto">Crypto</a><a href="#earnings">Earnings</a></nav>
   <div class="jump"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M11 11l4 4" stroke="currentColor" stroke-width="1.6"/></svg>
     <input id="jq" role="combobox" aria-expanded="false" aria-controls="jopts" aria-autocomplete="list" autocomplete="off" placeholder="Search, or try “cheap profitable tech”" aria-label="Search stocks and coins, or describe a screen" aria-keyshortcuts="Control+K Meta+K /">
     <ul class="jopts" id="jopts" role="listbox" hidden></ul></div>
@@ -245,6 +245,8 @@ ul.cols2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1
 .wnote{font-size:12.5px;margin:8px 2px 0}.wnote a{color:var(--brand-ink);font-weight:600}
 .acct-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:30px}
 @media(max-width:900px){.acct-grid{grid-template-columns:minmax(0,1fr)}}
+.abox{padding:12px 14px}.abox p{margin:0;color:var(--soft);font-size:14px}.abox a{color:var(--brand-ink);font-weight:600}
+.tgt{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}.tgt label{display:flex;align-items:center;gap:4px;font-size:14px;color:var(--soft)}.tgt input{width:96px;min-height:var(--h-ctl);border:1px solid var(--line2);border-radius:var(--r-ctl);background:var(--bg);padding:0 8px}.tgt input:disabled{opacity:.5}
 .asec{padding:20px}.asec a{color:var(--brand-ink)}.asec h2{font-size:18px;display:flex;align-items:center;margin-bottom:8px}.asec>p{color:var(--soft)}
 .abtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .btn2.danger{color:var(--coral);border-color:color-mix(in srgb,var(--coral) 45%,var(--line2))}
@@ -386,7 +388,7 @@ html{-webkit-tap-highlight-color:transparent}
 <footer><div class="wrap">
   <p class="fstat" id="fstat"><span class="dot" aria-hidden="true"></span><b id="fses">Loading</b><span id="fupd"></span><a href="#sources">Data sources</a></p>
   <div class="fcols" role="navigation" aria-label="Site">
-    <div><h2>Explore</h2><a href="#rankings">Rankings</a><a href="#today">What changed today</a><a href="#map">Market map</a><a href="#earnings">Earnings calendar</a><a href="#crypto">Crypto</a><a href="#economy">Economy</a></div>
+    <div><h2>Explore</h2><a href="#rankings">Rankings</a><a href="#today">What changed today</a><a href="#map">Market map</a><a href="#earnings">Earnings calendar</a><a href="#etfs">ETFs</a><a href="#crypto">Crypto</a><a href="#economy">Economy</a><a href="lists/" class="pub">Stock lists</a><a href="sectors/" class="pub">Sectors</a><a href="weekly/" class="pub">Weekly changes</a></div>
     <div><h2>Tools</h2><a href="#account">Your account</a><a href="pricing" class="pub">Pricing</a><a href="#portfolio">Portfolio check-up</a><a href="#paper">Paper portfolio</a><a href="#compare">Compare stocks</a><a href="#record">Track record</a><a href="sitemap.xml" class="pub">Every stock page</a><a href="feed.xml" class="pub">Rating alerts (RSS)</a><a href="#keys" data-keys>Keyboard shortcuts</a></div>
     <div><h2>About</h2><a href="#how">How the score works</a><a href="methodology" class="pub">Full methodology</a><a href="#sources">Data sources</a><a href="terms" class="pub">Terms of Service</a><a href="privacy" class="pub">Privacy Policy</a><a href="disclaimer" class="pub">Disclaimer</a><a href="contact" class="pub">Contact</a></div>
   </div>
@@ -436,7 +438,7 @@ const logo = (t,size,coin) => { const key=(coin?"c-":"")+t, im=LOGOS.has(key);
 const SUF = /,?\s+(Inc\.?|Incorporated|Corporation|Corp\.?|Company|Co\.?|plc|PLC|Ltd\.?|Limited|Holdings|Group|N\.V\.|S\.A\.|SE|AG|ASA|A\/S|L\.P\.|LP)$/i;
 const short = n => { let s=n.replace(/^The\s+/,""); for(;;){ const c=s.replace(SUF,""); if(c===s||c.length<3||/\s(&|and)$/i.test(c)) return s; s=c; } };
 document.addEventListener("error", e => { const im=e.target; if(im&&im.tagName==="IMG"&&im.hasAttribute("data-lgfb")){ im.parentNode&&im.parentNode.classList.remove("im"); im.remove(); } }, true);
-const SYNCKEYS = new Set(["watch","paper","screens"]);
+const SYNCKEYS = new Set(["watch","paper","screens","targets","kinds","holdings"]);
 const store = { get(k,d){ try{ const v=JSON.parse(localStorage.getItem("keel-"+k)); return v??d; }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem("keel-"+k,JSON.stringify(v)); }catch(e){} if(SYNCKEYS.has(k)) queueSync(); } };
 const getJSON = (u,bust) => fetch(bust?`${u}?m=${Math.floor(Date.now()/6e4)}`:u,{cache:bust?"no-store":"default"}).then(r=>r.ok?r.json():null).catch(()=>null);
 
@@ -755,7 +757,7 @@ async function openStock(t){
      <div><span>52-week range</span><b class="num">${s.lo?usd(s.lo)+" – "+usd(s.hi):"–"}</b></div><div><span>RSI (14-day)</span><b class="num">${s.rsi??"–"}</b></div>
      <div><span>Volume vs normal</span><b class="num">${s.volx!=null?s.volx+"×":"–"}</b></div><div><span>Dividend yield</span><b class="num">${dy(s)!=null?dy(s).toFixed(2)+"%":"None"}</b></div><div><span>Years of dividend raises</span><b class="num">${DIV?.v?.[t]?(DIV.v[t][2]>=10?"10+":DIV.v[t][2]):"–"}</b></div>
      <div><span>Next earnings</span><b>${s.e?new Date(s.e[0]+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})+(s.e[1]?", "+s.e[1]:""):"Not announced"}</b></div></div></div>
-   <div class="dsec"><h3>Share this stock</h3>${STANDALONE&&window.keelShareRow?`<div style="margin-bottom:10px">${window.keelShareRow(new URL("stocks/"+encodeURIComponent(t)+"/",location.href).href, `${t}: Keel Score ${fmtScore(s.score)}, rated ${rating(s)}. Every point shown:`)}</div>`:""}<div class="share" id="share"><button class="btn2" data-shareimg="${esc(t)}">Make a share image</button></div></div>
+   ${alertBox(s)}<div class="dsec"><h3>Share this stock</h3>${STANDALONE&&window.keelShareRow?`<div style="margin-bottom:10px">${window.keelShareRow(new URL("stocks/"+encodeURIComponent(t)+"/",location.href).href, `${t}: Keel Score ${fmtScore(s.score)}, rated ${rating(s)}. Every point shown:`)}</div>`:""}<div class="share" id="share"><button class="btn2" data-shareimg="${esc(t)}">Make a share image</button></div></div>
    <p class="dl" style="margin-top:18px"><a href="https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${encodeURIComponent(t)}" target="_blank" rel="noopener">SEC filings ›</a> · <a href="https://www.nasdaq.com/market-activity/stocks/${encodeURIComponent(t.toLowerCase())}" target="_blank" rel="noopener">Quote on Nasdaq ›</a></p>`;
   showDrawer();
   if(!SH) SH = await getJSON("scorehist.json") || {dates:[],s:{}};
@@ -996,7 +998,7 @@ function checkPortfolio(){
   const goodShare = rows.filter(x=>["Flagship","Steady","Sound"].includes(rating(x.s))).reduce((a,x)=>a+x.w,0);
   out.innerHTML = `<div class="box panel" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">${ring({...pseudo,ps:score},96).replace(/Keel Score/,"Portfolio score")}<div style="flex:1;min-width:220px"><span class="lab">Portfolio score, weighted by ${haveVal?"value":haveP?"your weights":"equal weights"}</span><div style="margin-top:4px"><span class="rt lg ${RCLS[r]}">${r}</span></div>
      <p style="margin:8px 0 0;color:var(--soft)">${Math.round(goodShare*100)}% of the portfolio is in stocks rated Sound or better. On average your holdings pass ${momo.toFixed(1)} of 14 chart checks. Your largest sector is ${esc(secs[0][0])} at ${Math.round(secs[0][1]*100)}%${secs[0][1]>.4?", which is a lot in one place":""}.</p>
-     ${unknown.length?`<p class="mut" style="font-size:13px;margin:6px 0 0">Not scored: ${esc(unknown.join(", "))} (funds, crypto and some foreign shares aren't covered).</p>`:""}</div></div>
+     ${unknown.length?`<p class="mut" style="font-size:13px;margin:6px 0 0">Not scored: ${esc(unknown.join(", "))} (funds, crypto and some foreign shares aren't covered).</p>`:""}${pfSaveBox(hold)}</div></div>
    <div class="grid2" style="margin-top:14px"><section class="box sec"><h2>Holdings</h2><ul class="list">${rows.map(x=>stockLine(x.s.t,`<span style="display:flex;gap:10px;align-items:center"><span class="num mut" style="width:46px;text-align:right">${Math.round(x.w*100)}%</span>${pill(x.s)}</span>`)).join("")}</ul></section>
     <section class="box sec"><h2>Sector mix</h2>${secs.map(([k,v])=>`<div style="display:grid;grid-template-columns:150px minmax(0,1fr) 44px;gap:10px;align-items:center;margin:6px 0;font-size:14px"><span>${esc(k)}</span><div style="height:10px;background:var(--card2);border-radius:5px"><div style="height:100%;width:${v*100}%;background:${v>.4?"var(--amb)":"var(--teal)"};border-radius:5px"></div></div><span class="num mut" style="text-align:right">${Math.round(v*100)}%</span></div>`).join("")}</section>
     <section class="box sec"><h2>Weakest links <small>and higher-rated stocks in the same industry</small></h2>${weak.length?weak.map(x=>`<div style="margin-bottom:12px"><ul class="list">${stockLine(x.s.t)}</ul>${better(x).length?`<p class="mut" style="font-size:13px;margin:4px 0 2px">Higher-rated in ${esc(x.s.i)}:</p><ul class="list">${better(x).map(o=>stockLine(o.t)).join("")}</ul>`:""}</div>`).join(""):`<p class="empty">Nothing rated below Sound. Nice.</p>`}</section>
@@ -1197,7 +1199,7 @@ async function loadMe(){
   return ME;
 }
 // what an account keeps: watchlist, paper portfolio, saved screens
-function localData(){ return {watch, paper:store.get("paper",null), screens:store.get("screens",[])}; }
+function localData(){ return {watch, paper:store.get("paper",null), screens:store.get("screens",[]), targets:store.get("targets",{}), kinds:store.get("kinds",{}), holdings:store.get("holdings",[])}; }
 function pullData(){
   const seen=store.get("syncAt",0), d=ME&&ME.data;
   if(!d){ queueSync(); return; }
@@ -1208,6 +1210,7 @@ function pullData(){
   store.set("watch",watch);
   if(d.paper && (!seen || d.paper)) { PAPER=d.paper; store.set("paper",PAPER); }
   store.set("screens", d.screens||[]);
+  store.set("targets", d.targets&&!Array.isArray(d.targets)?d.targets:{}); store.set("kinds", d.kinds||{}); if(d.holdings&&d.holdings.length) store.set("holdings", d.holdings);
   store.set("syncAt", ME.dataUpdated); SYNCING=false;
   if(!seen) queueSync();
   if($("watch")) $("watch").innerHTML=watchPanel();
@@ -1239,7 +1242,7 @@ function renderAccount(){
     v.innerHTML=`${banner}<div class="acct-grid"><section class="box asec" style="grid-column:1/-1"><h1 class="serif" style="font-size:clamp(30px,4vw,44px)">${pro?"Start your 14-day Pro trial":"Sign in or create a free account"}</h1>
       <p class="mut" style="margin:8px 0 16px;max-width:60ch">Enter your email and we'll send a link that signs you in. No password, no card. New here? The same link creates your free account.</p>
       ${signinForm(pro?"Start free trial":"Email me a sign-in link")}
-      <ul class="alist">${["Your watchlist and paper portfolio on every device","An email when your stocks change rating","A weekly digest of the biggest rating changes","Your own invite link: a free month of Pro for each friend who subscribes"].map(x=>`<li>${chk}<span>${x}</span></li>`).join("")}</ul>
+      <ul class="alist">${["Your watchlist and paper portfolio on every device","Email and phone alerts when your stocks change rating","A Monday email on the week and your saved portfolio","Your own invite link: a free month of Pro for each friend who subscribes"].map(x=>`<li>${chk}<span>${x}</span></li>`).join("")}</ul>
       <p class="mut" style="font-size:13px;margin-top:14px">By continuing you agree to the <a href="terms">Terms</a> and <a href="privacy">Privacy Policy</a>. <a href="pricing">Compare plans ›</a></p></section></div>`;
     return;
   }
@@ -1254,19 +1257,22 @@ function renderAccount(){
    <div class="acct-grid">
     <section class="box asec"><h2>Plan <span class="rt ${pro?"r-flag":""}" style="margin-left:6px">${pro?"Pro":"Free"}</span></h2><p>${planLine}</p>
       <div class="abtns">${M.billing?planBtns:`<span class="mut">Payments open soon.</span>`}</div><p class="fmsg" id="planmsg" role="status"></p>
-      ${pro?"":`<ul class="alist">${["Rating alerts on every stock you follow","The weekly Pro briefing: upgrades, fund buying, insider buys","Export any screen to CSV","Compare up to 10 stocks; saved screens"].map(x=>`<li>${chk}<span>${x}</span></li>`).join("")}</ul>`}</section>
+      ${pro?"":`<ul class="alist">${["Every alert, by email and on your phone: all your stocks, price targets, insider buys, earnings, new Flagships","The weekly Pro briefing: upgrades, fund buying, insider buys","Export any screen to CSV","Compare up to 10 stocks; saved screens"].map(x=>`<li>${chk}<span>${x}</span></li>`).join("")}</ul>`}</section>
     <section class="box asec"><h2>Invite friends, get Pro free</h2><p>Friends who join with your link get a month of Pro free. You get a free month each time one subscribes.</p>
       <div class="reflink"><input readonly value="${esc(M.refLink)}" aria-label="Your invite link" id="reflink"><button class="btn2" data-acct="copyref">Copy</button></div>
       <div style="margin-top:10px">${window.keelShareRow?window.keelShareRow(M.refLink,"I use Keel to check stocks: every US stock scored in the open, every point shown. Here's a free month of Pro:"):""}</div>
       <p class="mut" style="margin-top:10px;font-size:14px">${M.invited?`${M.invited} ${M.invited===1?"person has":"people have"} joined with your link${M.rewarded?`; ${M.rewarded} subscribed, earning you ${M.rewarded} free month${M.rewarded>1?"s":""}`:""}.`:"No one has joined with your link yet."}</p></section>
     <section class="box asec"><h2>Emails</h2>
       ${[["alerts","Rating alerts",`An email when a stock in your watchlist changes rating${pro?"":` (first ${M.limits.alerts} stocks)`}`],["digest",pro?"Weekly Pro briefing":"Weekly digest","Monday morning: the week's biggest rating changes"+(pro?", fund buying and insider buys":"")],["news","Product news","New features, a few times a year"]].map(([k,n,d])=>`<label class="tgl"><input type="checkbox" data-pref="${k}" ${M.prefs[k]?"checked":""}><span><b>${n}</b><span class="mut">${d}</span></span></label>`).join("")}</section>
-    <section class="box asec"><h2>Synced to your account</h2><p>Watchlist: <b>${watch.length}</b> stock${watch.length===1?"":"s"} · Paper portfolio: <b>${store.get("paper",null)?"yes":"not started"}</b> · Saved screens: <b>${scr.length}</b></p>
+    <section class="box asec"><h2>Notifications</h2><div id="pushbox"><p class="mut">Checking this device…</p></div>
+      <div style="margin-top:12px">${[["insider","Insider buying","When an officer or director buys a stock you follow"],["earnings","Earnings tomorrow","The evening before a stock you follow reports"],["flagship","New Flagship stocks","When any stock reaches the top 2%"]].map(([k,n,d])=>`<label class="tgl"><input type="checkbox" data-kind="${k}" ${pro&&(store.get("kinds",{})||{})[k]?"checked":""} ${pro?"":"disabled"}><span><b>${n}${pro?"":` <span class="rt r-flag" style="height:20px;font-size:11px">Pro</span>`}</b><span class="mut">${d}</span></span></label>`).join("")}
+      <p class="mut" style="font-size:13px;margin-top:6px">Price alerts: open any stock and set a price above or below.${pro?"":` <a href="#account?upgrade=1">Part of Pro</a>.`}</p></div></section>
+    <section class="box asec"><h2>Synced to your account</h2><p>Watchlist: <b>${watch.length}</b> stock${watch.length===1?"":"s"} · Portfolio: <b>${(store.get("holdings",[])||[]).length?`${store.get("holdings",[]).length} holdings`:`<a href="#portfolio">not saved</a>`}</b> · Paper portfolio: <b>${store.get("paper",null)?"yes":"not started"}</b> · Saved screens: <b>${scr.length}</b> · Price alerts: <b>${Object.keys(store.get("targets",{})||{}).length}</b></p>
       ${scr.length?`<ul class="list" style="margin-top:8px">${scr.map((x,i)=>`<li><a href="${esc(x.q)}" style="flex:1;color:var(--ink);font-weight:600;text-decoration:none">${esc(x.n)}</a><button class="linkbtn" data-delscreen="${i}">Remove</button></li>`).join("")}</ul>`:`<p class="mut" style="font-size:14px;margin-top:6px">${pro?"Save any screen from the Rankings page with Save screen.":"Pro can save screens from the Rankings page."}</p>`}</section>
     <section class="box asec" style="grid-column:1/-1"><h2>Account</h2><div class="abtns"><button class="btn2" data-acct="logout">Sign out</button><a class="btn2" href="${esc((window.KEELAPI||"api"))}/export" download>Download my data</a><button class="btn2 danger" data-acct="delask">Delete account</button></div>
       <div id="delbox" hidden style="margin-top:12px"><p>This erases your account, watchlist and settings${paid?" and cancels your subscription immediately":""}. It can't be undone. Type your email address to confirm.</p><div class="reflink"><input id="delconf" type="email" autocomplete="off" placeholder="${esc(M.email)}" aria-label="Type your email to confirm"><button class="btn2 danger" data-acct="delete">Delete forever</button></div><p class="fmsg" id="delmsg" role="status"></p></div></section>
    </div>`;
-  window.keelShareWire&&window.keelShareWire(v);
+  window.keelShareWire&&window.keelShareWire(v); fillPush();
   if(HQ.get("upgrade")&&!pro&&M.billing&&!M.canTrial) setTimeout(()=>document.querySelector('[data-acct="checkout"]')?.focus(),50);
 }
 async function acctAction(b){
@@ -1311,6 +1317,86 @@ document.addEventListener("change", e=>{
 });
 window.addEventListener("DOMContentLoaded", ()=>{ if(STANDALONE) loadMe(); else { APIOK=false; drawAcct(); } });
 
+
+// ===================== alerts, notifications, saved portfolio =====================
+function alertBox(s){
+  if(!STANDALONE||APIOK===false) return "";
+  const t=s.t, on=watch.includes(t);
+  if(!ME) return `<div class="dsec"><h3>Alerts</h3><div class="box abox"><p>Follow ${esc(t)} with ☆, then <a href="#account">create a free account</a> to get an email or phone notification when its rating changes.</p></div></div>`;
+  const tg=(store.get("targets",{})||{})[t]||{}, pro=isPro();
+  return `<div class="dsec"><h3>Alerts</h3><div class="box abox">
+    <p>${on?`<b>Rating alerts on.</b> You'll hear when ${esc(t)} changes rating${!pro&&watch.indexOf(t)>=ME.limits.alerts?` <span class="mut">(free accounts: your first ${ME.limits.alerts} stocks; this one is past that)</span>`:""}.`:`Follow ${esc(t)} with ☆ to get rating alerts.`}</p>
+    <form class="tgt" data-target="${esc(t)}"><label>Above $<input name="a" inputmode="decimal" value="${tg.a??""}" placeholder="${s.px?(s.px*1.1).toFixed(2):""}" ${pro?"":"disabled"}></label><label>Below $<input name="b" inputmode="decimal" value="${tg.b??""}" placeholder="${s.px?(s.px*0.9).toFixed(2):""}" ${pro?"":"disabled"}></label><button class="btn2" ${pro?"":"disabled"}>Save price alert</button></form>
+    <p class="mut tmsg" style="font-size:13px;margin-top:6px">${pro?(tg.a||tg.b?"One-time alert: it switches off after it fires.":"Price alerts fire once, by email and on your phone."):`Price alerts are part of <a href="#account?upgrade=1">Keel Pro</a>.`}</p></div></div>`;
+}
+document.addEventListener("submit", e=>{
+  const f=e.target.closest("form.tgt"); if(!f) return; e.preventDefault();
+  const t=f.dataset.target, num=v=>{ const x=parseFloat(String(v).replace(/[$,\s]/g,"")); return isFinite(x)&&x>0?x:null; };
+  const a=num(f.a.value), b=num(f.b.value), all=store.get("targets",{})||{};
+  if(a||b) all[t]={a,b}; else delete all[t];
+  store.set("targets",all); const m=f.parentNode.querySelector(".tmsg"); if(m) m.textContent = a||b ? `Saved. We'll tell you once when ${t} ${a?`goes above $${a}`:""}${a&&b?" or ":""}${b?`falls below $${b}`:""}.` : "Price alert removed.";
+});
+function pfSaveBox(hold){
+  if(!STANDALONE||APIOK===false||!hold.length) return "";
+  if(!ME) return `<p class="mut" style="font-size:13px;margin:10px 0 0"><a href="#account" style="color:var(--brand-ink);font-weight:600">Create a free account</a> to save these holdings and get a report on them every Monday.</p>`;
+  const saved=(store.get("holdings",[])||[]).length;
+  return `<p style="margin:10px 0 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn2" data-savepf>${saved?"Update my saved portfolio":"Save to my account"}</button><span class="mut" style="font-size:13px" id="pfsavemsg">${saved?`${saved} holdings saved; your Monday email reports on them.`:"Get a report on these holdings every Monday."}</span></p>`;
+}
+document.addEventListener("click", e=>{
+  if(!e.target.closest("[data-savepf]")) return;
+  const hold=parsePortfolio(PF).filter(h=>BY[h.t]).map(h=>({t:h.t, ...(h.qty!=null?{q:h.qty}:{}), ...(h.qty==null&&(h.pctw!=null||h.val!=null)?{w:h.pctw??h.val}:{})}));
+  store.set("holdings",hold); const m=$("pfsavemsg"); if(m) m.textContent=`Saved ${hold.length} holdings. Your Monday email will report on them.`;
+});
+// notifications on this device (web push). iPhone needs Keel on the home screen first.
+const b64ToBytes = b => { const s=atob(b.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-b.length%4)%4)); return Uint8Array.from(s,c=>c.charCodeAt(0)); };
+async function pushState(){
+  if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)) return IOS&&!STANDALONE_APP?"ios-install":"unsupported";
+  const reg=await navigator.serviceWorker.getRegistration(); const sub=reg&&await reg.pushManager.getSubscription();
+  return sub?"on":Notification.permission==="denied"?"denied":"off";
+}
+async function pushOn(){
+  const reg=await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready;
+  if(await Notification.requestPermission()!=="granted") throw new Error("Notifications are blocked for this site. Allow them in your browser or phone settings, then try again.");
+  const {key}=await acctAPI("push-key");
+  const sub=await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64ToBytes(key)});
+  await acctAPI("push-sub",{sub:sub.toJSON()});
+}
+async function pushOff(){ const reg=await navigator.serviceWorker.getRegistration(); const sub=reg&&await reg.pushManager.getSubscription(); if(sub){ await acctAPI("push-unsub",{endpoint:sub.endpoint}).catch(()=>{}); await sub.unsubscribe(); } }
+async function fillPush(){
+  const box=$("pushbox"); if(!box) return; const st=await pushState(), n=ME?.pushDevices||0;
+  box.innerHTML = st==="on" ? `<p><b>On for this device.</b> ${n>1?`Also on for ${n-1} other device${n>2?"s":""}.`:""}</p><div class="abtns"><button class="btn2" data-push="test">Send a test</button><button class="btn2" data-push="off">Turn off here</button></div>`
+    : st==="ios-install" ? `<p>On iPhone and iPad, notifications work once Keel is on your home screen: in Safari tap Share, then <b>Add to Home Screen</b>, open Keel from there and sign in.</p>`
+    : st==="denied" ? `<p>Notifications are blocked for Keel in this browser. Allow them in your browser or phone settings to turn them on.</p>`
+    : st==="unsupported" ? `<p class="mut">This browser can't show notifications. Email alerts still work.</p>`
+    : `<p>Get rating changes${isPro()?", price targets, insider buys and earnings reminders":""} as notifications on this ${matchMedia("(pointer:coarse)").matches?"phone":"computer"}.</p><div class="abtns"><button class="btnp" data-push="on">Turn on notifications</button></div>`;
+  box.insertAdjacentHTML("beforeend",`<p class="fmsg" id="pushmsg" role="status"></p>`);
+}
+document.addEventListener("click", async e=>{
+  const b=e.target.closest("[data-push]"); if(!b) return; b.disabled=true; const m=()=>$("pushmsg");
+  try{
+    if(b.dataset.push==="on"){ await pushOn(); ME.pushDevices=(ME.pushDevices||0)+1; await fillPush(); if(m()){ m().className="fmsg ok"; m().textContent="Done. We'll notify you here."; } }
+    else if(b.dataset.push==="off"){ await pushOff(); ME.pushDevices=Math.max(0,(ME.pushDevices||1)-1); await fillPush(); }
+    else { const j=await acctAPI("push-test",{}); if(m()){ m().className="fmsg "+(j.sent?"ok":"err"); m().textContent=j.sent?"Test sent. It should appear in a few seconds.":"Couldn't reach this device. Turn notifications off and on again."; } }
+  }catch(err){ if(m()){ m().className="fmsg err"; m().textContent=err.message; } }
+  finally{ b.disabled=false; }
+});
+document.addEventListener("change", e=>{ const k=e.target.closest("[data-kind]"); if(!k) return; const all=store.get("kinds",{})||{}; all[k.dataset.kind]=k.checked; store.set("kinds",all); });
+
+
+// ===================== ETFs =====================
+let ETFS=null;
+async function renderEtfs(){
+  $("view").innerHTML=`<div class="intro"><div><h1 class="serif">ETFs</h1><p>Popular ETFs scored by what they hold: the weighted average Keel Score of the stocks inside, from each fund's latest SEC filing.</p></div></div><div id="etfbox"><div class="skel" style="height:300px"></div></div>`;
+  ETFS = ETFS || await getJSON("etfs.json",true);
+  const box=$("etfbox"); if(!box) return;
+  if(!ETFS||!ETFS.v){ box.innerHTML=`<p class="empty">ETF scores appear after the next update.</p>`; return; }
+  const order=["Flagship","Steady","Sound","Fair","Choppy","Rough"], col={Flagship:"var(--brand)",Steady:"color-mix(in srgb,var(--brand) 55%,var(--slate))",Sound:"var(--slate)",Fair:"color-mix(in srgb,var(--slate) 60%,var(--card2))",Choppy:"color-mix(in srgb,var(--coral) 40%,var(--card2))",Rough:"var(--coral)"};
+  const good=x=>["Flagship","Steady","Sound"].reduce((a,k)=>a+(x.mix[k]||0),0);
+  const L=Object.entries(ETFS.v).sort((a,b)=>b[1].score-a[1].score);
+  box.innerHTML=`<div class="tbl"><table><thead><tr><th>ETF</th><th class="r">Price</th><th class="r">Today</th><th class="r">Score</th><th>Level</th><th class="r">Sound or better</th><th>Ratings inside</th></tr></thead><tbody>${L.map(([t,x])=>`<tr><td><a href="${STANDALONE?`etfs/${encodeURIComponent(t)}/`:"#etfs"}" style="color:var(--ink);font-weight:700;text-decoration:none">${esc(t)}</a> <span class="mut">${esc(x.what)}</span></td><td class="r num">${x.px?usd(x.px):"–"}</td><td class="r">${x.chg!=null?chgSpan(x.chg):""}</td><td class="r num"><b>${fmtScore(x.score)}</b></td><td><span class="rt ${RCLS[x.rating]}">${x.rating}</span></td><td class="r num">${Math.round(good(x))}%</td><td style="min-width:150px"><div style="display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--card2)">${order.filter(k=>x.mix[k]).map(k=>`<span style="width:${x.mix[k]}%;background:${col[k]}" title="${k} ${x.mix[k]}%"></span>`).join("")}</div></td></tr>`).join("")}</tbody></table></div>
+   <p class="mut" style="font-size:12px;margin-top:8px">Holdings from SEC Form N-PORT filings, which funds make public about 60 days after each quarter. The score rates the stocks a fund holds, not its fees or management. SPY is read through IVV, which holds the same index.</p>`;
+}
+
 // ===================== phones: tab bar, More sheet, watchlist view, swipe-down sheets, install =====================
 let INSTALL=null;
 window.addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); INSTALL=e; });
@@ -1329,13 +1415,13 @@ function renderWatchlist(){
 }
 const MOREV=[["economy","Economy",'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>'],["record","Track record",'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],["portfolio","Portfolio",'<path d="M4 7h16v12H4z"/><path d="M9 7V5h6v2"/>'],
   ["paper","Paper trading",'<path d="M4 4h16v16H4z"/><path d="M8 15l3-3 2 2 4-5"/>'],["compare","Compare",'<rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/>'],["crypto","Crypto",'<circle cx="12" cy="12" r="9"/><path d="M9 8h4.5a2 2 0 0 1 0 4H9h5a2 2 0 0 1 0 4H9V8zM11 6v2M11 16v2"/>'],
-  ["earnings","Earnings",'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'],["how","How it works",'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3 2.4c-.6.2-.5.8-.5 1.6M12 17h.01"/>'],["account","Account",'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>']];
+  ["earnings","Earnings",'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'],["etfs","ETFs",'<path d="M4 19V9l4-4 4 4 4-4 4 4v10z"/><path d="M4 19h16"/>'],["how","How it works",'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3 2.4c-.6.2-.5.8-.5 1.6M12 17h.01"/>'],["account","Account",'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>']];
 function openMore(){
   const cur=(location.hash||"#rankings").slice(1).split("?")[0];
   const inst = STANDALONE_APP ? "" : INSTALL ? `<button class="minstall" data-install style="border:0;width:100%;text-align:left"><b>Install Keel</b>Add it to your home screen: opens full-screen, like an app.</button>`
     : IOS ? `<div class="minstall"><b>Add Keel to your home screen</b>In Safari, tap Share <span aria-hidden="true">⬆︎</span>, then “Add to Home Screen.”</div>` : "";
   $("morebody").innerHTML=`<div class="mgrid">${MOREV.map(([k,n,ic])=>`<a href="#${k}" data-moreclose${cur===k?' aria-current="page"':""}><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg>${n}</a>`).join("")}</div>${inst}
-   <div class="mlist"><button data-moretheme>Theme<span class="mut">${document.documentElement.dataset.theme==="light"?"Light":"Dark"}</span></button><a href="pricing">Pricing<span class="mut">Free · Pro</span></a><a href="methodology">Full methodology<span class="mut">›</span></a><a href="#sources" data-moreclose>Data sources<span class="mut">›</span></a><a href="contact">Contact<span class="mut">›</span></a><a href="terms">Terms · Privacy · Disclaimer<span class="mut">›</span></a></div>`;
+   <div class="mlist"><button data-moretheme>Theme<span class="mut">${document.documentElement.dataset.theme==="light"?"Light":"Dark"}</span></button><a href="lists/">Stock lists<span class="mut">›</span></a><a href="sectors/">Sectors<span class="mut">›</span></a><a href="weekly/">Weekly changes<span class="mut">›</span></a><a href="pricing">Pricing<span class="mut">Free · Pro</span></a><a href="methodology">Full methodology<span class="mut">›</span></a><a href="#sources" data-moreclose>Data sources<span class="mut">›</span></a><a href="contact">Contact<span class="mut">›</span></a><a href="terms">Terms · Privacy · Disclaimer<span class="mut">›</span></a></div>`;
   $("more").hidden=false; $("morebtn").setAttribute("aria-expanded","true"); document.body.style.overflow="hidden";
   $("morebody").querySelector("a,button")?.focus({preventScroll:true});
 }
@@ -1407,7 +1493,7 @@ async function pollRelay(){
 }
 
 // ===================== routing, live, events =====================
-const VIEWS = {watchlist:renderWatchlist,account:renderAccount,rankings:renderScanner,scanner:renderScanner,today:renderToday,economy:renderEconomy,record:renderRecord,portfolio:renderPortfolio,map:renderMap,crypto:renderCrypto,earnings:renderEarnings,how:renderHow,sources:renderAbout,terms:renderAbout,privacy:renderAbout,support:renderAbout,compare:renderCompare,paper:renderPaper};
+const VIEWS = {etfs:renderEtfs,watchlist:renderWatchlist,account:renderAccount,rankings:renderScanner,scanner:renderScanner,today:renderToday,economy:renderEconomy,record:renderRecord,portfolio:renderPortfolio,map:renderMap,crypto:renderCrypto,earnings:renderEarnings,how:renderHow,sources:renderAbout,terms:renderAbout,privacy:renderAbout,support:renderAbout,compare:renderCompare,paper:renderPaper};
 function route(){ let h=(location.hash||"#rankings").slice(1); HQ=new URLSearchParams(h.includes("?")?h.slice(h.indexOf("?")+1):""); h=h.split("?")[0]; if(h==="scanner") h="rankings"; const v=VIEWS[h]?h:"rankings";
   const navv = v==="paper"?"portfolio":v==="compare"?"rankings":v;
   document.querySelectorAll("header nav a").forEach(a=>a.setAttribute("aria-current", a.getAttribute("href")==="#"+navv?"page":"false"));

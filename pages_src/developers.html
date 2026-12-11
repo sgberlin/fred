@@ -1,0 +1,51 @@
+title: Keel for developers and AI assistants · MCP server and open data
+desc: Connect Claude, ChatGPT or any MCP client to Keel's free MCP server, or use Keel's open JSON files and embeddable score badges.
+nav: developers
+
+<main id="main" class="wrap doc">
+<nav class="toc" aria-label="On this page"><a href="#mcp">MCP server</a><a href="#tools">Tools</a><a href="#data">Open data files</a><a href="#badges">Score badges</a><a href="#feeds">Feeds</a><a href="#rules">Fair use</a></nav>
+<article>
+<span class="eyebrow">Developers</span>
+<h1 class="serif">Keel for AI assistants and developers</h1>
+<p class="upd">Everything Keel publishes is public, free and machine-readable. Use it in your AI assistant, your spreadsheet or your own app.</p>
+
+<h2 id="mcp">MCP server for AI assistants</h2>
+<p>Keel runs a free <a href="https://modelcontextprotocol.io/" target="_blank" rel="noopener">Model Context Protocol</a> server. Add it to Claude, ChatGPT, Cursor, Gemini or any MCP client as a remote connector, and your assistant can look up Keel Scores, run screens and check ETFs while it answers you.</p>
+<div class="callout"><b>Server address:</b> <code>https://keelratings.com/api/mcp</code><br>No account or key needed. Transport: Streamable HTTP (JSON responses).</div>
+<p>In Claude: Settings, Connectors, Add custom connector, and paste the address. In other apps, look for "MCP servers" or "connectors".</p>
+
+<h2 id="tools">Tools</h2>
+<div class="tw"><table><thead><tr><th>Tool</th><th>What it returns</th></tr></thead><tbody>
+<tr><td><code>get_stock</code></td><td>One stock's Keel Score, rating, rank, grades, every company and chart check behind the score, dividend yield, fund ownership, short selling, insider buying and next earnings date.</td></tr>
+<tr><td><code>compare_stocks</code></td><td>Two to six stocks side by side.</td></tr>
+<tr><td><code>screen_stocks</code></td><td>Stocks by minimum rating, sector, market value, dividends or insider buying; sorted by score, size, yield or today's move.</td></tr>
+<tr><td><code>get_etf</code>, <code>list_etfs</code></td><td>ETFs scored by their holdings, with the ratings inside each fund.</td></tr>
+<tr><td><code>rating_changes</code></td><td>Recent upgrades and downgrades, for all stocks or one.</td></tr>
+<tr><td><code>market_summary</code></td><td>Today's market weather, breadth and the score each rating starts at.</td></tr>
+</tbody></table></div>
+
+<h2 id="data">Open data files</h2>
+<p>The same data the site uses, refreshed every 15 minutes in market hours. Please cache them and identify your app in the User-Agent.</p>
+<ul>
+<li><a href="scores.json"><code>/scores.json</code></a>: every rated stock, one row each; the field names are in <code>fields</code>.</li>
+<li><a href="today.json"><code>/today.json</code></a>: today's rating changes, insider buying, new filings and earnings.</li>
+<li><a href="etfs.json"><code>/etfs.json</code></a>: ETFs scored by their holdings.</li>
+<li><code>/stocks/TICKER/score.json</code>: a stock's daily Keel Score history.</li>
+<li><a href="llms.txt"><code>/llms.txt</code></a>: a plain-language summary of Keel for AI models.</li>
+</ul>
+
+<h2 id="badges">Score badges</h2>
+<p>Every stock has a live badge at <code>/badges/TICKER.svg</code>. Each stock page has the embed code, for example:</p>
+<p><img src="badges/AAPL.svg" alt="AAPL Keel Score badge" width="220" height="40"></p>
+
+<h2 id="feeds">Feeds</h2>
+<ul><li><a href="feed.xml">All rating changes (RSS)</a>, and one feed per stock at <code>/stocks/TICKER/feed.xml</code>.</li><li><a href="weekly/">Weekly archive</a> of every upgrade and downgrade.</li></ul>
+
+<h2 id="rules">Fair use</h2>
+<ul>
+<li>Credit "Keel (keelratings.com)" and link to the stock page when you show a score, with the date: ratings change daily.</li>
+<li>Don't present Keel's ratings as personalized advice, and don't resell them in bulk. See the <a href="terms">Terms</a>.</li>
+<li>The MCP server and files are rate-limited to keep them fast for everyone. Need more? <a href="contact">Get in touch</a>.</li>
+</ul>
+</article>
+</main>

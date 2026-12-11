@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 if (PHP_SAPI !== 'cli' && basename($_SERVER['SCRIPT_FILENAME'] ?? '') === 'lib.php') { http_response_code(404); exit; }
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 const SESSION_DAYS = 60;
 const TOKEN_MINUTES = 30;
 const FREE_ALERTS = 5;
@@ -85,6 +85,7 @@ function migrate(PDO $pdo): void {
         "CREATE TABLE IF NOT EXISTS used_ch (ch CHAR(32) PRIMARY KEY, exp INT NOT NULL)$tail",
         "CREATE TABLE IF NOT EXISTS events (id VARCHAR(80) PRIMARY KEY, at INT NOT NULL)$tail",
         "CREATE TABLE IF NOT EXISTS kv (k VARCHAR(40) PRIMARY KEY, v TEXT NULL)$tail",
+        "CREATE TABLE IF NOT EXISTS push_subs (hash CHAR(64) PRIMARY KEY, user_id INT NOT NULL, endpoint VARCHAR(1000) NOT NULL, p256dh VARCHAR(200) NOT NULL, auth VARCHAR(100) NOT NULL, created INT NOT NULL)$tail",
     ];
     foreach ($sql as $s) $pdo->exec($s);
     @file_put_contents($marker, (string)time());
@@ -190,6 +191,7 @@ function me(array $u): array {
         'limits' => ['alerts' => $pro ? null : FREE_ALERTS, 'compare' => $pro ? 10 : 4],
         'data' => $u['data'] ? json_decode((string)$u['data'], true) : null, 'dataUpdated' => (int)$u['data_updated'] ?: null,
         'billing' => (bool)cfg('stripe.secret'),
+        'pushDevices' => (int)(one('SELECT COUNT(*) n FROM push_subs WHERE user_id=?', [(int)$u['id']])['n'] ?? 0),
     ];
 }
 function new_ref_code(): string {

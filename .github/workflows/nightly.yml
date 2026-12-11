@@ -62,7 +62,7 @@ jobs:
           base="${{ steps.pages.outputs.base_url }}"
           [ -n "$base" ] && for f in fundamentals.json spark.json history.json insiders.json foreign.json track.json scorehist.json \
                    fx.json crypto.json scores.json live.json today.json economy.json attention.json wikimap.json feeds.json \
-                   funds.json dividends.json shorts.json shorts_raw.json; do
+                   funds.json dividends.json shorts.json shorts_raw.json etfs.json etf_holdings.json social_state.json; do
             # keep the copy in the repo if the live site doesn't have one yet
             curl -fsS "$base/$f" -o "site/$f.new" && mv "site/$f.new" "site/$f" || rm -f "site/$f.new"
           done
@@ -118,8 +118,31 @@ jobs:
           if [ "${{ steps.mode.outputs.mode }}" = "full" ] || [ ! -f site/funds.json ]; then
             python funds.py site || echo "fund ownership skipped this run"
           fi
+          # ETFs: holdings from SEC N-PORT weekly, scores and prices every run
+          if [ "${{ steps.mode.outputs.mode }}" != "crypto" ]; then python etfs.py site || echo "ETFs skipped this run"; fi
           python logos.py site || echo "icons skipped this run"
           python pages.py site
+
+      # The day's top rating changes, once after the close, to whichever channels have keys (all optional)
+      - name: Post the day's rating changes
+        if: steps.mode.outputs.mode == 'prices'
+        env:
+          SITE_URL: ${{ vars.SITE_URL || 'https://keelratings.com' }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          BSKY_HANDLE: ${{ secrets.BSKY_HANDLE }}
+          BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
+          X_API_KEY: ${{ secrets.X_API_KEY }}
+          X_API_SECRET: ${{ secrets.X_API_SECRET }}
+          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
+          X_ACCESS_SECRET: ${{ secrets.X_ACCESS_SECRET }}
+          REDDIT_CLIENT_ID: ${{ secrets.REDDIT_CLIENT_ID }}
+          REDDIT_SECRET: ${{ secrets.REDDIT_SECRET }}
+          REDDIT_USER: ${{ secrets.REDDIT_USER }}
+          REDDIT_PASSWORD: ${{ secrets.REDDIT_PASSWORD }}
+          REDDIT_SUBREDDIT: ${{ vars.REDDIT_SUBREDDIT }}
+        run: python social.py site || echo "social posts skipped this run"
 
       # keelratings.com on Hostinger. Skipped until the SSH key secret and host variables exist.
       # Variables: HOSTINGER_HOST, HOSTINGER_PORT (65002), HOSTINGER_USER, HOSTINGER_PATH (domains/keelratings.com/public_html)

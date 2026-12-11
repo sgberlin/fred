@@ -59,7 +59,7 @@ SUF = re.compile(r",?\s+(Inc\.?|Incorporated|Corporation|Corp\.?|Company|Co\.?|p
 def short(n):
     s = re.sub(r"^The\s+", "", n or "")
     while True:
-        c = SUF.sub("", s)
+        c = re.sub(r"\s+(&|and)$", "", SUF.sub("", s))
         if c == s or len(c) < 3: return s
         s = c
 
@@ -361,7 +361,7 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 <link rel="preload" href="../../fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../fonts/fonts.css">
 <script type="application/ld+json">{json.dumps(ld)}</script>
 <link rel="stylesheet" href="../page.css"><script src="../../js/share.js" defer></script></head>
-<body><header><div class="wrap"><a class="brand" href="../../">{BRAND}Keel</a><span class="mut" style="margin-left:auto;font-size:13px">the open stock score</span></div></header>
+<body><header><div class="wrap"><a class="brand" href="../../">{BRAND}Keel</a><nav class="tn"><a href="../../app">Rankings</a><a href="../../lists/">Lists</a><a href="../../sectors/">Sectors</a><a href="../../etfs/">ETFs</a></nav></div></header>
 <main class="wrap">
 <p class="mut" style="margin:0 0 4px">{e(r['s'] or '')}{(' · ' + e(r['i'])) if r.get('i') else ''}</p>
 <h1>{f'<img class="lg" src="../../logos/{e(t)}.png" alt="" width="44" height="44">' if has_logo else ''}{e(nm)} ({e(t)})</h1>
@@ -377,6 +377,7 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 {('<ul class="list checks">' + "".join(f'<li><span class="up" aria-label="passes">✓</span><span>{e(c)}</span></li>' for c in passed_names) + "".join(f'<li><span class="dn" aria-label="fails">✗</span><span>{e(c)}</span></li>' for c in failed_names) + '</ul>') if chk is not None else ''}
 </section></div><div class="cols"><section>{f'<h2>Also worth knowing</h2><ul class="list">{"".join(extra)}</ul>' if extra else ''}
 </section><section>{f'<h2>Rating history</h2><ul class="list">{hist}</ul>' if hist else ''}</section></div>
+{EXTRA["seo"].stock_extras(r, url) if EXTRA.get("seo") else ""}
 <p class="mut" style="margin-top:26px;font-size:13px">The Keel Score adds up seven company checks from SEC filings and fourteen chart checks. Ratings come from where the score falls among all US-listed stocks each day. <a href="../../app#how">How the score works</a>.</p>
 </main>
 <footer><div class="wrap"><p class="fl"><a href="../../app">All {total:,} stocks</a><a href="../../app#today">What changed today</a><a href="../../app#map">Market map</a><a href="../../feed.xml">Rating alerts (RSS)</a><a href="../../app#how">How the score works</a><a href="../../app#sources">Data sources</a><a href="../../pricing">Pricing</a><a href="../../terms">Terms</a><a href="../../privacy">Privacy</a><a href="../../disclaimer">Disclaimer</a><a href="../../contact">Contact</a></p>
@@ -396,10 +397,11 @@ STATIC_PAGES = {
     "privacy.html": ("/privacy", "Privacy Policy · Keel", "What Keel collects, why, and your choices. No ads, no tracking cookies, no selling your data."),
     "disclaimer.html": ("/disclaimer", "Disclaimer · Keel", "Keel publishes general, impersonal research. It is not investment advice, and Gizlen Global LLC is not an investment adviser or broker-dealer."),
     "404.html": ("/404", "Page not found · Keel", "That page isn't on Keel."),
+    "developers.html": ("/developers", "Keel for developers and AI assistants", "Connect Claude, ChatGPT or any MCP client to Keel's free MCP server, or use Keel's open JSON files and score badges."),
     "contact.html": ("/contact", "Contact Keel", "Questions, corrections or press: write to info@keelratings.com or use the contact form."),
 }
 STATIC_URLS = [("/", "hourly", "1.0"), ("/app", "hourly", "0.9"), ("/pricing", "weekly", "0.8"), ("/methodology", "monthly", "0.8"),
-               ("/contact", "yearly", "0.3"), ("/terms", "yearly", "0.2"), ("/privacy", "yearly", "0.2"), ("/disclaimer", "yearly", "0.2")]
+               ("/developers", "monthly", "0.5"), ("/contact", "yearly", "0.3"), ("/terms", "yearly", "0.2"), ("/privacy", "yearly", "0.2"), ("/disclaimer", "yearly", "0.2")]
 AI_BOTS = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-User", "Claude-SearchBot", "PerplexityBot", "Perplexity-User",
            "Google-Extended", "Applebot-Extended", "Applebot", "Bingbot", "DuckAssistBot", "Meta-ExternalAgent", "MistralAI-User", "CCBot"]
 
@@ -472,8 +474,13 @@ Keel is published by Gizlen Global LLC (Ridgefield, New Jersey). It sells inform
 - [Rating changes feed]({BASE}/feed.xml): every upgrade and downgrade (RSS)
 - [Disclaimer]({BASE}/disclaimer), [Terms]({BASE}/terms), [Privacy]({BASE}/privacy), [Contact]({BASE}/contact)
 
+## For AI assistants
+- MCP server (Streamable HTTP, no key): {BASE}/api/mcp with tools get_stock, compare_stocks, screen_stocks, get_etf, list_etfs, rating_changes, market_summary. Details: [Keel for developers]({BASE}/developers)
+
 ## Open data
 - [All scores]({BASE}/scores.json): JSON, one row per stock; field names in "fields"
+- [ETFs scored by their holdings]({BASE}/etfs.json), with pages at {BASE}/etfs/TICKER/
+- Lists: {BASE}/lists/, sectors: {BASE}/sectors/, head-to-head comparisons: {BASE}/compare/, weekly changes: {BASE}/weekly/
 - [Daily changes]({BASE}/today.json): rating changes, insider buying, new filings
 - Source code and formula: https://github.com/sgberlin/fred
 
@@ -572,11 +579,16 @@ def main():
     og = og_images(rows, D)
     logos = set(load("logos/index.json", []) or [])
     EXTRA.update(div=load("dividends.json"), funds=load("funds.json"), shorts=load("shorts.json"))
-    write("stocks/page.css", CSS)
+    import seo_pages
+    write("stocks/page.css", CSS + seo_pages.EXTRA_CSS)
     try:
         asof_txt = datetime.fromisoformat(D["asOf"]).strftime("%b %-d, %Y %-I:%M %p ET")
     except (KeyError, ValueError):
         asof_txt = "the last refresh"
+    seo_pages.P = sys.modules[__name__]
+    seo_pages.prepare(rows, D)
+    seo_urls = seo_pages.build_compare(rows, total, seo_pages.make_rules(EXTRA.get("div"), EXTRA.get("funds"), EXTRA.get("shorts")), asof_txt)
+    EXTRA["seo"] = seo_pages
     keep = set()
     for r in rows:
         ev = by_t.get(r["t"], [])
@@ -594,6 +606,8 @@ def main():
     day = (D.get("asOf") or "")[:10]
     urls = [f"<url><loc>{e(BASE)}{path}</loc><lastmod>{day}</lastmod><changefreq>{freq}</changefreq><priority>{pri}</priority></url>"
             for path, freq, pri in STATIC_URLS]
+    seo_urls += seo_pages.build(sys.modules[__name__], D, rows, total, asof_txt, items)
+    urls += [f"<url><loc>{e(BASE)}{u}</loc><lastmod>{day}</lastmod><changefreq>daily</changefreq></url>" for u in seo_urls]
     urls += [f"<url><loc>{e(BASE)}/stocks/{e(r['t'])}/</loc><lastmod>{day}</lastmod><changefreq>daily</changefreq></url>"
              for r in sorted(rows, key=lambda r: -(r["cap"] or 0))]
     write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'

@@ -17,3 +17,12 @@ site/stocks/
 site/home.json
 site/llms.txt
 site/.htaccess
+site/lists/
+site/sectors/
+site/compare/
+site/weekly/
+site/etfs/
+site/badges/
+site/etfs.json
+site/etf_holdings.json
+site/social_state.json
