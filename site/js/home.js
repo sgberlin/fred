@@ -106,6 +106,20 @@
     show(top && Math.random() < .5 ? top : pick[0] || Object.keys(IDX)[0]);
   }
 
+
+  // phones: a sign-up bar slides up once the hero form has scrolled away (and hides near the closing form)
+  (() => {
+    const bar = $("mbar"), forms = [...document.querySelectorAll('form[data-form="signup"]')];
+    if (!bar || !("IntersectionObserver" in window) || !forms.length) return;
+    const seen = new Set(); let past = false;
+    const io = new IntersectionObserver(es => {
+      es.forEach(en => { en.isIntersecting ? seen.add(en.target) : seen.delete(en.target); if (en.target === forms[0] && !en.isIntersecting) past = en.boundingClientRect.top < 0; });
+      const show = past && !seen.size; bar.classList.toggle("show", show); bar.setAttribute("aria-hidden", String(!show));
+      bar.querySelectorAll("a").forEach(a => a.tabIndex = show ? 0 : -1);
+    });
+    forms.forEach(f => io.observe(f));
+  })();
+
   fetch("home.json").then(r => { if (!r.ok) throw 0; return r.json(); }).then(h => {
     H = h; for (const [t, row] of Object.entries(h.v)) { const o = {}; h.f.forEach((k, i) => { o[k] = row[i]; }); IDX[t] = o; }
     ticker(); wireDemo();
