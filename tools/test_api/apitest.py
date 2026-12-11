@@ -118,7 +118,7 @@ c, j = call(A, "/api/delete", {"confirm": "wrong@example.com"}); ok(c == 400, "d
 c, j = call(A, "/api/delete", {"confirm": "alice@example.com"}); ok(c == 200, "account deleted")
 ok("DELETE /v1/subscriptions/sub_1" in open("/tmp/stripemock/log").read(), "subscription cancelled at Stripe on delete")
 c, me = call(A, "/api/me"); ok(me.get("signedIn") is False, "signed out after delete")
-c, j = call(A, "/api/lib.php"); ok(c == 404, "helper files not reachable")
+c, j = call(A, "/api/lib.php"); ok(c in (403, 404), "helper files not reachable")   # 404 from the test router, 403 from Apache/LiteSpeed
 c, j = call(X, "/api/contact", dict(email="reader@example.com", name="Reader", topic="data", message="AAPL margin looks wrong to me.", website="", **proof(X)))
 ok(c == 200 and mails()[-1]["headers"].get("Reply-To") == "reader@example.com", "contact form delivers with reply-to")
 if __name__ == "__main__" or True:
