@@ -120,6 +120,7 @@ jobs:
           fi
           # ETFs: holdings from SEC N-PORT weekly, scores and prices every run
           if [ "${{ steps.mode.outputs.mode }}" != "crypto" ]; then python etfs.py site || echo "ETFs skipped this run"; fi
+          python stats.py site || echo "statistics skipped this run"
           python logos.py site || echo "icons skipped this run"
           python pages.py site
 

@@ -65,7 +65,7 @@ header nav a[aria-current=page]{background:var(--brandbg);color:var(--brand2)}
 .acctbtn:hover{background:var(--card2)}
 .acctbtn.pro{border-color:var(--brand);color:var(--brand2);background:var(--brandbg)}
 .acctbtn[aria-current=page]{background:var(--card2)}
-@media(max-width:1340px){.jump{order:3;margin-left:0;width:100%;padding-bottom:10px}.themebtn{order:1;margin-left:auto}.acctbtn{order:1}}
+@media(max-width:1580px){.jump{order:3;margin-left:0;width:100%;padding-bottom:10px}.themebtn{order:1;margin-left:auto}.acctbtn{order:1}}
 :root[data-theme=light] .themebtn .moon{display:none}:root:not([data-theme=light]) .themebtn .sun{display:none}
 /* phones: one swipeable row of views instead of two wrapped rows */
 header nav a{flex:none}
@@ -263,6 +263,26 @@ ul.cols2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1
 .codef{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.codef input{width:150px;min-height:var(--h-cta);border:1px solid var(--line2);border-radius:var(--r-ctl);background:var(--bg);padding:0 12px;font:600 20px/1 ui-monospace,Menlo,monospace;letter-spacing:3px;color:var(--ink)}
 .codef .cta{display:inline-flex;align-items:center;min-height:var(--h-cta);padding:0 18px;border:0;border-radius:var(--r-ctl);background:var(--brand);color:var(--on-brand);font-weight:600}
 .linkish{border:0;background:none;color:var(--brand-ink);font-weight:600;font-size:14px;padding:6px}
+
+.presets{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;margin:0 0 6px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.preset{flex:none;scroll-snap-align:start;display:grid;gap:2px;text-align:left;min-width:150px;max-width:220px;padding:9px 12px;border:1px solid var(--line2);border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer}
+.preset b{font-size:14px;display:flex;gap:6px;align-items:center;white-space:nowrap}.preset b i{font-style:normal;color:var(--brand);width:14px;text-align:center}
+.preset span{font-size:12px;color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.preset:hover{background:var(--card2)}.preset.on{border-color:var(--brand);background:var(--brandbg)}.preset.on span{color:var(--brand2)}
+.preset.warn b i{color:var(--coral)}
+.stchips{display:flex;flex-wrap:wrap;gap:6px}
+.stchip{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border-radius:999px;border:1px solid var(--line2);background:var(--card2);color:var(--ink);font-size:13px;font-weight:600;text-decoration:none;cursor:pointer}
+.stchip:hover{border-color:var(--brand)}.stchip.warn{color:var(--coral)}
+.slist{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;font-size:14px;color:var(--soft)}.slist b{color:var(--ink)}
+
+.ftoggle{display:none}
+@media(max-width:760px){
+  #board .bar{display:none}#board.fopen .bar{display:flex}
+  .ftoggle{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;justify-content:center;border:1px solid var(--line2);border-radius:var(--r-ctl);background:var(--card);color:var(--ink);font-weight:600;margin:0 0 10px}
+  .fcount{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--brand);color:var(--on-brand);font-size:12px}
+  .countrow{flex-wrap:wrap;row-gap:2px}.countrow .count{flex-basis:100%}.countrow .linkbtn:first-of-type{margin-left:0}
+  .preset{min-width:140px}
+}
 .promsg{margin:-4px 0 10px;padding:10px 12px;border-radius:var(--r-ctl);background:var(--brandbg);color:var(--brand2);font-size:14px}.promsg a{color:inherit;font-weight:700}
 .linkbtn{margin-left:auto;border:0;background:none;color:var(--brand-ink);font-weight:600;font-size:13px;min-height:32px;padding:0 4px;border-radius:6px}
 .linkbtn:hover{text-decoration:underline}
@@ -521,12 +541,12 @@ function ingest(d){ D=d; STOCKS=d.rows.map(mk); BY=Object.fromEntries(STOCKS.map
 
 // ===================== watchlist, filters =====================
 let watch = store.get("watch", []);
-const F = Object.assign({q:"",sector:"",size:"",min:"",trend:"",earn:false,mine:false,ins:false,foreign:false,att:false,div:false,fb:false,sr:false,gq:"",sort:"score",dir:-1,mode:"cards"}, store.get("filters", {}), {q:"",shown:24,page:0});
+const F = Object.assign({q:"",sector:"",size:"",min:"",trend:"",earn:false,mine:false,ins:false,foreign:false,att:false,div:false,fb:false,sr:false,gq:"",style:"",sort:"score",dir:-1,mode:"cards"}, store.get("filters", {}), {q:"",shown:24,page:0});
 // gq: grades that must be A or B, as letters: v value, g growth, p profitability, h health, m momentum
 const GQ = {v:[0,"Value"],g:[1,"Growth"],p:[2,"Profitability"],h:[3,"Health"],m:[4,"Momentum"]};
-const saveF = () => { store.set("filters",{sector:F.sector,size:F.size,min:F.min,trend:F.trend,sort:F.sort,dir:F.dir,mode:F.mode,earn:F.earn,mine:F.mine,ins:F.ins,foreign:F.foreign,att:F.att,div:F.div,fb:F.fb,sr:F.sr,gq:F.gq}); syncURL(); };
+const saveF = () => { store.set("filters",{sector:F.sector,size:F.size,min:F.min,trend:F.trend,sort:F.sort,dir:F.dir,mode:F.mode,earn:F.earn,mine:F.mine,ins:F.ins,foreign:F.foreign,att:F.att,div:F.div,fb:F.fb,sr:F.sr,gq:F.gq,style:F.style}); syncURL(); };
 // every screen has its own link: filters live in the address, so a copied URL opens the same list
-const URLKEYS = {sec:"sector",size:"size",r:"min",trend:"trend",sort:"sort",view:"mode",g:"gq"}, URLFLAGS = ["ins","earn","foreign","att","div","fb","sr"];
+const URLKEYS = {sec:"sector",size:"size",r:"min",trend:"trend",sort:"sort",view:"mode",g:"gq",style:"style"}, URLFLAGS = ["ins","earn","foreign","att","div","fb","sr"];
 function syncURL(){
   const u=new URL(location.href), p=new URLSearchParams();
   if(OPEN) p.set("s",OPEN);
@@ -635,13 +655,13 @@ function filtered(){
   const q=F.q.trim().toLowerCase(), mi=F.min?RATINGS.indexOf(F.min):-1;
   const out = STOCKS.filter(s=>(!q||s.t.toLowerCase().startsWith(q)||s.n.toLowerCase().includes(q)||(s.i||"").toLowerCase().includes(q)) &&
     (!F.sector||s.s===F.sector) && (!F.size||(s.cap>=SIZES[F.size][0]&&s.cap<SIZES[F.size][1])) && (mi<0||RATINGS.indexOf(rating(s))<=mi) &&
-    (!F.trend||TREND(s.passed)===F.trend) && (!F.gq||[...F.gq].every(k=>"AB".includes(s.g[GQ[k][0]]))) && (!F.earn||inWeek(s)) && (!F.mine||watch.includes(s.t)) && (!F.ins||s.ins) && (!F.att||spiking(s.t)) && (!F.foreign||(s.ccy&&s.ccy!=="USD")) && (!F.div||dy(s)!=null) && (!F.fb||fundsBuying(s.t)) && (!F.sr||shortRising(s.t)));
+    (!F.trend||TREND(s.passed)===F.trend) && (!F.gq||[...F.gq].every(k=>"AB".includes(s.g[GQ[k][0]]))) && (!F.earn||inWeek(s)) && (!F.mine||watch.includes(s.t)) && (!F.ins||s.ins) && (!F.att||spiking(s.t)) && (!F.foreign||(s.ccy&&s.ccy!=="USD")) && (!F.div||dy(s)!=null) && (!F.fb||fundsBuying(s.t)) && (!F.sr||shortRising(s.t)) && (!F.style||styleOf(s.t).includes(F.style)));
   const key=SORTS[F.sort][1]; out.sort((a,b)=>{ const x=key(a),y=key(b); return (x<y?-1:x>y?1:0)*F.dir; });
   return out;
 }
 filtered.one = s => { const q=F.q.trim().toLowerCase(), mi=F.min?RATINGS.indexOf(F.min):-1;
   return (!q||s.t.toLowerCase().startsWith(q)||s.n.toLowerCase().includes(q)) && (!F.sector||s.s===F.sector) && (!F.size||(s.cap>=SIZES[F.size][0]&&s.cap<SIZES[F.size][1])) && (mi<0||RATINGS.indexOf(rating(s))<=mi) &&
-    (!F.trend||TREND(s.passed)===F.trend) && (!F.gq||[...F.gq].every(k=>"AB".includes(s.g[GQ[k][0]]))) && (!F.earn||inWeek(s)) && (!F.mine||watch.includes(s.t)) && (!F.ins||s.ins) && (!F.att||spiking(s.t)) && (!F.foreign||(s.ccy&&s.ccy!=="USD")) && (!F.div||dy(s)!=null) && (!F.fb||fundsBuying(s.t)) && (!F.sr||shortRising(s.t)); };
+    (!F.trend||TREND(s.passed)===F.trend) && (!F.gq||[...F.gq].every(k=>"AB".includes(s.g[GQ[k][0]]))) && (!F.earn||inWeek(s)) && (!F.mine||watch.includes(s.t)) && (!F.ins||s.ins) && (!F.att||spiking(s.t)) && (!F.foreign||(s.ccy&&s.ccy!=="USD")) && (!F.div||dy(s)!=null) && (!F.fb||fundsBuying(s.t)) && (!F.sr||shortRising(s.t)) && (!F.style||styleOf(s.t).includes(F.style)); };
 let JCMD=[], JSCR=null;
 function weightsPanel(){
   return `<section class="box panel" aria-labelledby="wt"><h2 id="wt">Your weights ${custom()?`<span class="on-tag">On</span>`:""}</h2>
@@ -661,6 +681,8 @@ function controls(){
   const sectors=[...new Set(STOCKS.map(s=>s.s).filter(Boolean))].sort(), opt=(v,l,c)=>`<option value="${esc(v)}"${v===c?" selected":""}>${esc(l)}</option>`;
   return `<div class="intro"><div><h1 class="serif">Every stock, scored in the open.</h1>
     <p>${fmt(D.count)} US-listed stocks rated on seven company checks and 14 chart checks. Every point is shown, and you can change the weights. <a href="#how">How it works ›</a></p></div></div>
+   <div class="presets" id="presets" role="group" aria-label="Preset screens">${presetsHTML()}</div>
+   <button class="ftoggle" type="button" data-ftoggle aria-expanded="false">Filters and sorting${activeFilters()?` <span class="fcount">${activeFilters()}</span>`:""}</button>
    <div class="bar" role="search"><input id="fq" placeholder="Filter by ticker, company or industry" value="${esc(F.q)}" aria-label="Filter stocks">
     <select id="fs" aria-label="Sector">${opt("","All sectors",F.sector)}${sectors.map(x=>opt(x,x,F.sector)).join("")}</select>
     <select id="fz" aria-label="Company size">${opt("","Any size",F.size)}${Object.entries(SIZES).map(([k,v])=>opt(k,v[2],F.size)).join("")}</select>
@@ -670,9 +692,10 @@ function controls(){
    <div class="bar"><button class="pill" id="fi" aria-pressed="${F.ins}">Insider buying</button><button class="pill" id="fa" aria-pressed="${F.att}">Attention spike</button><button class="pill" id="fe" aria-pressed="${F.earn}">Earnings this week</button><button class="pill" id="fdv" aria-pressed="${F.div}">Pays dividends</button><button class="pill" id="ffb" aria-pressed="${F.fb}" title="More funds and at least 10% more shares held than the quarter before (SEC 13F)">Funds buying</button><button class="pill" id="fsr" aria-pressed="${F.sr}" title="Short share of trades this week well above its 20-day normal (FINRA)">Short selling rising</button><button class="pill" id="ff" aria-pressed="${F.foreign}">Foreign companies</button><button class="pill" id="fw" aria-pressed="${F.mine}">★ Watchlist</button>
     <div class="tog" role="group" aria-label="Layout" style="margin-left:auto"><button data-mode="cards" aria-pressed="${F.mode==="cards"}">Cards</button><button data-mode="table" aria-pressed="${F.mode==="table"}">Table</button></div></div>
    ${F.gq?`<div class="bar">${[...F.gq].map(k=>`<button class="pill" aria-pressed="true" data-ungq="${k}" aria-label="Remove ${GQ[k][1]} filter">${GQ[k][1]} A or B <span aria-hidden="true">✕</span></button>`).join("")}</div>`:""}
-   <div class="countrow"><p class="count" id="count"></p><button class="linkbtn" id="copylink" data-noopen>Copy link to this list</button><button class="linkbtn" id="savescreen" data-noopen style="margin-left:4px">Save screen</button><button class="linkbtn" id="csvexp" data-noopen style="margin-left:4px">Export CSV</button></div><p id="promsg" class="promsg" role="status" hidden></p><div id="results"></div>`;
+   <div class="countrow"><p class="count" id="count"></p><button class="linkbtn" id="copylink" data-noopen>Copy link</button><button class="linkbtn" id="savescreen" data-noopen style="margin-left:4px">Save screen</button><button class="linkbtn" id="csvexp" data-noopen style="margin-left:4px">Export CSV</button></div><p id="promsg" class="promsg" role="status" hidden></p><div id="results"></div>`;
 }
 function renderScanner(){
+  if(!STATS) needStats().then(()=>{ const p=$("presets"); if(p) p.innerHTML=presetsHTML(); if(F.style) renderResults(); });
   $("view").innerHTML = `<div class="layout"><aside class="rail"><div id="wpanel">${weightsPanel()}</div><div id="watch">${watchPanel()}</div></aside><section id="board">${controls()}</section></div>`;
   renderResults();
 }
@@ -741,6 +764,7 @@ async function openStock(t){
      <p style="margin:4px 0 0"><b class="num" style="font-size:22px" data-px="${esc(s.t)}">${usd(s.px)}</b> ${chgSpan(s.chg)}</p>
      ${STANDALONE?`<p style="margin:8px 0 0;font-size:13px"><a href="stocks/${encodeURIComponent(s.t)}/" style="color:var(--brand-ink);font-weight:600">${esc(s.t)}'s page</a> <span class="mut">· shareable, with rating alerts</span></p>`:""}</div></div>
    <div class="dsec"><h3>What drives the score</h3><div class="box" style="padding:12px 14px">${waterfall(s,true)}</div></div>
+   <div class="dsec" id="dstyle">${styleSection(t)}</div>
    <div class="dsec"><h3>Last 6 months ${s.r6!=null?`<span class="num ${s.r6>=0?"up":"dn"}">${pct(s.r6,1)}</span>`:""}</h3>${SPARK[t]?`<div class="chart">${sparkSVG(SPARK[t],t,600,200,true)}</div><div class="mut" style="display:flex;justify-content:space-between;font-size:12px"><span>6 months ago</span><span>Low ${usd(SPARK[t][0])} · High ${usd(SPARK[t][1])}</span><span>Today</span></div>`:`<p class="empty">Chart loading or not available.</p>`}</div>
    <div class="dsec" id="dhist"><h3>Score history</h3><p class="empty">Loading…</p></div>
    <div class="dsec"><h3>Company checks <small>from SEC filings, fiscal year ended ${fy}${s.ccy&&s.ccy!=="USD"?`, reported in ${esc(s.ccy)}`:""}</small></h3><div class="box boxlist"><ul class="list">${comp}${missing.length?`<li class="mut">No data for: ${missing.join(", ")} (counts as 0)</li>`:""}</ul></div></div>
@@ -1383,6 +1407,51 @@ document.addEventListener("click", async e=>{
 document.addEventListener("change", e=>{ const k=e.target.closest("[data-kind]"); if(!k) return; const all=store.get("kinds",{})||{}; all[k.dataset.kind]=k.checked; store.set("kinds",all); });
 
 
+
+
+// phones: the filter rows fold away behind one button, so presets and results come first
+function activeFilters(){ return ["sector","size","min","trend","gq"].filter(k=>F[k]).length + URLFLAGS.filter(k=>F[k]).length + (F.mine?1:0) + (F.sort!=="score"?1:0); }
+document.addEventListener("click", e=>{ const b=e.target.closest("[data-ftoggle]"); if(!b) return; const bd=$("board"); const o=bd.classList.toggle("fopen"); b.setAttribute("aria-expanded",o); });
+// ===================== presets, styles, risk and cross-references (stats.json) =====================
+let STATS=null;
+const needStats = () => STATS ? Promise.resolve(STATS) : getJSON("stats.json",true).then(x=>{ STATS=x||{v:{},styles:[]}; const d=$("dstyle"); if(d&&OPEN) d.innerHTML=styleSection(OPEN); return STATS; });
+const styleOf = t => (STATS&&STATS.v[t]&&STATS.v[t].st)||[];
+const STYLEICON = {quality:"◆",value:"$",growth:"↗",momentum:"➚",income:"%",dividend_growers:"⇡",low_volatility:"〰",net_cash:"▣",buybacks:"↺",turnaround:"↻",insider_buying:"●",funds_buying:"▲",high_risk:"⚠"};
+function presetsHTML(){
+  const L=(STATS&&STATS.styles)||[];
+  if(!L.length) return `<span class="mut" style="font-size:13px">Loading presets…</span>`;
+  return `<button class="preset${F.style?"":" on"}" data-style="" aria-pressed="${!F.style}"><b>All stocks</b><span>${fmt(STOCKS.length)}</span></button>`+
+    L.map(([k,n,d,c])=>`<button class="preset${F.style===k?" on":""}${k==="high_risk"?" warn":""}" data-style="${k}" aria-pressed="${F.style===k}" title="${esc(d)}"><b><i aria-hidden="true">${STYLEICON[k]||"•"}</i>${esc(n)}</b><span>${fmt(c)} · ${esc(d)}</span></button>`).join("");
+}
+document.addEventListener("click", e=>{
+  const b=e.target.closest("[data-style]"); if(!b) return;
+  F.style=b.dataset.style; F.shown=24; F.page=0; saveF();
+  const h=(location.hash||"").split("?")[0];
+  if(h!=="#rankings"&&h!==""&&h!=="#scanner"){ closeDrawer(); location.hash="#rankings"; return; }
+  if($("drawer").classList.contains("open")) closeDrawer();
+  needStats().then(()=>{ const p=$("presets"); if(p) p.innerHTML=presetsHTML(); renderResults(); });
+});
+function styleSection(t){
+  if(!STATS){ needStats(); return `<h3>Style and risk</h3><p class="empty">Loading…</p>`; }
+  const x=STATS.v[t]; if(!x) return "";
+  const names=Object.fromEntries((STATS.styles||[]).map(([k,n])=>[k,n]));
+  const st=x.st||[], r=x.r, sp=x.sp, s=BY[t];
+  const lines=[];
+  if(r){
+    lines.push(`<li><b>${r[0]>=0?"Up":"Down"} ${Math.abs(r[0]).toFixed(1)}%</b> over the last year, better than ${r[5]}% of stocks.</li>`);
+    lines.push(`<li><b>${r[1].toFixed(0)}% a year</b> volatility: ${r[6]<=50?`calmer than ${100-r[6]}%`:`bumpier than ${r[6]}%`} of stocks.</li>`);
+    if(r[2]!=null) lines.push(`<li><b>Beta ${r[2].toFixed(2)}</b>: ${r[2]<0.2?"barely moves with the market":r[2]<0.8||r[2]>1.2?`tends to move about ${Math.round(r[2]*10)/10}× as much as the S&amp;P 500`:"tends to move about as much as the S&amp;P 500"}.</li>`);
+    lines.push(`<li><b>Deepest drop</b> from a high in the last year: <span class="dn">${r[4].toFixed(1)}%</span>.</li>`);
+  }
+  if(sp&&s&&s.s) lines.push(`<li>Among ${fmt(sp[3])} ${esc(s.s)} stocks: score beats <b>${sp[0]}%</b>${sp[1]!=null?`, profit margin beats <b>${sp[1]}%</b>`:""}${sp[2]!=null?`, sales growth beats <b>${sp[2]}%</b>`:""}.</li>`);
+  const etf=(x.etf||[]).slice(0,8);
+  return `<h3>Style and risk <small>last year of daily prices</small></h3><div class="box" style="padding:12px 14px">
+    ${st.length?`<div class="stchips">${st.map(k=>`<button class="stchip${k==="high_risk"?" warn":""}" data-style="${k}" title="See all ${esc(names[k]||k)}">${STYLEICON[k]||""} ${esc(names[k]||k)}</button>`).join("")}</div>`:""}
+    <ul class="slist">${lines.join("")}</ul>
+    ${etf.length?`<p class="mut" style="font-size:13px;margin:10px 0 4px">Held by these ETFs (share of the fund):</p><div class="stchips">${etf.map(([e,w])=>`<a class="stchip" href="${STANDALONE?`etfs/${encodeURIComponent(e)}/`:"#etfs"}">${esc(e)} <span class="mut">${w.toFixed(1)}%</span></a>`).join("")}</div>`:""}
+    <p class="mut" style="font-size:12px;margin:8px 0 0">Past prices describe how a stock has behaved, not how it will.</p></div>`;
+}
+
 // ===================== ETFs =====================
 let ETFS=null;
 async function renderEtfs(){
@@ -1530,7 +1599,7 @@ document.addEventListener("click",e=>{
   if(e.target.closest("#ppreset")){ if(confirmReset()){ PAPER=PAPER0(); savePaper(); renderPaper(); } return; }
   if(e.target.closest("[data-keys]")){ e.preventDefault(); return showKeys(); }
   const ug=e.target.closest("[data-ungq]"); if(ug){ F.gq=F.gq.replace(ug.dataset.ungq,""); F.shown=24; F.page=0; saveF(); renderScanner(); return; }
-  if(e.target.closest("#copylink")){ const b=e.target.closest("#copylink"); syncURL(); const done=()=>{ b.textContent="Link copied"; setTimeout(()=>b.textContent="Copy link to this list",1600); };
+  if(e.target.closest("#copylink")){ const b=e.target.closest("#copylink"); syncURL(); const done=()=>{ b.textContent="Link copied"; setTimeout(()=>b.textContent="Copy link",1600); };
     (navigator.clipboard?.writeText(location.href)||Promise.reject()).then(done).catch(()=>{ prompt("Copy this link:",location.href); }); return; }
   if(e.target.closest("[data-noopen]")) return;
   const star=e.target.closest("[data-star]");
@@ -1592,13 +1661,15 @@ function parseScreen(q){
   if(has(/ (dividends?|income|yield|yielding|payers?) /)){ f.div=true; said.push("pays dividends"); if(!f.sort) f.sort="dy"; }
   if(has(/ (funds? buying|institutions? buying|institutional buying|smart money|funds piling) /)){ f.fb=true; said.push("funds buying"); }
   if(has(/ (shorted|short selling|short squeeze|shorts piling|bears) /)){ f.sr=true; said.push("short selling rising"); }
+  for(const [re,k,n] of [[/ (quality|compounders?|best businesses) /,"quality","quality compounders"],[/ (dividend growers?|raising dividends?|aristocrats?) /,"dividend_growers","dividend growers"],[/ (high income|high yield|income stocks) /,"income","high income"],[/ (low volatility|low vol|steady movers?|calm|defensive|safe) /,"low_volatility","steady movers"],[/ (cash rich|net cash|no debt) /,"net_cash","cash-rich"],[/ (buybacks?|buying back|repurchases?) /,"buybacks","buying back shares"],[/ (turnarounds?|recovering|back to profit) /,"turnaround","turnarounds"],[/ (risky|speculative|high risk|volatile) /,"high_risk","higher risk"]])
+    if(has(re)){ f.style=k; said.push(n); if(k==="income"||k==="dividend_growers"){ delete f.div; } break; }
   if(f.sort){} else if(has(/ (biggest|largest) /)) f.sort="cap"; else if(has(/ (movers|moving|today) /)) f.sort="chg"; else if(has(/ unusual volume /)) f.sort="volx"; else if(f.gq==="v") f.sort="pe";
   return said.length?{f,said}:null;
 }
 function applyScreen(f){
-  Object.assign(F,{q:"",sector:"",size:"",min:"",trend:"",gq:"",earn:false,mine:false,ins:false,foreign:false,att:false,div:false,fb:false,sr:false,sort:"score",dir:-1},f,{shown:24,page:0});
+  Object.assign(F,{q:"",sector:"",size:"",min:"",trend:"",gq:"",style:"",earn:false,mine:false,ins:false,foreign:false,att:false,div:false,fb:false,sr:false,sort:"score",dir:-1},f,{shown:24,page:0});
   if(F.sort==="t") F.dir=1; saveF();
-  if(F.fb||F.sr||["fb","sv"].includes(F.sort)) return Promise.all([F.fb?needFunds():0,F.sr?needShorts():0,sortNeeds(F.sort)]).then(()=>applyScreen.show());
+  if(F.fb||F.sr||F.style||["fb","sv"].includes(F.sort)) return Promise.all([F.fb?needFunds():0,F.sr?needShorts():0,F.style?needStats():0,sortNeeds(F.sort)]).then(()=>applyScreen.show());
   applyScreen.show(); }
 applyScreen.show = () => {
   if(location.hash&&!["#rankings","#scanner"].includes(location.hash)) location.hash="#rankings"; else renderScanner();
@@ -1671,7 +1742,7 @@ Promise.all([getJSON("scores.json"),getJSON("today.json"),getJSON("track.json"),
   ECON=ec; if(Array.isArray(lg)) LOGOS=new Set(lg); DIV=dv; ATT=(at&&at.a)||{}; VEND=ve&&ve.v?ve:null;
   if(!d){ $("view").innerHTML=`<h1 style="padding:40px 0">Scores didn't load. Refresh the page to try again.</h1>`; return; }
   TODAY=t; TRACK=tr; FXD=fx; CRYPTO=cr; ingest(d); readURL(); renderWeather(); tick(); route();
-  if(F.fb||F.sr||["fb","sv"].includes(F.sort)) Promise.all([F.fb?needFunds():0,F.sr?needShorts():0,sortNeeds(F.sort)]).then(()=>{ if(["","#rankings","#scanner"].includes(location.hash)) renderResults(); });
+  if(F.fb||F.sr||F.style||["fb","sv"].includes(F.sort)) Promise.all([F.fb?needFunds():0,F.sr?needShorts():0,F.style?needStats():0,sortNeeds(F.sort)]).then(()=>{ if(["","#rankings","#scanner"].includes(location.hash)) renderResults(); });
   const want=(new URLSearchParams(location.search).get("s")||"").toUpperCase(); if(want&&BY[want]) openStock(want);
   if(!STANDALONE) document.querySelectorAll("footer .pub").forEach(a=>a.remove()); $("fyear").textContent=new Date().getFullYear();
   $("foot").textContent=`${fmt(D.count)} US-listed stocks. Prices refresh every ${D.refreshMinutes} minutes in market hours; filings were checked ${new Date(D.fundamentalsAsOf+"T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"})}.`;

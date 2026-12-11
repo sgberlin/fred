@@ -50,6 +50,14 @@ function mcp_stock(string $t): array {
     if ($sh = mcp_data('shorts.json')['v'][$t] ?? null) $o['short_selling'] = ['short_share_today_pct' => $sh[0], 'avg_20_day_pct' => $sh[1], 'avg_5_day_pct' => $sh[2]];
     if (!empty($s['ins'])) $o['insider_buying_30d'] = ['buys' => $s['ins'][0], 'usd' => $s['ins'][1] ?? null];
     if (!empty($s['e'])) $o['next_earnings'] = $s['e'];
+    $x = mcp_data('stats.json')['v'][$t] ?? null;
+    if ($x) {
+        $names = []; foreach ((mcp_data('stats.json')['styles'] ?? []) as $st) $names[$st[0]] = $st[1];
+        $o['styles'] = array_map(fn($k) => $names[$k] ?? $k, $x['st'] ?? []);
+        if (!empty($x['r'])) $o['last_year'] = ['return_pct' => $x['r'][0], 'volatility_pct' => $x['r'][1], 'beta' => $x['r'][2], 'correlation_to_sp500' => $x['r'][3], 'max_drawdown_pct' => $x['r'][4], 'return_percentile' => $x['r'][5], 'volatility_percentile' => $x['r'][6]];
+        if (!empty($x['sp'])) $o['within_sector_percentiles'] = ['score' => $x['sp'][0], 'profit_margin' => $x['sp'][1], 'sales_growth' => $x['sp'][2], 'stocks_in_sector' => $x['sp'][3]];
+        if (!empty($x['etf'])) $o['held_by_etfs'] = array_map(fn($e) => ['etf' => $e[0], 'weight_pct' => $e[1]], $x['etf']);
+    }
     return $o;
 }
 function mcp_tools(): array {
@@ -60,7 +68,7 @@ function mcp_tools(): array {
         $t('compare_stocks', 'Side-by-side Keel Scores, ratings and grades for 2 to 6 stocks.', ['tickers' => ['type' => 'array', 'items' => ['type' => 'string'], 'minItems' => 2, 'maxItems' => 6]], ['tickers']),
         $t('screen_stocks', 'Find US stocks by Keel rating and simple filters. Returns up to 50, best score first unless sorted otherwise.',
            ['min_rating' => ['type' => 'string', 'enum' => ['Flagship', 'Steady', 'Sound', 'Fair', 'Choppy']], 'sector' => ['type' => 'string'], 'min_market_cap' => ['type' => 'number'], 'max_market_cap' => ['type' => 'number'],
-            'pays_dividend' => ['type' => 'boolean'], 'insider_buying' => ['type' => 'boolean'], 'sort_by' => ['type' => 'string', 'enum' => ['score', 'market_cap', 'dividend_yield', 'change_today']], 'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50]]),
+            'pays_dividend' => ['type' => 'boolean'], 'style' => ['type' => 'string', 'enum' => ['quality', 'value', 'growth', 'momentum', 'income', 'dividend_growers', 'low_volatility', 'net_cash', 'buybacks', 'turnaround', 'insider_buying', 'funds_buying', 'high_risk'], 'description' => 'A Keel preset, e.g. quality (quality compounders) or dividend_growers'], 'insider_buying' => ['type' => 'boolean'], 'sort_by' => ['type' => 'string', 'enum' => ['score', 'market_cap', 'dividend_yield', 'change_today']], 'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50]]),
         $t('get_etf', 'An ETF scored by its holdings: weighted Keel Score, share of the fund in each rating, sectors and largest holdings (from SEC N-PORT filings).', ['ticker' => ['type' => 'string']], ['ticker']),
         $t('list_etfs', 'All ETFs Keel scores, best holdings score first.'),
         $t('rating_changes', 'Recent Keel rating upgrades and downgrades, newest first.', ['days' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 30], 'ticker' => ['type' => 'string', 'description' => 'Only this stock']]),
@@ -82,6 +90,7 @@ function mcp_call(string $name, array $a) {
                 if (isset($a['max_market_cap']) && ($s['cap'] ?? 0) > $a['max_market_cap']) return false;
                 if (!empty($a['pays_dividend']) && !mcp_yield($s)) return false;
                 if (!empty($a['insider_buying']) && empty($s['ins'])) return false;
+                if (!empty($a['style']) && !in_array($a['style'], mcp_data('stats.json')['v'][$s['t']]['st'] ?? [], true)) return false;
                 return true;
             });
             $by = $a['sort_by'] ?? 'score';
