@@ -113,24 +113,47 @@ def refresh_holdings(stocks, H, log):
         try:
             f = latest_nport(r[0], r[1])
             if not f: log(f"  {src}: no N-PORT filing found"); continue
-            if keep.get(src, {}).get("adsh") == f["adsh"]: done[src] = keep[src]; continue
+            if keep.get(src, {}).get("adsh") == f["adsh"] and "u" in keep[src]: done[src] = keep[src]; continue
             hold, sname = parse(get(f["url"], timeout=120).decode("utf-8", "replace"))
             match = matcher(stocks, H, f["period"] or "")
-            agg, eqw, unmatched = {}, 0.0, 0.0
+            agg, eqw, unmatched = {}, 0.0, []
             for h in hold:
                 if not h["eq"] or h["pct"] <= 0: continue
                 eqw += h["pct"]; t = match(h)
                 if t: agg[t] = agg.get(t, 0) + h["pct"]
-                else: unmatched += h["pct"]
+                else: unmatched.append([h["name"], h["tk"], round(h["pct"], 4), h["val"], h["bal"]])
             done[src] = {"adsh": f["adsh"], "period": f["period"], "filed": f["filed"], "series": sname, "n": len(hold),
                          "eq": round(eqw, 3), "other": round(100 - sum(h["pct"] for h in hold if h["eq"]), 3),
-                         "h": sorted(([t, round(p, 4)] for t, p in agg.items()), key=lambda x: -x[1])}
+                         "h": sorted(([t, round(p, 4)] for t, p in agg.items()), key=lambda x: -x[1]),
+                         # stocks Keel didn't score at the time: retried every run (see rematch)
+                         "u": sorted(unmatched, key=lambda x: -x[2])}
             log(f"  {src}: {len(hold)} holdings, {len(agg)} matched, {sum(agg.values()):.1f}% of assets, period {f['period']}")
             time.sleep(0.25)
         except Exception as ex:
             log(f"  {src}: skipped ({ex})")
             if src in keep: done[src] = keep[src]
     return done
+
+def rematch(hold, stocks, log):
+    """Retry each fund's unmatched holdings against today's scored stocks. A company Keel starts scoring
+    mid-quarter (a new listing, or Exxon Mobil after its holding-company move) joins its funds on the
+    next run instead of waiting months for the next N-PORT filing. Returns True if anything changed."""
+    H, matchers, changed = None, {}, False
+    for src, h in hold.items():
+        if src.startswith("_") or not isinstance(h, dict) or not h.get("u"): continue
+        if H is None: H = load("history.json", {}) or {}
+        period = h.get("period") or ""
+        if period not in matchers: matchers[period] = matcher(stocks, H, period)
+        match = matchers[period]
+        agg, still = {t: p for t, p in h["h"]}, []
+        for u in h["u"]:
+            t = match({"name": u[0], "tk": u[1], "pct": u[2], "val": u[3], "bal": u[4]})
+            if t: agg[t] = round(agg.get(t, 0) + u[2], 4)
+            else: still.append(u)
+        if len(still) < len(h["u"]):
+            log(f"  {src}: {len(h['u']) - len(still)} more holdings now scored ({sum(u[2] for u in h['u']) - sum(u[2] for u in still):.1f}% of assets)")
+            h["h"] = sorted(([t, p] for t, p in agg.items()), key=lambda x: -x[1]); h["u"] = still; changed = True
+    return changed
 
 def etf_quotes(syms):
     out = {}
@@ -144,6 +167,9 @@ def etf_quotes(syms):
                 num = lambda v: float(re.sub(r"[^0-9.\-]", "", v)) if v and re.sub(r"[^0-9.\-]", "", v) not in ("", "-", ".") else None
                 px = num(q.get("lastSalePrice"))
                 chg = num(q.get("percentageChange"))
+                if q.get("marketStatus") == "After Hours":      # today's close, not the after-hours trade
+                    import refresh_prices
+                    px, chg = refresh_prices.session_close(px, num(q.get("netChange")), q.get("previousClosePrice"), chg)
                 if chg is not None and abs(chg) > 25: chg = None      # a garbled change is left out rather than shown wrong
                 if px: out[q["symbol"].upper()] = {"px": px, "chg": chg}
         except Exception:
@@ -161,13 +187,16 @@ def main():
     hold = load("etf_holdings.json", {}) or {}
     stamp = hold.get("_checked")
     fresh = stamp and (datetime.now(timezone.utc) - datetime.fromisoformat(stamp)).days < REFRESH_DAYS
-    if not fresh or os.environ.get("KEEL_ETF_REFRESH"):
+    old_format = any(isinstance(h, dict) and "u" not in h for k, h in hold.items() if not k.startswith("_"))
+    if not fresh or old_format or os.environ.get("KEEL_ETF_REFRESH"):
         log("etfs: reading holdings from SEC N-PORT filings")
         H = load("history.json", {}) or {}
         new = refresh_holdings(stocks, H, log)
         if new:
             hold = dict(new); hold["_checked"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
             with open(os.path.join(SITE, "etf_holdings.json"), "w") as f: json.dump(hold, f, separators=(",", ":"))
+    elif rematch(hold, stocks, log):
+        with open(os.path.join(SITE, "etf_holdings.json"), "w") as f: json.dump(hold, f, separators=(",", ":"))
     q = etf_quotes([t for t, _, _ in ETFS])
     v = {}
     for t, src, what in ETFS:

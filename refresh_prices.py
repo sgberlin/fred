@@ -39,6 +39,18 @@ def screener():
                 "cap": num(r.get("marketCap")) or 0, "sec": r.get("sector") or "", "ind": r.get("industry") or ""}
     return out
 
+def session_close(px, net, prev, chg):
+    """After 4 pm Nasdaq quotes the latest after-hours trade, with its change from today's close. Keel shows
+    the regular session instead: today's close (price minus that change) and its change from the previous
+    close. After-hours prints can be thin and wild (one showed a +21% jump that never happened)."""
+    if px is None or net is None:
+        return px, chg
+    close = round(px - net, 4)
+    prev = num(prev) if prev not in (None, "") else None
+    if close <= 0:
+        return px, chg
+    return close, (round((close / prev - 1) * 100, 2) if prev else chg)
+
 def live_quotes(tickers, workers=4, log=None):
     """Live price, % change, today's volume and previous close, 20 stocks per request (Nasdaq's limit)."""
     import concurrent.futures as cf, urllib.parse, time
@@ -50,10 +62,12 @@ def live_quotes(tickers, workers=4, log=None):
                 d = fetch_json("https://api.nasdaq.com/api/quote/watchlist?" + qs, timeout=30)
                 out = {}
                 for q in d.get("data") or []:
-                    px = num(q.get("lastSalePrice"))
+                    px, chg = num(q.get("lastSalePrice")), num(q.get("percentageChange")) or 0.0
+                    if q.get("marketStatus") == "After Hours":
+                        px, chg = session_close(px, num(q.get("netChange")), q.get("previousClosePrice"), chg)
                     if px:
                         out[q["symbol"].replace(".", "-").replace("/", "-")] = {
-                            "px": px, "chg": num(q.get("percentageChange")) or 0.0,
+                            "px": px, "chg": chg,
                             "vol": num(q.get("volume")) or 0, "prev": q.get("previousClosePrice")}
                 return out
             except Exception:
@@ -108,7 +122,12 @@ def valuation(px, eps, cap=None, ni=None, fx=1.0):
 
 def quote(sym, assetclass):
     try:
-        d = fetch_json(f"https://api.nasdaq.com/api/quote/{sym}/info?assetclass={assetclass}")["data"]["primaryData"]
+        data = fetch_json(f"https://api.nasdaq.com/api/quote/{sym}/info?assetclass={assetclass}")["data"]
+        d, s2 = data["primaryData"], data.get("secondaryData") or {}
+        # after hours the primary quote is the latest extended-hours trade; today's close is the secondary one
+        now = dt.datetime.now(ET)
+        if s2.get("lastSalePrice") and (s2.get("lastTradeTimestamp") or "").startswith(f"Closed at {now:%b} {now.day}, {now.year}"):
+            d = s2
         px, chg, net = num(d["lastSalePrice"]), num(d["percentageChange"]), num(d.get("netChange"))
         # Right at the open Nasdaq can send an empty percent change: work it out from the net change,
         # and never report a missing change as 0.00%.
