@@ -1,0 +1,17 @@
+# Keel accounts API: every request goes to index.php; the helper files can't be opened directly.
+Options -Indexes
+<FilesMatch "^(lib|billing|cron)\.php$">
+  Require all denied
+</FilesMatch>
+<IfModule mod_headers.c>
+  # the site-wide policy is for pages; API answers set their own (the sign-in page needs its own script)
+  Header always unset Content-Security-Policy
+  Header always set Content-Security-Policy "default-src 'none'; frame-ancestors 'none'" "expr=%{CONTENT_TYPE} =~ m#json#"
+  Header always set Cache-Control "no-store"
+  Header always set X-Robots-Tag "noindex"
+</IfModule>
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule ^(.*)$ index.php?r=$1 [QSA,L]
+</IfModule>

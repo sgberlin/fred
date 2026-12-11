@@ -102,21 +102,25 @@ The design rules (color tokens, type, sizes, components, number formats, accessi
 
 `pages.py` runs after every refresh (about 15 seconds) and writes:
 
-- `s/<TICKER>/`: one page per stock with its score, rating, grades and every check in plain words, made to be found by search engines and shared. The app links to it from each stock, and `?s=TICKER` opens any stock in the app.
+- `stocks/<TICKER>/`: one page per stock with its score, rating, grades and every check in plain words, made to be found by search engines and shared. The app links to it from each stock, and `?s=TICKER` opens any stock in the app.
 - `og/<TICKER>.png`: link-preview images for the 600 largest stocks (`og/keel.png` for the rest and the home page).
-- `feed.xml`: every rating upgrade and downgrade, newest first, as RSS. Stocks that have changed rating also get `s/<TICKER>/feed.xml`. The history is kept in `feeds.json` for 120 days.
-- `sitemap.xml` and `robots.txt`.
+- `feed.xml`: every rating upgrade and downgrade, newest first, as RSS. Stocks that have changed rating also get `stocks/<TICKER>/feed.xml`. The history is kept in `feeds.json` for 120 days.
+- `sitemap.xml`, `robots.txt` (search engines and AI assistants welcome, `/api/` excluded) and `llms.txt` (a plain summary of Keel for AI assistants, with today's numbers).
+- `home.json`: the small file behind the landing page's ticker and try-a-ticker card.
+- Link-preview tags, structured data (Organization, WebSite, WebApplication with prices, FAQ) and live counts in the hand-written pages.
+- `.htaccess` for Hostinger: clean addresses, HTTPS only, and security headers, including a script policy that allows exactly the inline scripts the pages contain.
 
 The site can be installed on a phone or desktop (Add to Home Screen): `manifest.webmanifest`, `icons/`, and `sw.js`, which opens instantly and shows the last data when offline.
 
 ## Settings that need an account: `site/config.json`
 
 ```json
-{"relay": "", "cfBeacon": ""}
+{"relay": "", "cfBeacon": "", "api": ""}
 ```
 
 - `relay`: the address of your Cloudflare Worker (see `relay/worker.js`). Watchlist, portfolio and the open stock then update every 10 seconds.
 - `cfBeacon`: the token from Cloudflare Web Analytics (free, no cookies, no consent banner). Leave empty for no analytics.
+- `api`: where the accounts API lives. Leave empty in the repo; the deploy to keelratings.com sets it to `/api`. Without it, sign-up forms say accounts open soon.
 
 ## Your own domain
 
@@ -128,3 +132,17 @@ Settings > Pages > Custom domain, then a CNAME record at your DNS host pointing 
 - `shorts.py`: FINRA daily short sale volume, 20 trading days per stock (`shorts.json`).
 - `dividends.py`: dividend per share by year from SEC XBRL frames: yield (worked out from the live price), years of raises, payout (`dividends.json`, weekly). One-off special dividends are replaced by the regular amount.
 - The app adds filters (Pays dividends, Funds buying, Short selling rising), sorts, stock-panel sections, Today lists, a Compare view (`#compare?c=AAPL,MSFT`), a browser-saved Paper portfolio (`#paper`) and 1-week / 1-month / year-to-date map views (`per` column from `refresh_prices.py`).
+
+## Site layout: landing page, app, legal pages
+
+- `/` is the landing page, `/app` the app (it was the home page; old `/#today`-style links are forwarded), `/pricing`, `/methodology`, `/terms`, `/privacy`, `/disclaimer`, `/contact`.
+- The hand-written pages are built from `pages_src/` by `python3 tools/build_static.py` (shared header, footer and disclaimers). Edit the source, run the builder, commit both. Styles: `site/css/site.css`; scripts: `site/js/` (no inline scripts, so the security policy can stay strict).
+- Fonts are served from the site (`site/fonts/`), not Google: no third-party requests on any page.
+
+## Accounts and Pro: `site/api/` (PHP 8.1+, runs on Hostinger)
+
+- Sign-in by emailed one-time link (no passwords). New emails become free accounts; `?ref=CODE` invites give a month of Pro.
+- Forms are protected without a CAPTCHA: hidden honeypot field, a signed expiring challenge, a small proof of work the browser solves while you type, single-use challenges, rate limits per IP (hashed) and per email, same-origin checks. `tools`-free tests: see `apitest.py` notes in the commit history.
+- Pro: a 14-day trial with no card, then Stripe Checkout ($9/month or $79/year). Free Pro time carries into Checkout as the trial, so billing starts when it ends. Stripe's billing portal handles cancelling, card changes and invoices. Webhooks (`/api/stripe`) keep plans in step; invite rewards are a $9 credit on the inviter's Stripe balance (or a free month if they don't subscribe).
+- Synced watchlist, paper portfolio and saved screens; rating alerts by email (5 stocks free, unlimited Pro); a Monday digest (Pro gets the briefing with fund buying and insider buys); trial-ending and yearly-renewal reminders; one-click unsubscribe; data export and account deletion.
+- `cron.php` runs hourly from Hostinger's cron. Settings live outside the website in `keel-private/config.php`, written by the deploy from GitHub secrets (`tools/keel_config.py`).

@@ -13,6 +13,7 @@ The site's public address comes from SITE_URL (the workflow passes the Pages add
 follows a custom domain automatically).
 """
 import html, json, os, re, sys, time
+from urllib.parse import urlparse
 from datetime import datetime, timezone, timedelta
 from email.utils import format_datetime
 
@@ -147,7 +148,7 @@ def rss(title, link, desc, items, self_url):
            f'<atom:link href="{e(self_url)}" rel="self" type="application/rss+xml"/><language>en-us</language><ttl>60</ttl>']
     for it in items:
         verb = "upgraded" if it["kind"] == "up" else "downgraded"
-        page = f"{BASE}/s/{it['t']}/"
+        page = f"{BASE}/stocks/{it['t']}/"
         out.append(f"<item><title>{e(it['t'])} {verb} to {e(it['to'])} ({e(short(it['n']))})</title>"
                    f"<link>{e(page)}</link><guid isPermaLink=\"false\">{e(it['t'])}-{e(it['since'])}-{e(it['to'])}</guid>"
                    f"<pubDate>{rfc822(it['at'])}</pubDate>"
@@ -289,7 +290,7 @@ EXTRA = {}
 
 def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
     t, nm = r["t"], short(r["n"])
-    url = f"{BASE}/s/{t}/"
+    url = f"{BASE}/stocks/{t}/"
     desc = (f"{nm} ({t}) has a Keel Score of {score_txt(r['score'])}, rated {r['rating']} and ranked {ordinal(r['rank'])} "
             f"of {total:,} US-listed stocks. Grades: " + ", ".join(f"{g} {x if x != '-' else 'n/a'}" for g, x in zip(GRADES, r["g"] or "-----"))
             + ". Free, with every point shown.")
@@ -357,9 +358,9 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0b1020"><script>try{{if(localStorage.getItem("keel-theme")==='"light"')document.documentElement.dataset.theme="light"}}catch(e){{}}</script><link rel="icon" href="../../icons/icon-192.png"><link rel="manifest" href="../../manifest.webmanifest">
 {feed_link}<link rel="alternate" type="application/rss+xml" title="Keel rating changes" href="../../feed.xml">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif&display=swap" rel="stylesheet">
+<link rel="preload" href="../../fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../fonts/fonts.css">
 <script type="application/ld+json">{json.dumps(ld)}</script>
-<link rel="stylesheet" href="../page.css"></head>
+<link rel="stylesheet" href="../page.css"><script src="../../js/share.js" defer></script></head>
 <body><header><div class="wrap"><a class="brand" href="../../">{BRAND}Keel</a><span class="mut" style="margin-left:auto;font-size:13px">the open stock score</span></div></header>
 <main class="wrap">
 <p class="mut" style="margin:0 0 4px">{e(r['s'] or '')}{(' · ' + e(r['i'])) if r.get('i') else ''}</p>
@@ -369,19 +370,195 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 <p style="margin:8px 0 0">Keel Score <b>{e(score_txt(r['score']))}</b>. Ranks <b>{ordinal(r['rank'])}</b> of {total:,} US-listed stocks{ind}.</p>
 <p class="mut" style="margin:2px 0 0;font-size:13px">{e(r['rating'])} means {e(RHELP[r['rating']])} of all stocks today.</p></div></div>
 <div class="grades">{''.join(f'<div><b class="g{x}">{x if x != "-" else "–"}</b><span>{g}</span></div>' for g, x in zip(["Value", "Growth", "Profit", "Health", "Momentum"], r['g'] or '-----'))}</div></div>
-<div class="row"><a class="cta" href="../../?s={e(t)}">Open live in Keel</a>{'<a class="btn2" href="feed.xml">Rating alerts (RSS)</a>' if has_feed else '<a class="btn2" href="../../feed.xml">All rating alerts (RSS)</a>'}</div>
+<div class="row"><a class="cta" href="../../app?s={e(t)}">Open live in Keel</a>{share_row(url, f"{t}: Keel Score {score_txt(r['score'])}, rated {r['rating']}. Every point of the score shown:")}{'<a class="btn2" href="feed.xml">Rating alerts (RSS)</a>' if has_feed else '<a class="btn2" href="../../feed.xml">All rating alerts (RSS)</a>'}</div>
 <div class="cols"><section><h2>Company checks <span class="mut" style="font-weight:400;font-size:13px">from SEC filings{(', fiscal year ended ' + fy.strftime('%b %Y')) if fy else ''}</span></h2>
 <ul class="list">{''.join(comp) or '<li class="mut">No filing data yet.</li>'}{f'<li class="mut">Not enough data for: {e(", ".join(missing))}.</li>' if missing and comp else ''}</ul>
 </section><section><h2>Chart checks <span class="mut" style="font-weight:400;font-size:13px">{f'{chk} of 14 pass, {signed(chart_pts)} points' if chk is not None else 'not enough price history'}</span></h2>
 {('<ul class="list checks">' + "".join(f'<li><span class="up" aria-label="passes">✓</span><span>{e(c)}</span></li>' for c in passed_names) + "".join(f'<li><span class="dn" aria-label="fails">✗</span><span>{e(c)}</span></li>' for c in failed_names) + '</ul>') if chk is not None else ''}
 </section></div><div class="cols"><section>{f'<h2>Also worth knowing</h2><ul class="list">{"".join(extra)}</ul>' if extra else ''}
 </section><section>{f'<h2>Rating history</h2><ul class="list">{hist}</ul>' if hist else ''}</section></div>
-<p class="mut" style="margin-top:26px;font-size:13px">The Keel Score adds up seven company checks from SEC filings and fourteen chart checks. Ratings come from where the score falls among all US-listed stocks each day. <a href="../../#how">How the score works</a>.</p>
+<p class="mut" style="margin-top:26px;font-size:13px">The Keel Score adds up seven company checks from SEC filings and fourteen chart checks. Ratings come from where the score falls among all US-listed stocks each day. <a href="../../app#how">How the score works</a>.</p>
 </main>
-<footer><div class="wrap"><p class="fl"><a href="../../">All {total:,} stocks</a><a href="../../#today">What changed today</a><a href="../../#map">Market map</a><a href="../../feed.xml">Rating alerts (RSS)</a><a href="../../#how">How the score works</a><a href="../../#sources">Data sources</a><a href="../../#terms">Terms of use</a><a href="../../#privacy">Privacy</a><a href="../../#support">Support</a></p>
-<p>Keel publishes general research from public data, not personalized investment advice; nothing here is a recommendation to buy or sell any security. Prices can be delayed.</p>
-<p class="fb"><span>© {datetime.now().year} Keel</span><span>Powered by <a href="https://gizlenglobal.com/" target="_blank" rel="noopener">Gizlen Global</a></span></p></div></footer>
+<footer><div class="wrap"><p class="fl"><a href="../../app">All {total:,} stocks</a><a href="../../app#today">What changed today</a><a href="../../app#map">Market map</a><a href="../../feed.xml">Rating alerts (RSS)</a><a href="../../app#how">How the score works</a><a href="../../app#sources">Data sources</a><a href="../../pricing">Pricing</a><a href="../../terms">Terms</a><a href="../../privacy">Privacy</a><a href="../../disclaimer">Disclaimer</a><a href="../../contact">Contact</a></p>
+<p>Keel is published by Gizlen Global LLC, which is not a registered investment adviser or broker-dealer. Keel publishes general research from public data, the same for every reader; it is not personalized investment advice, and nothing here is a recommendation to buy or sell any security. Investing involves risk, including loss of principal. Past performance does not guarantee future results. Prices can be delayed.</p>
+<p class="fb"><span>© {datetime.now().year} Gizlen Global LLC</span><span>Powered by <a href="https://gizlenglobal.com/" target="_blank" rel="noopener">Gizlen Global</a></span></p></div></footer>
 </body></html>"""
+
+# ---------- static pages: link-preview tags, structured data, live numbers ----------
+ORG = {"@type": "Organization", "@id": "https://gizlenglobal.com/#org", "name": "Gizlen Global LLC", "url": "https://gizlenglobal.com/",
+       "email": "info@keelratings.com", "address": {"@type": "PostalAddress", "addressLocality": "Ridgefield", "addressRegion": "NJ", "addressCountry": "US"}}
+STATIC_PAGES = {
+    "index.html": ("/", "Keel · every US stock, scored in the open", "Keel rates every US-listed stock every day from SEC filings, the price chart and insider buying, and shows every point behind each score. Free to start; Pro is $9 a month."),
+    "app.html": ("/app", "Keel · stock rankings, live", "Rankings of every US-listed stock by the Keel Score: filters, plain-English screens, market map, fund ownership, short selling, dividends and more."),
+    "pricing.html": ("/pricing", "Keel pricing · free, or Pro for $9 a month", "Keel is free without signing up. A free account syncs your watchlist and sends alerts; Pro adds unlimited alerts, CSV export and the weekly Pro briefing for $9 a month or $79 a year."),
+    "methodology.html": ("/methodology", "How the Keel Score works · methodology", "The Keel Score adds up company checks from SEC filings and fourteen chart checks. Every point, every threshold and every data source, explained."),
+    "terms.html": ("/terms", "Terms of Service · Keel", "The terms for using Keel and Keel Pro, published by Gizlen Global LLC."),
+    "privacy.html": ("/privacy", "Privacy Policy · Keel", "What Keel collects, why, and your choices. No ads, no tracking cookies, no selling your data."),
+    "disclaimer.html": ("/disclaimer", "Disclaimer · Keel", "Keel publishes general, impersonal research. It is not investment advice, and Gizlen Global LLC is not an investment adviser or broker-dealer."),
+    "404.html": ("/404", "Page not found · Keel", "That page isn't on Keel."),
+    "contact.html": ("/contact", "Contact Keel", "Questions, corrections or press: write to info@keelratings.com or use the contact form."),
+}
+STATIC_URLS = [("/", "hourly", "1.0"), ("/app", "hourly", "0.9"), ("/pricing", "weekly", "0.8"), ("/methodology", "monthly", "0.8"),
+               ("/contact", "yearly", "0.3"), ("/terms", "yearly", "0.2"), ("/privacy", "yearly", "0.2"), ("/disclaimer", "yearly", "0.2")]
+AI_BOTS = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-User", "Claude-SearchBot", "PerplexityBot", "Perplexity-User",
+           "Google-Extended", "Applebot-Extended", "Applebot", "Bingbot", "DuckAssistBot", "Meta-ExternalAgent", "MistralAI-User", "CCBot"]
+
+def robots():
+    # search engines and AI assistants are welcome everywhere except the account API
+    out = ["# Keel welcomes search engines and AI assistants. Cite us: https://keelratings.com", "User-agent: *", "Allow: /", "Disallow: /api/", ""]
+    for b in AI_BOTS: out += [f"User-agent: {b}", "Allow: /", "Disallow: /api/", ""]
+    return "\n".join(out + [f"Sitemap: {BASE}/sitemap.xml", ""])
+
+def share_row(url, text):
+    from urllib.parse import quote
+    u, t = quote(url, safe=""), quote(text, safe="")
+    links = [("X", f"https://x.com/intent/post?text={t}&url={u}"), ("Reddit", f"https://www.reddit.com/submit?url={u}&title={t}"),
+             ("LinkedIn", f"https://www.linkedin.com/sharing/share-offsite/?url={u}"), ("Facebook", f"https://www.facebook.com/sharer/sharer.php?u={u}"),
+             ("WhatsApp", f"https://wa.me/?text={t}%20{u}"), ("Email", f"mailto:?subject={t}&body={u}")]
+    return (f'<span class="shr" data-url="{e(url)}" data-text="{e(text)}"><button class="btn2" type="button" data-share hidden>Share</button>'
+            f'<button class="btn2" type="button" data-copy>Copy link</button>'
+            + "".join(f'<a class="btn2" href="{e(h)}" target="_blank" rel="noopener nofollow">{n}</a>' for n, h in links) + "</span>")
+
+def group_pts(r):
+    """Points by group, the same way the app adds them up: value, growth, profitability, health, momentum, insider buying."""
+    f = r.get("f") or [None] * 7
+    def add(*ix):
+        return None if all(not f[i] for i in ix) else sum((f[i][0] if f[i] else 0) for i in ix)
+    ins = r.get("ins")
+    return [f[5][0] if f[5] else None, add(0, 1), add(2, 3), add(4, 6), None if r.get("passed") is None else r["passed"] - 7,
+            (3 if ins[0] >= 3 else 2 if ins[0] >= 2 else 1) if ins else 0]
+
+def home_data(D, rows, logos):
+    """Small file for the landing page: the ticker, live counts and a quick-look index of the 1,500 largest stocks."""
+    H = D.get("health") or {}
+    T = load("today.json") or {}
+    C = load("crypto.json") or {}
+    btc = next((c for c in C.get("coins", []) if c.get("sym") == "BTC"), None)
+    by = {r["t"]: r for r in rows}
+    up = [x for x in T.get("up", []) if x[0] in by]
+    up.sort(key=lambda x: -(by[x[0]]["cap"] or 0))
+    flag = sorted((r for r in rows if r["rating"] == "Flagship"), key=lambda r: -(r["cap"] or 0))
+    big = sorted(rows, key=lambda r: -(r["cap"] or 0))[:1500]
+    F, DV, SH = load("funds.json") or {}, load("dividends.json") or {}, load("shorts.json") or {}
+    ins = load("insiders.json") or {}
+    return {
+        "asOf": D.get("asOf"), "total": len(rows), "labels": D.get("labels"), "market": D.get("market"),
+        "mood": H.get("mood"), "spy": H.get("spy"), "comp": H.get("comp"), "adv": H.get("adv"), "dec": H.get("dec"),
+        "highs": H.get("highs"), "lows": H.get("lows"),
+        "btc": {"px": btc["px"], "chg": btc.get("d1")} if btc else None,
+        "up": [[x[0], x[1], x[2]] for x in up[:10]],
+        "flag": [r["t"] for r in flag[:12]],
+        "stats": {"funds": F.get("filers"), "dividends": len(DV.get("v", {})), "shorts": len(SH.get("v", {})),
+                  "insiders": len(ins.get("v", ins) if isinstance(ins, dict) else ins), "checks": 21},
+        "f": ["n", "px", "chg", "score", "rating", "rank", "g", "passed", "s", "cap", "logo", "pts"],
+        "v": {r["t"]: [r["n"], r["px"], r["chg"], r["score"], r["rating"], r["rank"], r["g"], r["passed"], r["s"], r["cap"], int(r["t"] in logos), group_pts(r)]
+              for r in big},
+    }
+
+def llms_txt(D, rows, total):
+    flag = sorted((r for r in rows if r["rating"] == "Flagship"), key=lambda r: -(r["cap"] or 0))[:15]
+    day = (D.get("asOf") or "")[:10]
+    return f"""# Keel
+
+> Keel (keelratings.com) is a free stock-rating website. Every day it scores {total:,} US-listed stocks with one public formula, the Keel Score, built from SEC filings (seven company checks: value, growth, profitability, financial health), the price chart (fourteen chart checks) and insider buying, and it shows every point behind every score. Ratings come from where a score falls among all stocks that day: Flagship (top 2%), Steady (next 8%), Sound (to the top 35%), Fair (middle 30%), Choppy (next 20%), Rough (bottom 15%).
+
+Keel is published by Gizlen Global LLC (Ridgefield, New Jersey). It sells information only: it is not a broker-dealer or investment adviser, never handles money or trades, and gives the same impersonal research to every reader. Prices refresh every 15 minutes in market hours; company data every weekday morning.
+
+## Key pages
+- [How the Keel Score works]({BASE}/methodology): every check, threshold, weight and data source
+- [Live rankings]({BASE}/app): all stocks with filters, plain-English screens, market map, fund ownership, short selling and dividends
+- [Stock pages]({BASE}/stocks/AAPL/): one page per stock at {BASE}/stocks/TICKER/ with score, rating, grades and the checks in plain words
+- [Pricing]({BASE}/pricing): free without signup; free account; Pro $9 a month or $79 a year
+- [Rating changes feed]({BASE}/feed.xml): every upgrade and downgrade (RSS)
+- [Disclaimer]({BASE}/disclaimer), [Terms]({BASE}/terms), [Privacy]({BASE}/privacy), [Contact]({BASE}/contact)
+
+## Open data
+- [All scores]({BASE}/scores.json): JSON, one row per stock; field names in "fields"
+- [Daily changes]({BASE}/today.json): rating changes, insider buying, new filings
+- Source code and formula: https://github.com/sgberlin/fred
+
+## Largest Flagship-rated companies on {day}
+{chr(10).join(f"- {r['n']} ({r['t']}): Keel Score {score_txt(r['score'])}, ranked {r['rank']:,} of {total:,}" for r in flag)}
+
+When citing Keel, link the stock page and note the date: ratings change daily. Keel ratings describe public data, are not recommendations to buy or sell, and past performance does not guarantee future results.
+"""
+
+def inject_meta(total):
+    """Absolute link-preview tags, canonical address, structured data and live counts for the hand-written pages."""
+    stats = {"total": f"{total:,}"}
+    try:
+        h = load("home.json") or {}
+        st = h.get("stats") or {}
+        for k in ("funds", "dividends", "shorts"):
+            if st.get(k): stats[k] = f"{st[k]:,}"
+    except Exception:
+        pass
+    for fname, (path, title, desc) in STATIC_PAGES.items():
+        ip = os.path.join(SITE, fname)
+        try: src = open(ip).read()
+        except OSError: continue
+        url = BASE + path
+        ld = [dict(ORG, **{"@context": "https://schema.org"}),
+              {"@context": "https://schema.org", "@type": "WebPage", "name": title, "url": url, "description": desc,
+               "publisher": {"@id": ORG["@id"]}, "isPartOf": {"@type": "WebSite", "name": "Keel", "url": BASE + "/"}}]
+        if fname == "index.html":
+            ld.append({"@context": "https://schema.org", "@type": "WebSite", "name": "Keel", "alternateName": "Keel Ratings", "url": BASE + "/",
+                       "publisher": {"@id": ORG["@id"]},
+                       "potentialAction": {"@type": "SearchAction", "target": BASE + "/app?q={search_term_string}", "query-input": "required name=search_term_string"}})
+        if fname in ("index.html", "pricing.html"):
+            ld.append({"@context": "https://schema.org", "@type": "WebApplication", "name": "Keel", "url": BASE + "/app",
+                       "applicationCategory": "FinanceApplication", "operatingSystem": "Any (web browser)", "publisher": {"@id": ORG["@id"]},
+                       "description": STATIC_PAGES["index.html"][2],
+                       "offers": [{"@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "USD"},
+                                  {"@type": "Offer", "name": "Keel Pro, monthly", "price": "9.00", "priceCurrency": "USD"},
+                                  {"@type": "Offer", "name": "Keel Pro, yearly", "price": "79.00", "priceCurrency": "USD"}]})
+        faq = re.findall(r'<details class="faq"[^>]*>\s*<summary>(.*?)</summary>\s*<div>(.*?)</div>\s*</details>', src, re.S)
+        if faq:
+            strip = lambda x: re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", x))).strip()
+            ld.append({"@context": "https://schema.org", "@type": "FAQPage",
+                       "mainEntity": [{"@type": "Question", "name": strip(q), "acceptedAnswer": {"@type": "Answer", "text": strip(a)}} for q, a in faq]})
+        img = BASE + "/og/keel.png"
+        meta = (f'<!--meta--><link rel="canonical" href="{e(url)}"><meta property="og:type" content="website">'
+                f'<meta property="og:site_name" content="Keel"><meta property="og:url" content="{e(url)}">'
+                f'<meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}">'
+                f'<meta property="og:image" content="{e(img)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'
+                f'<meta name="twitter:card" content="summary_large_image">'
+                + "".join('<script type="application/ld+json">' + json.dumps(x, separators=(",", ":")).replace("</", "<\\/") + "</script>" for x in ld)
+                + "<!--/meta-->")
+        new = re.sub(r"<!--meta-->.*?<!--/meta-->", lambda m: meta, src, count=1, flags=re.S)
+        new = re.sub(r'(<[^>]*\bdata-stat="(\w+)"[^>]*>)[^<]*', lambda m: m.group(1) + stats.get(m.group(2), ""), new) if stats else new
+        new = new.replace('data-base=""', f'data-base="{e(BASE)}"')
+        new = re.sub(r'<base href="[^"]*" data-keelbase>', lambda m: f'<base href="{e(urlparse(BASE).path.rstrip("/") + "/")}" data-keelbase>', new)
+        if new != src: write(fname, new)
+
+def write_htaccess():
+    """Security headers for Hostinger, with a script policy that allows exactly the inline scripts the pages contain."""
+    import base64, hashlib
+    hashes = set()
+    pages = [os.path.join(SITE, f) for f in os.listdir(SITE) if f.endswith(".html")]
+    sp = os.path.join(SITE, "stocks", "AAPL", "index.html")
+    if os.path.exists(sp): pages.append(sp)
+    for pth in pages:
+        src = open(pth).read()
+        for attrs, body in re.findall(r"<script(\s[^>]*)?>(.*?)</script>", src, re.S):
+            attrs = attrs or ""
+            if "src=" in attrs or "ld+json" in attrs: continue
+            hashes.add("'sha256-" + base64.b64encode(hashlib.sha256(body.encode()).digest()).decode() + "'")
+    cfgj = load("config.json", {}) or {}
+    connect = ["'self'"]
+    if cfgj.get("relay"): connect.append(cfgj["relay"].rstrip("/"))
+    if cfgj.get("api", "").startswith("http"): connect.append(cfgj["api"].rstrip("/"))
+    scripts = ["'self'"] + sorted(hashes)
+    if cfgj.get("cfBeacon"):
+        scripts.append("https://static.cloudflareinsights.com"); connect.append("https://cloudflareinsights.com")
+    csp = "; ".join([
+        "default-src 'self'", "script-src " + " ".join(scripts), "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",
+        "font-src 'self'", "connect-src " + " ".join(connect), "manifest-src 'self'", "worker-src 'self'", "frame-src 'none'",
+        "frame-ancestors 'none'", "form-action 'self' https://checkout.stripe.com https://billing.stripe.com", "base-uri 'self'", "object-src 'none'",
+        "upgrade-insecure-requests"])
+    tpl_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools", "htaccess.txt")
+    host = re.sub(r"^https?://", "", BASE).split("/")[0]
+    write(".htaccess", open(tpl_path).read().replace("{CSP}", csp).replace("{HOST}", host))
 
 def main():
     t0 = time.time()
@@ -390,12 +567,12 @@ def main():
     items = update_feed_store(D, rows)
     by_t = {}
     for it in items: by_t.setdefault(it["t"], []).append(it)
-    write("feed.xml", rss("Keel: rating changes", BASE + "/#today",
+    write("feed.xml", rss("Keel: rating changes", BASE + "/app#today",
                           "Every upgrade and downgrade in the Keel stock ratings, newest first.", items[:200], BASE + "/feed.xml"))
     og = og_images(rows, D)
     logos = set(load("logos/index.json", []) or [])
     EXTRA.update(div=load("dividends.json"), funds=load("funds.json"), shorts=load("shorts.json"))
-    write("s/page.css", CSS)
+    write("stocks/page.css", CSS)
     try:
         asof_txt = datetime.fromisoformat(D["asOf"]).strftime("%b %-d, %Y %-I:%M %p ET")
     except (KeyError, ValueError):
@@ -404,36 +581,28 @@ def main():
     for r in rows:
         ev = by_t.get(r["t"], [])
         if ev:
-            write(f"s/{r['t']}/feed.xml", rss(f"Keel: {r['t']} rating changes", f"{BASE}/s/{r['t']}/",
-                                              f"Rating changes for {r['n']} ({r['t']}).", ev[:30], f"{BASE}/s/{r['t']}/feed.xml"))
-        write(f"s/{r['t']}/index.html", page(r, D, total, ev, r["t"] in og, bool(ev), asof_txt, r["t"] in logos))
+            write(f"stocks/{r['t']}/feed.xml", rss(f"Keel: {r['t']} rating changes", f"{BASE}/stocks/{r['t']}/",
+                                              f"Rating changes for {r['n']} ({r['t']}).", ev[:30], f"{BASE}/stocks/{r['t']}/feed.xml"))
+        write(f"stocks/{r['t']}/index.html", page(r, D, total, ev, r["t"] in og, bool(ev), asof_txt, r["t"] in logos))
         keep.add(r["t"])
     # drop pages for stocks no longer scored
-    sdir = os.path.join(SITE, "s")
+    sdir = os.path.join(SITE, "stocks")
     for t in os.listdir(sdir):
         if t not in keep and os.path.isdir(os.path.join(sdir, t)):
             for f in os.listdir(os.path.join(sdir, t)): os.remove(os.path.join(sdir, t, f))
             os.rmdir(os.path.join(sdir, t))
     day = (D.get("asOf") or "")[:10]
-    urls = [f"<url><loc>{e(BASE)}/</loc><lastmod>{day}</lastmod><changefreq>hourly</changefreq><priority>1.0</priority></url>"]
-    urls += [f"<url><loc>{e(BASE)}/s/{e(r['t'])}/</loc><lastmod>{day}</lastmod><changefreq>daily</changefreq></url>"
+    urls = [f"<url><loc>{e(BASE)}{path}</loc><lastmod>{day}</lastmod><changefreq>{freq}</changefreq><priority>{pri}</priority></url>"
+            for path, freq, pri in STATIC_URLS]
+    urls += [f"<url><loc>{e(BASE)}/stocks/{e(r['t'])}/</loc><lastmod>{day}</lastmod><changefreq>daily</changefreq></url>"
              for r in sorted(rows, key=lambda r: -(r["cap"] or 0))]
     write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
           + "".join(urls) + "</urlset>")
-    write("robots.txt", f"User-agent: *\nAllow: /\nSitemap: {BASE}/sitemap.xml\n")
-    # the home page's link-preview tags need absolute addresses, which depend on where the site lives
-    ip = os.path.join(SITE, "index.html")
-    try:
-        src = open(ip).read()
-        meta = (f'<!--meta--><link rel="canonical" href="{e(BASE)}/"><meta property="og:type" content="website">'
-                f'<meta property="og:site_name" content="Keel"><meta property="og:url" content="{e(BASE)}/">'
-                f'<meta property="og:title" content="Keel · every stock, scored in the open">'
-                f'<meta property="og:description" content="{total:,} US-listed stocks rated on seven company checks and fourteen chart checks, with every point shown. Free.">'
-                f'<meta property="og:image" content="{e(BASE)}/og/keel.png"><meta name="twitter:card" content="summary_large_image"><!--/meta-->')
-        new = re.sub(r"<!--meta-->.*?<!--/meta-->", lambda m: meta, src, count=1, flags=re.S)
-        if new != src: write("index.html", new)
-    except OSError:
-        pass
+    write("robots.txt", robots())
+    write("home.json", json.dumps(home_data(D, rows, logos), separators=(",", ":")))
+    write("llms.txt", llms_txt(D, rows, total))
+    inject_meta(total)
+    write_htaccess()
     print(f"pages: {total} stock pages, {len(og)} preview images, {len(items)} rating changes in the feed, "
           f"{time.time()-t0:.1f}s", flush=True)
 

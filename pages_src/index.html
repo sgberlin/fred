@@ -1,0 +1,177 @@
+title: Keel · every US stock, scored in the open
+desc: Keel rates every US-listed stock every day from SEC filings, the price chart and insider buying, and shows every point behind each score. Free to start; Pro is $9 a month.
+scripts: forms share home pricing
+
+<div class="tk" id="tk" role="region" aria-label="Live market ticker">
+  <div class="rail" id="tkrail"><ul><li><span class="lbl"><span class="dot off"></span>Loading prices</span></li></ul></div>
+  <button class="pause" id="tkpause" type="button" aria-label="Pause the ticker" aria-pressed="false"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="3" y="2" width="3" height="10" rx="1" fill="currentColor"/><rect x="8" y="2" width="3" height="10" rx="1" fill="currentColor"/></svg></button>
+</div>
+
+<main id="main">
+<section class="hero"><div class="wrap">
+  <div>
+    <span class="pillnow"><span class="dot" id="livedot"></span><span id="livetxt"><span data-stat="total">4,000+</span> US stocks rated today</span></span>
+    <h1 class="serif">Every US stock,<br>scored <em>in the open.</em></h1>
+    <p class="lede">Keel rates all <span data-stat="total">4,000+</span> US-listed stocks every day from SEC filings, the price chart and insider buying. Then it shows you every point behind every score. No black box, no hot tips, no one paying for a better rating.</p>
+    <form class="join" id="start" data-form="signup" novalidate>
+      <label class="sr" for="em1">Email address</label>
+      <input id="em1" type="email" name="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required>
+      <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="cta" type="submit">Start free</button>
+    </form>
+    <p class="fmsg" role="status" aria-live="polite"></p>
+    <ul class="trust">
+      <li>{{CHECK}}Free plan, no card</li><li>{{CHECK}}No password: we email a sign-in link</li><li>{{CHECK}}We never sell your data</li>
+    </ul>
+    <p class="alt">Just looking? <a href="app">Open the rankings</a>, no sign-up needed.</p>
+  </div>
+
+  <div class="card demo" aria-labelledby="demoh">
+    <div class="q">
+      <label class="sr" for="dq" id="demoh">Look up any US stock</label>
+      <input id="dq" placeholder="Type any ticker, like AAPL" autocomplete="off" spellcheck="false" maxlength="8" list="dql">
+      <datalist id="dql"></datalist>
+    </div>
+    <div class="chips" id="dchips"></div>
+    <div id="dcard" aria-live="polite">
+      <div class="sc"><div class="lg" style="background:var(--card2)"></div><div><h3>&nbsp;</h3><p class="mut">Loading today's scores…</p></div><div class="ring"></div></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="s" aria-labelledby="stath" style="padding-top:0"><div class="wrap">
+  <h2 class="sr" id="stath">Keel in numbers</h2>
+  <div class="stats">
+    <div><b class="num" data-stat="total">4,000+</b><span>US-listed stocks rated every day</span></div>
+    <div><b class="num">21</b><span>checks behind every score, all shown</span></div>
+    <div><b class="num" data-stat="funds">7,000+</b><span>funds' holdings read from SEC 13F filings</span></div>
+    <div><b class="num">15 min</b><span>between price updates in market hours</span></div>
+  </div>
+</div></section>
+
+<section class="s" id="how" aria-labelledby="howh"><div class="wrap">
+  <span class="eyebrow">How it works</span>
+  <h2 class="serif" id="howh">One formula. Every stock. Every point shown.</h2>
+  <p class="lede">The Keel Score adds up simple, checkable facts. The same rules apply to Apple and to a $50 million microcap, and you can see exactly which ones each stock passes.</p>
+  <div class="g3">
+    <div class="card step reveal"><span class="n">1</span><h3>The business, from SEC filings</h3><p>Is it cheap against its earnings? Are sales and profits growing? Healthy margins and cash flow? Manageable debt, and is the share count shrinking or growing?</p>
+      <div class="viz bars" aria-hidden="true"><div>Value<i style="--w:62%"></i>+2</div><div>Growth<i style="--w:80%"></i>+5</div><div>Profitability<i style="--w:70%"></i>+4</div><div>Health<i style="--w:34%;--c:var(--coral)"></i>−1</div></div></div>
+    <div class="card step reveal"><span class="n">2</span><h3>The trend, from the chart</h3><p>Fourteen chart checks: above its moving averages, near its highs, beating the S&amp;P 500, healthy momentum, more volume on up days. Pass or fail, nothing hidden.</p>
+      <div class="viz checks" aria-hidden="true"><i></i><i></i><i></i><i></i><i class="x"></i><i></i><i></i><i></i><i class="x"></i><i></i><i></i><i></i><i class="x"></i><i></i></div></div>
+    <div class="card step reveal"><span class="n">3</span><h3>A rating, ranked against everything</h3><p>Every day, each score is ranked against all US-listed stocks. The top 2% are Flagship; the bottom 15% are Rough. Ratings move when the facts do.</p>
+      <div class="viz dist" aria-hidden="true"><span style="flex:2;background:var(--brand)"></span><span style="flex:8;background:color-mix(in srgb,var(--brand) 60%,var(--slate))"></span><span style="flex:25;background:var(--slate)">Sound</span><span style="flex:30;background:color-mix(in srgb,var(--slate) 70%,var(--card2))">Fair</span><span style="flex:20;background:color-mix(in srgb,var(--slate) 45%,var(--card2))">Choppy</span><span style="flex:15;background:var(--coral)">Rough</span></div><p class="mut" style="font-size:12.5px;margin-top:8px" aria-hidden="true"><b style="color:var(--brand)">Flagship</b> top 2% · Steady next 8%</p></div>
+  </div>
+  <p style="margin-top:24px"><a href="methodology" style="font-weight:600">Read the full methodology ›</a></p>
+</div></section>
+
+<section class="s" aria-labelledby="feath"><div class="wrap">
+  <span class="eyebrow">What's inside</span>
+  <h2 class="serif" id="feath">What serious investors check, on one screen.</h2>
+  <p class="lede">The research usually spread across five paid sites, rebuilt from public data and refreshed all day.</p>
+  <div class="g4">
+    <a class="card feat reveal" href="app#today"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 17l5-5 4 4 7-8"/><path d="M15 8h5v5"/></svg><h3>What changed today</h3><p>Every upgrade and downgrade, fresh SEC filings, insider buying and new highs, as they happen.</p></a>
+    <a class="card feat reveal" href="app?only=fb#rankings"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/></svg><h3>Where the funds are buying</h3><p>What <span data-stat="funds">7,000+</span> funds held last quarter and what they added, from SEC 13F filings.</p></a>
+    <a class="card feat reveal" href="app?only=sr#rankings"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><h3>Short selling</h3><p>Daily short volume from FINRA, with a flag when it jumps above the stock's own normal.</p></a>
+    <a class="card feat reveal" href="app?only=div&amp;sort=dy#rankings"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/></svg><h3>Dividends</h3><p>Yield, years of raises and payout ratio for <span data-stat="dividends">1,100+</span> payers, from their filings.</p></a>
+    <a class="card feat reveal" href="app?only=ins#rankings"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M17 8v6M14 11h6"/></svg><h3>Insider buying</h3><p>Officers and directors buying their own stock with their own money, from Form 4 filings.</p></a>
+    <a class="card feat reveal" href="app#compare"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="16" rx="2"/></svg><h3>Compare side by side</h3><p>Up to four stocks at once, with the best value in each row picked out for you.</p></a>
+    <a class="card feat reveal" href="app#paper"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M8 15l3-3 2 2 4-5"/></svg><h3>Paper portfolio</h3><p>Practice with $100,000 of pretend money and race the S&amp;P 500. No risk, no broker.</p></a>
+    <a class="card feat reveal" href="app#map"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="15" y="11" width="6" height="10" rx="1"/><rect x="3" y="15" width="10" height="6" rx="1"/></svg><h3>Market map</h3><p>Every sector at a glance by today, week, month, year to date or score.</p></a>
+  </div>
+</div></section>
+
+<section class="s" aria-labelledby="openh"><div class="wrap open">
+  <div>
+    <span class="eyebrow">Open by design</span>
+    <h2 class="serif" id="openh">Other ratings ask you to trust them. Keel shows its work.</h2>
+    <ul>
+      <li><span class="tick">{{CHECK}}</span><div><b>Every point, on every stock</b><span>See which checks a stock passes and fails, and how many points each one is worth.</span></div></li>
+      <li><span class="tick">{{CHECK}}</span><div><b>A public track record</b><span>Every rating change is logged and kept, including the ones that didn't work out.</span></div></li>
+      <li><span class="tick">{{CHECK}}</span><div><b>The same score for everyone</b><span>Paying for Pro buys tools and alerts, never a different rating. Companies can't pay to be rated, either.</span></div></li>
+      <li><span class="tick">{{CHECK}}</span><div><b>Public data, published code</b><span>Built from SEC, FINRA and exchange data, with the code that builds every score <a href="https://github.com/sgberlin/fred" target="_blank" rel="noopener">on GitHub</a>.</span></div></li>
+    </ul>
+  </div>
+  <div class="card wf reveal" id="wf" aria-label="What drives one stock's score">
+    <p class="mut" style="font-size:13px">What drives the score</p>
+    <h3 id="wft" style="font-size:20px;margin-top:4px">&nbsp;</h3>
+    <div id="wfrows" style="margin-top:12px"></div>
+  </div>
+</div></section>
+
+<section class="s center" id="pricing" aria-labelledby="priceh"><div class="wrap">
+  <span class="eyebrow">Pricing</span>
+  <h2 class="serif" id="priceh">Free to start. Pro when Keel earns it.</h2>
+  <p class="lede">Everything on the site is free without an account. Pro adds the alerts, exports and briefings that save you hours a week.</p>
+  <div class="bill" role="group" aria-label="Billing period"><button type="button" data-bill="year" aria-pressed="true">Yearly <span class="save">save 27%</span></button><button type="button" data-bill="month" aria-pressed="false">Monthly</button></div>
+  <div class="plans">
+    <div class="card plan"><div><h3>Free</h3><p class="who">For looking around</p></div>
+      <div class="price"><b>$0</b><span>no sign-up</span></div><p class="note">&nbsp;</p>
+      <ul><li>{{CHECK}}<span>Scores and ratings for every US stock</span></li><li>{{CHECK}}<span>Rankings, plain-English screens and market map</span></li><li>{{CHECK}}<span>Fund ownership, short selling, dividends</span></li><li>{{CHECK}}<span>Compare 4 stocks, paper portfolio on this device</span></li><li>{{CHECK}}<span>Rating changes by RSS</span></li></ul>
+      <a class="ghost" href="app">Open the rankings</a></div>
+    <div class="card plan"><div><h3>Free account</h3><p class="who">For keeping track</p></div>
+      <div class="price"><b>$0</b><span>forever</span></div><p class="note">Just an email address</p>
+      <ul><li>{{CHECK}}<span>Everything in Free</span></li><li>{{CHECK}}<span>Watchlist and paper portfolio on all your devices</span></li><li>{{CHECK}}<span>Email alerts when 5 of your stocks change rating</span></li><li>{{CHECK}}<span>Weekly digest of the biggest rating changes</span></li></ul>
+      <a class="ghost" href="#start" data-plan="free">Create free account</a></div>
+    <div class="card plan pro"><span class="tag">Founding member price</span><div><h3>Keel Pro</h3><p class="who">For doing this seriously</p></div>
+      <div class="price"><b data-price>$79</b><span data-per>a year</span></div><p class="note" data-pnote>$6.58 a month, billed yearly</p>
+      <ul><li>{{CHECK}}<span>Everything in the free account</span></li><li>{{CHECK}}<span>Rating alerts on every stock you follow, no limit</span></li><li>{{CHECK}}<span>The weekly Pro briefing: upgrades, fund buying, insider buys</span></li><li>{{CHECK}}<span>Export any screen to CSV</span></li><li>{{CHECK}}<span>Compare up to 10 stocks; saved screens</span></li><li>{{CHECK}}<span>Your founding price, locked for as long as you stay</span></li></ul>
+      <a class="cta" href="#start" data-plan="pro">Try Pro free for 14 days</a><p class="mut" style="font-size:13px;margin-top:-6px">No card to start. Cancel anytime, online.</p></div>
+  </div>
+  <div class="card vs" aria-labelledby="vsh">
+    <h3 id="vsh">What a year of research costs elsewhere</h3>
+    <div class="vsb" id="vsb">
+      <div class="me"><span>Keel Pro</span><i style="--w:26.4%"></i><span class="num">$79</span></div>
+      <div><span>Zen Investor (WallStreetZen)</span><i style="--w:33%"></i><span class="num">$99</span></div>
+      <div><span>Zacks Premium</span><i style="--w:83%"></i><span class="num">$249</span></div>
+      <div><span>Seeking Alpha Premium</span><i style="--w:99.8%"></i><span class="num">$299</span></div>
+      <div><span>Finviz Elite</span><i style="--w:100%"></i><span class="num">$299.50</span></div>
+    </div>
+    <p class="mut" style="font-size:12.5px;margin-top:12px">Yearly list prices as published on each company's website, December 2026. Products differ in features; names are their owners' trademarks.</p>
+  </div>
+</div></section>
+
+<section class="s" aria-labelledby="referh"><div class="wrap">
+  <div class="card refer band" style="text-align:left">
+    <div>
+      <span class="eyebrow">Share Keel</span>
+      <h2 class="serif" id="referh">Give a month of Pro. Get a month of Pro.</h2>
+      <p class="lede" style="font-size:17px">Every Keel account gets a personal invite link. Friends who join through it get their first month of Pro free, and you get a free month every time one of them subscribes. No limit.</p>
+      <p style="margin-top:18px"><a class="cta" href="app#account">Get your invite link</a></p>
+    </div>
+    <div>
+      <p class="mut" style="font-size:14px;margin-bottom:10px">Or just tell someone about Keel:</p>
+      <div data-sharebox data-text="Keel scores every US stock in the open, with every point shown. Free:"></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="s" id="faq" aria-labelledby="faqh"><div class="wrap">
+  <div class="center"><span class="eyebrow">Questions</span><h2 class="serif" id="faqh">Straight answers</h2></div>
+  <div class="faqs">
+    <details class="faq"><summary>Is Keel investment advice?</summary><div><p>No. Keel publishes general research: one formula, applied the same way to every stock and shown the same way to every reader. It doesn't know your goals, your finances or what you own, so it can't tell you what to buy. Use it to research; decide for yourself or with a licensed professional.</p></div></details>
+    <details class="faq"><summary>Is Keel a brokerage? Can I trade here?</summary><div><p>No. Keel sells information only. It never holds your money or securities, never places trades and never routes orders. Keep using whichever broker you like.</p></div></details>
+    <details class="faq"><summary>Where does the data come from?</summary><div><p>Public sources: company financials and insider filings from SEC EDGAR, fund holdings from SEC Form 13F, short sale volume from FINRA, and prices from Nasdaq. The <a href="app#sources">data sources page</a> lists every source and how often it updates.</p></div></details>
+    <details class="faq"><summary>How often are scores updated?</summary><div><p>Prices and the chart checks refresh every 15 minutes while the market is open. Company data from filings updates every weekday morning, and fund holdings each quarter after funds file.</p></div></details>
+    <details class="faq"><summary>What's free, and what does Pro add?</summary><div><p>Every score, rating, stock page and tool on the site is free, with no account. A free account syncs your watchlist and paper portfolio across devices and sends alerts on up to 5 stocks. Pro ($9 a month or $79 a year) adds unlimited alerts, the weekly Pro briefing, CSV export, comparing up to 10 stocks and saved screens.</p></div></details>
+    <details class="faq"><summary>How does the 14-day free trial work?</summary><div><p>Start Pro without a card. Before the trial ends we'll email you; add a card if you want to keep Pro, or do nothing and your account simply returns to free. You're never charged without adding a card yourself.</p></div></details>
+    <details class="faq"><summary>How do I cancel?</summary><div><p>Open your account and choose Manage billing, then Cancel. Pro stays on until the end of the period you paid for, and you won't be charged again. No calls, no emails, no retention maze.</p></div></details>
+    <details class="faq"><summary>Do you sell my data or show ads?</summary><div><p>Neither. Keel makes money from Pro subscriptions, full stop. We don't use advertising or tracking cookies, and we never sell or rent your email. See the <a href="privacy">Privacy Policy</a>.</p></div></details>
+    <details class="faq"><summary>How is Keel different from analyst ratings?</summary><div><p>Analyst ratings are opinions, often from firms with business ties to the companies they cover. The Keel Score is arithmetic on public data, applied identically to every stock, and it shows every step. Companies can't pay Keel for coverage or a better score.</p></div></details>
+    <details class="faq"><summary>Who is behind Keel?</summary><div><p>Keel is built and published by <a href="https://gizlenglobal.com/" target="_blank" rel="noopener">Gizlen Global LLC</a> in Ridgefield, New Jersey. Write to <a href="mailto:info@keelratings.com">info@keelratings.com</a>.</p></div></details>
+  </div>
+</div></section>
+
+<section class="s" aria-labelledby="endh"><div class="wrap">
+  <div class="card band">
+    <h2 class="serif" id="endh">See what the numbers say about your stocks.</h2>
+    <p class="lede" style="margin-inline:auto">Free account in ten seconds. No password, no card.</p>
+    <form class="join" data-form="signup" novalidate>
+      <label class="sr" for="em2">Email address</label>
+      <input id="em2" type="email" name="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required>
+      <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="cta" type="submit">Start free</button>
+    </form>
+    <p class="fmsg" role="status" aria-live="polite"></p>
+  </div>
+</div></section>
+</main>

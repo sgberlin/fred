@@ -1,0 +1,209 @@
+<?php
+// Keel accounts API. Every route is below; .htaccess sends /api/<route> here.
+declare(strict_types=1);
+require __DIR__ . '/lib.php';
+
+$route = trim((string)($_GET['r'] ?? ''), '/');
+if ($route === '') { $p = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: ''; $route = trim(preg_replace('#^.*?/api/?#', '', $p), '/'); }
+$M = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+
+try {
+    switch ("$M $route") {
+
+    // a fresh signed puzzle for the next form submission
+    case 'GET challenge':
+        if (limited('ch|' . ip_key(), 120, 3600)) fail(429, 'Too many requests. Please wait a few minutes.', 'rate');
+        out(['ok' => true] + challenge());
+
+    // email sign-in link: signs up new people and signs in existing ones, with the same answer either way
+    case 'POST signup': {
+        same_origin(); $b = body();
+        if (($b['website'] ?? '') !== '') out(['ok' => true]);          // honeypot: bots get a polite nothing
+        check_proof($b);
+        $email = norm_email((string)($b['email'] ?? ''));
+        if (!valid_email($email)) fail(400, 'Please check your email address; that one doesn\'t look deliverable.', 'email');
+        if (limited('su|' . ip_key(), 10, 3600)) fail(429, 'Too many sign-in requests from here. Please try again in an hour.', 'rate');
+        if (limited('se|' . h($email), 3, 900) || limited('sd|' . h($email), 8, 86400)) fail(429, 'We just sent a link to that address. Please check your inbox (and spam folder) or try again in 15 minutes.', 'rate');
+        $meta = ['ref' => preg_match('/^[a-z0-9]{4,16}$/', (string)($b['ref'] ?? '')) ? $b['ref'] : null,
+                 'plan' => ($b['plan'] ?? '') === 'pro' ? 'pro' : null, 'bill' => ($b['bill'] ?? '') === 'month' ? 'month' : 'year'];
+        $tok = rand_token();
+        q('INSERT INTO tokens (hash, email, exp, meta) VALUES (?, ?, ?, ?)', [h($tok), $email, now() + TOKEN_MINUTES * 60, json_encode($meta)]);
+        $link = site() . '/api/verify?t=' . $tok;
+        $exists = (bool)one('SELECT id FROM users WHERE email=?', [$email]);
+        $subj = $exists ? 'Your Keel sign-in link' : 'Confirm your email to start with Keel';
+        $lead = $exists ? 'Here is your link to sign in to Keel.' : ($meta['plan'] === 'pro' ? 'Confirm your email to start your 14-day Keel Pro trial. No card needed.' : 'Confirm your email to create your free Keel account.');
+        $html = email_html($subj, '<p style="margin:0">' . esc($lead) . '</p>' . button($link, $exists ? 'Sign in to Keel' : 'Confirm and continue')
+              . '<p style="color:#5f6b82;font-size:14px;margin:0">The link works once, for ' . TOKEN_MINUTES . ' minutes. If you didn\'t ask for it, ignore this email and nothing will happen.</p>');
+        $text = "$lead\n\n$link\n\nThe link works once, for " . TOKEN_MINUTES . " minutes. If you didn't ask for it, ignore this email.\n\n" . cfg('mail.address', 'Gizlen Global LLC, Ridgefield, NJ');
+        if (!send_mail($email, $subj, $html, $text)) fail(502, 'We couldn\'t send the email just now. Please try again in a minute.', 'mail');
+        out(['ok' => true]);
+    }
+
+    // the link in the email. Opening it shows a one-button page; the sign-in itself happens on POST, so email
+    // scanners that open links can't use up the one-time link
+    case 'GET verify': {
+        $t = (string)($_GET['t'] ?? ''); $nonce = rand_token(16);
+        header("Content-Security-Policy: default-src 'none'; script-src 'nonce-$nonce'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
+        header('Cache-Control: no-store'); header('Referrer-Policy: no-referrer'); header('X-Robots-Tag: noindex');
+        header('Content-Type: text/html; charset=utf-8');
+        echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Signing in to Keel</title>'
+           . '<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1020;color:#e8ecf4;font:16px/1.5 system-ui,sans-serif}main{text-align:center;padding:24px}button{margin-top:16px;background:#dcae4f;color:#151004;border:0;border-radius:10px;padding:12px 22px;font:600 16px system-ui;cursor:pointer}</style></head>'
+           . '<body><main><p>Signing you in to Keel…</p><form method="post" action="verify" id="f"><input type="hidden" name="t" value="' . esc($t) . '"><button type="submit">Continue to Keel</button></form></main>'
+           . '<script nonce="' . $nonce . '">document.getElementById("f").submit()</script></body></html>';
+        exit;
+    }
+    case 'POST verify': {
+        $t = (string)($_POST['t'] ?? '');
+        $o = rtrim((string)($_SERVER['HTTP_ORIGIN'] ?? ''), '/');
+        if ($o !== '' && $o !== 'null' && $o !== site()) { header('Location: ' . site() . '/app#account?err=link', true, 303); exit; }
+        $row = $t !== '' ? one('SELECT * FROM tokens WHERE hash=?', [h($t)]) : null;
+        if (!$row || (int)$row['used'] || (int)$row['exp'] < now()) { header('Location: ' . site() . '/app#account?err=link', true, 303); exit; }
+        if (q('UPDATE tokens SET used=? WHERE hash=? AND used=0', [now(), $row['hash']])->rowCount() !== 1) { header('Location: ' . site() . '/app#account?err=link', true, 303); exit; }
+        $meta = json_decode((string)$row['meta'], true) ?: [];
+        $u = one('SELECT * FROM users WHERE email=?', [$row['email']]);
+        $new = false;
+        if (!$u) {
+            $ref = !empty($meta['ref']) ? one('SELECT id FROM users WHERE ref_code=?', [$meta['ref']]) : null;
+            q('INSERT INTO users (email, created, ref_code, referred_by) VALUES (?, ?, ?, ?)', [$row['email'], now(), new_ref_code(), $ref ? (int)$ref['id'] : null]);
+            $u = one('SELECT * FROM users WHERE email=?', [$row['email']]); $new = true;
+            if ($ref) q('UPDATE users SET pro_until=?, trial_used=1 WHERE id=?', [now() + GIFT_DAYS * 86400, (int)$u['id']]);   // invited: a month of Pro
+        }
+        if (($meta['plan'] ?? null) === 'pro' && !(int)$u['trial_used'] && !is_pro($u))
+            q('UPDATE users SET pro_until=?, trial_used=1 WHERE id=?', [now() + TRIAL_DAYS * 86400, (int)$u['id']]);
+        start_session((int)$u['id']);
+        q('DELETE FROM tokens WHERE email=? AND used=0', [$row['email']]);
+        header('Location: ' . site() . '/app#account?' . ($new ? 'welcome=1' : 'signedin=1'), true, 303); exit;
+    }
+
+    case 'GET me': {
+        $u = current_user();
+        out($u ? me($u) : ['ok' => true, 'signedIn' => false]);
+    }
+    case 'POST logout': same_origin(); end_session(); out(['ok' => true]);
+
+    // the watchlist, paper portfolio, alerts and saved screens someone chose to keep in their account
+    case 'POST sync': {
+        same_origin(); $u = require_user(); $b = body();
+        if (limited('sy|' . $u['id'], 240, 3600)) fail(429, 'Saving too often; try again shortly.', 'rate');
+        $d = $b['data'] ?? null;
+        if (!is_array($d)) fail(400, 'Nothing to save.', 'data');
+        $clean = [
+            'watch' => array_values(array_slice(array_filter((array)($d['watch'] ?? []), fn($t) => is_string($t) && preg_match('/^[A-Z0-9.\-]{1,10}$/', $t)), 0, 500)),
+            'paper' => is_array($d['paper'] ?? null) ? $d['paper'] : null,
+            'screens' => array_values(array_slice(array_filter((array)($d['screens'] ?? []), fn($s) => is_array($s) && isset($s['n'], $s['q']) && strlen((string)$s['n']) <= 60 && strlen((string)$s['q']) <= 600), 0, 50)),
+        ];
+        $j = json_encode($clean);
+        if (strlen($j) > 200000) fail(413, 'That is more than an account can hold.', 'size');
+        q('UPDATE users SET data=?, data_updated=? WHERE id=?', [$j, now(), (int)$u['id']]);
+        out(['ok' => true, 'dataUpdated' => now()]);
+    }
+    case 'POST prefs': {
+        same_origin(); $u = require_user(); $b = body(); $set = []; $args = [];
+        foreach (['digest', 'alerts', 'news'] as $k) if (array_key_exists($k, $b)) { $set[] = "$k=?"; $args[] = $b[$k] ? 1 : 0; }
+        if ($set) { $args[] = (int)$u['id']; q('UPDATE users SET ' . implode(',', $set) . ' WHERE id=?', $args); }
+        out(me(one('SELECT * FROM users WHERE id=?', [(int)$u['id']])));
+    }
+    case 'POST trial': {
+        same_origin(); $u = require_user();
+        if ((int)$u['trial_used'] || is_pro($u)) fail(400, 'Your free trial has already been used.', 'trial');
+        q('UPDATE users SET pro_until=?, trial_used=1 WHERE id=?', [now() + TRIAL_DAYS * 86400, (int)$u['id']]);
+        out(me(one('SELECT * FROM users WHERE id=?', [(int)$u['id']])));
+    }
+
+    // Stripe Checkout: card details go straight to Stripe. Any free Pro time left carries over: billing starts when it ends.
+    case 'POST checkout': {
+        same_origin(); $u = require_user(); $b = body();
+        if (in_array($u['sub_status'] ?? '', ['active', 'trialing', 'past_due'], true)) fail(400, 'You already have Pro. Use Manage billing to change it.', 'dup');
+        $price = ($b['bill'] ?? 'year') === 'month' ? cfg('stripe.price_month') : cfg('stripe.price_year');
+        if (!$price) fail(503, 'Billing is not set up yet.', 'nobilling');
+        $p = ['mode' => 'subscription', 'line_items' => [['price' => $price, 'quantity' => 1]], 'client_reference_id' => (string)$u['id'],
+              'success_url' => site() . '/app#account?paid=1', 'cancel_url' => site() . '/app#account?cancelled=1',
+              'allow_promotion_codes' => 'true', 'billing_address_collection' => 'auto',
+              'subscription_data' => ['metadata' => ['user' => (string)$u['id']]], 'metadata' => ['user' => (string)$u['id']]];
+        if ((int)$u['pro_until'] > now() + 2 * 86400 + 600) $p['subscription_data']['trial_end'] = (int)$u['pro_until'];
+        if ($u['stripe_customer']) $p['customer'] = $u['stripe_customer']; else $p['customer_email'] = $u['email'];
+        if (cfg('stripe.tax')) $p['automatic_tax'] = ['enabled' => 'true'];
+        if (cfg('stripe.tos')) $p['consent_collection'] = ['terms_of_service' => 'required'];
+        $s = stripe('POST', '/v1/checkout/sessions', $p);
+        out(['ok' => true, 'url' => $s['url']]);
+    }
+    case 'POST portal': {
+        same_origin(); $u = require_user();
+        if (!$u['stripe_customer']) fail(400, 'There is no billing to manage yet.', 'nocustomer');
+        $s = stripe('POST', '/v1/billing_portal/sessions', ['customer' => $u['stripe_customer'], 'return_url' => site() . '/app#account']);
+        out(['ok' => true, 'url' => $s['url']]);
+    }
+
+    // Stripe tells us about payments and subscription changes here; every message is checked against its signature
+    case 'POST stripe': {
+        $payload = file_get_contents('php://input') ?: '';
+        if (!stripe_verify($payload, (string)($_SERVER['HTTP_STRIPE_SIGNATURE'] ?? ''))) fail(400, 'bad signature', 'sig');
+        $ev = json_decode($payload, true) ?: [];
+        try { q('INSERT INTO events (id, at) VALUES (?, ?)', [(string)$ev['id'], now()]); } catch (PDOException $e) { out(['ok' => true, 'dup' => true]); }
+        require __DIR__ . '/billing.php';
+        handle_stripe_event($ev);
+        out(['ok' => true]);
+    }
+
+    case 'POST contact': {
+        same_origin(); $b = body();
+        if (($b['website'] ?? '') !== '') out(['ok' => true]);
+        check_proof($b);
+        $email = norm_email((string)($b['email'] ?? ''));
+        $msg = trim((string)($b['message'] ?? '')); $name = trim(preg_replace('/[\r\n]+/', ' ', (string)($b['name'] ?? '')));
+        $topic = preg_replace('/[^a-z]/', '', (string)($b['topic'] ?? 'other'));
+        if (!valid_email($email)) fail(400, 'Please check your email address so we can reply.', 'email');
+        if (mb_strlen($msg) < 10 || mb_strlen($msg) > 5000) fail(400, 'Please write between a sentence and a few paragraphs.', 'len');
+        if (preg_match_all('#https?://#i', $msg) > 3) fail(400, 'Please include fewer links.', 'links');
+        if (limited('ct|' . ip_key(), 5, 3600) || limited('ce|' . h($email), 5, 86400)) fail(429, 'Thanks, we have your messages. Please wait a bit before sending more.', 'rate');
+        $sub = "Keel contact: $topic" . ($name ? " from $name" : '');
+        $text = "From: " . ($name ?: '(no name)') . " <$email>\nTopic: $topic\n\n$msg\n";
+        $ok = send_mail((string)cfg('contact_to'), $sub, email_html($sub, '<pre style="white-space:pre-wrap;font:15px/1.5 inherit">' . esc($text) . '</pre>'), $text, ['Reply-To' => $email]);
+        if (!$ok) fail(502, 'We couldn\'t send that just now. Please email info@keelratings.com.', 'mail');
+        out(['ok' => true]);
+    }
+
+    // a copy of everything Keel keeps about you, and deleting it
+    case 'GET export': {
+        $u = require_user();
+        $x = $u; unset($x['id']);
+        $x['data'] = $u['data'] ? json_decode((string)$u['data'], true) : null;
+        header('Content-Disposition: attachment; filename="keel-account.json"');
+        out(['exported' => gmdate('c'), 'account' => $x]);
+    }
+    case 'POST delete': {
+        same_origin(); $u = require_user(); $b = body();
+        if (norm_email((string)($b['confirm'] ?? '')) !== $u['email']) fail(400, 'Type your email address to confirm.', 'confirm');
+        if ($u['stripe_sub'] && in_array($u['sub_status'], ['active', 'trialing', 'past_due', 'unpaid'], true)) {
+            try { stripe('DELETE', '/v1/subscriptions/' . rawurlencode($u['stripe_sub'])); } catch (Throwable $e) { fail(502, 'We couldn\'t cancel your subscription automatically. Please email info@keelratings.com.', 'stripe'); }
+        }
+        q('DELETE FROM sessions WHERE user_id=?', [(int)$u['id']]);
+        q('UPDATE users SET referred_by=NULL WHERE referred_by=?', [(int)$u['id']]);
+        q('DELETE FROM users WHERE id=?', [(int)$u['id']]);
+        set_cookie('', 1);
+        out(['ok' => true]);
+    }
+
+    // one-click unsubscribe from the link in every alert and digest (RFC 8058: mail apps POST to it)
+    case 'GET unsubscribe': case 'POST unsubscribe': {
+        $uid = (int)($_GET['u'] ?? 0); $k = (string)($_GET['k'] ?? ''); $s = (string)($_GET['s'] ?? '');
+        $ok = in_array($k, ['digest', 'alerts', 'news'], true) && hash_equals(substr(mac("unsub|$uid|$k"), 0, 32), $s);
+        if ($ok) q("UPDATE users SET $k=0 WHERE id=?", [$uid]);
+        if ($M === 'POST') out(['ok' => $ok]);
+        header('Content-Type: text/html; charset=utf-8'); header('Cache-Control: no-store'); header('X-Robots-Tag: noindex');
+        $what = ['digest' => 'the weekly email', 'alerts' => 'rating alerts', 'news' => 'product news'][$k] ?? 'these emails';
+        echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Unsubscribed · Keel</title>'
+           . '<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1020;color:#e8ecf4;font:16px/1.5 system-ui,sans-serif}main{max-width:460px;padding:24px;text-align:center}a{color:#e2b75c}</style></head><body><main>'
+           . ($ok ? '<h1 style="font-weight:600">You\'re unsubscribed</h1><p>You won\'t get ' . esc($what) . ' any more. Change this anytime in <a href="' . esc(site()) . '/app#account">your account</a>.</p>'
+                  : '<h1 style="font-weight:600">That link didn\'t work</h1><p>Manage your emails in <a href="' . esc(site()) . '/app#account">your account</a>, or write to info@keelratings.com.</p>')
+           . '</main></body></html>';
+        exit;
+    }
+
+    default:
+        fail(404, 'Not found.', 'route');
+    }
+} catch (Throwable $e) {
+    error_log('keel api ' . $route . ': ' . $e->getMessage());
+    fail(500, 'Something went wrong on our side. Please try again.', 'server');
+}

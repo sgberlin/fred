@@ -13,3 +13,7 @@ site/funds.json
 site/dividends.json
 site/shorts.json
 site/shorts_raw.json
+site/stocks/
+site/home.json
+site/llms.txt
+site/.htaccess
