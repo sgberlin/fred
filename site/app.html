@@ -1304,13 +1304,16 @@ async function acctAction(b){
   if(k==="copyref"){ const i=$("reflink"); try{ await navigator.clipboard.writeText(i.value); b.textContent="Copied"; setTimeout(()=>b.textContent="Copy",1500); }catch(e){ i.select(); } return; }
   if(k==="delask"){ $("delbox").hidden=false; $("delconf").focus(); return; }
   b.disabled=true;
+  // Stripe's billing page opens in a new tab, so Keel stays open here. The tab is opened right on the click
+  // (before waiting for the server), or browsers would block it as a pop-up.
+  const tab = k==="portal" ? window.open("", "_blank") : null;
   try{
     if(k==="logout"){ await acctAPI("logout",{}); ME=null; store.set("me",null); store.set("syncAt",0); drawAcct(); location.hash="#rankings"; return; }
     if(k==="trial"){ ME=await acctAPI("trial",{}); store.set("me",{email:ME.email,plan:ME.plan}); drawAcct(); renderAccount(); return; }
     if(k==="checkout"){ const j=await acctAPI("checkout",{bill:b.dataset.bill}); location.href=j.url; return; }
-    if(k==="portal"){ const j=await acctAPI("portal",{}); location.href=j.url; return; }
+    if(k==="portal"){ const j=await acctAPI("portal",{}); if(tab){ tab.opener=null; tab.location.href=j.url; } else location.href=j.url; return; }
     if(k==="delete"){ await acctAPI("delete",{confirm:$("delconf").value}); ME=null; ["me","syncAt"].forEach(x=>store.set(x,null)); drawAcct(); $("view").innerHTML=`<div class="intro"><div><h1 class="serif">Your account is deleted</h1><p>Everything Keel kept for you is gone. Your watchlist is still saved in this browser until you clear it. Thanks for trying Keel.</p></div></div>`; return; }
-  }catch(e){ if(k==="delete"){ const m=$("delmsg"); m.className="fmsg err"; m.textContent=e.message; } else msg(e.message); }
+  }catch(e){ if(tab) tab.close(); if(k==="delete"){ const m=$("delmsg"); m.className="fmsg err"; m.textContent=e.message; } else msg(e.message); }
   finally{ b.disabled=false; }
 }
 // Pro tools on the rankings page
@@ -1340,6 +1343,8 @@ document.addEventListener("change", e=>{
   acctAPI("prefs",{[p.dataset.pref]:p.checked}).then(j=>{ ME=j; if($("watch")) $("watch").innerHTML=watchPanel(); }).catch(()=>{ p.checked=!p.checked; });
 });
 // After Stripe Checkout the page can load a moment before Stripe's webhook records the payment: check again for ~20 s.
+// Back from Stripe's billing tab: show the plan as it is now (a cancellation, a switch to yearly).
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && ME && (location.hash||"").startsWith("#account")) loadMe(); });
 async function waitForPaid(){ for(let i=0;i<8;i++){ if(!/[?&]paid=1/.test(location.hash)||!ME||ME.paid) return; await new Promise(r=>setTimeout(r,2500)); await loadMe(); } }
 window.addEventListener("DOMContentLoaded", ()=>{ if(STANDALONE) loadMe().then(waitForPaid); else { APIOK=false; drawAcct(); } });
 
