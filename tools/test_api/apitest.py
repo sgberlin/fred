@@ -44,7 +44,7 @@ def webhook(op, ev, secret="whsec_test"):
 A_cj, A = client()
 c, j, m, c2, hd = signin(A, "alice@example.com", plan="pro", bill="year")
 ok(c == 200 and j.get("ok"), f"signup accepted {c} {j}")
-ok(len(m) == 1 and re.search(r"code: \d{6}$", m[0]["subject"]) and "Gizlen" in m[0]["text"], "email has the 6-digit code and postal address")
+ok(len(m) == 1 and re.search(r"code: \d{6}$", m[0]["subject"]) and "Lordan Labs" in m[0]["text"], "email has the 6-digit code and postal address")
 ok(c2 == 303 and "welcome=1" in hd.get("Location", ""), f"verify redirects to welcome {c2} {hd.get('Location')}")
 ok(any(ck.name == "keel" for ck in A_cj), "session cookie set")
 ok("HttpOnly" in (hd.get("Set-Cookie") or "") and "SameSite=Lax" in (hd.get("Set-Cookie") or ""), "cookie is HttpOnly and SameSite=Lax")
