@@ -33,6 +33,11 @@ try {
     switch ("$M $route") {
 
     // public health check: database reachable, when the hourly job last ran (nothing private)
+    // owner's check that Stripe is wired up (yes/no answers only)
+    case 'GET billingcheck':
+        if (limited('bc|' . ip_key(), 20, 3600)) fail(429, 'Too many requests. Please wait a few minutes.', 'rate');
+        out(['ok' => true] + billing_check(isset($_GET['fresh'])));
+
     case 'GET status': {
         $c = (int)kv_get('cron_at', 0); mark_pro_opened();
         out(['ok' => true, 'db' => true, 'cronLastRun' => $c ? gmdate('c', $c) : null, 'cronMinutesAgo' => $c ? intdiv(now() - $c, 60) : null,
