@@ -9,6 +9,10 @@ const SESSION_DAYS = 60;
 const TOKEN_MINUTES = 30;
 const FREE_ALERTS = 5;
 const TRIAL_DAYS = 14;
+// Keel Pro sign-ups (checkout and the free trial). false = "coming soon" everywhere; set true once Stripe live mode is set up.
+// Also flip "proOpen" in site/config.json and restore the Pro buttons in pages_src/index.html and pricing.html (marked PRO-SOON).
+const PRO_OPEN = false;
+function payments_open(): bool { return (PRO_OPEN || cfg('pro_open', false) === true) && (bool)cfg('stripe.secret'); }   // pro_open: tests only
 const GIFT_DAYS = 30;
 
 // ---------- configuration (kept outside the public website) ----------
@@ -190,7 +194,7 @@ function me(array $u): array {
         'prefs' => ['digest' => (bool)$u['digest'], 'alerts' => (bool)$u['alerts'], 'news' => (bool)$u['news']],
         'limits' => ['alerts' => $pro ? null : FREE_ALERTS, 'compare' => $pro ? 10 : 4],
         'data' => $u['data'] ? json_decode((string)$u['data'], true) : null, 'dataUpdated' => (int)$u['data_updated'] ?: null,
-        'billing' => (bool)cfg('stripe.secret'),
+        'billing' => payments_open(),
         'pushDevices' => (int)(one('SELECT COUNT(*) n FROM push_subs WHERE user_id=?', [(int)$u['id']])['n'] ?? 0),
     ];
 }

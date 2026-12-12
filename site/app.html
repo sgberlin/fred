@@ -1269,7 +1269,7 @@ function renderAccount(){
   }
   if(APIOK===null){ v.innerHTML=`<div class="intro"><div><h1 class="serif">Your Keel account</h1><p>Loading…</p></div></div>`; return; }
   if(!ME){
-    const pro = HQ.get("upgrade")||sessionStorage.getItem("keel-plan")==="pro";
+    const pro = PROOPEN&&(HQ.get("upgrade")||sessionStorage.getItem("keel-plan")==="pro");
     v.innerHTML=`${banner}<div class="acct-grid"><section class="box asec" style="grid-column:1/-1"><h1 class="serif" style="font-size:clamp(30px,4vw,44px)">${pro?"Start your 14-day Pro trial":"Sign in or create a free account"}</h1>
       <p class="mut" style="margin:8px 0 16px;max-width:60ch">Enter your email and we'll send a link that signs you in. No password, no card. New here? The same link creates your free account.</p>
       ${signinForm(pro?"Start free trial":"Email me a sign-in link")}
@@ -1287,7 +1287,7 @@ function renderAccount(){
   v.innerHTML=`${banner}<div class="intro"><div><h1 class="serif">Your account</h1><p>${esc(M.email)}</p></div></div>
    <div class="acct-grid">
     <section class="box asec"><h2>Plan <span class="rt ${pro?"r-flag":""}" style="margin-left:6px">${pro?"Pro":"Free"}</span></h2><p>${planLine}</p>
-      <div class="abtns">${M.billing?planBtns:`<span class="mut">Payments open soon.</span>`}</div><p class="fmsg" id="planmsg" role="status"></p>
+      <div class="abtns">${M.billing?planBtns:`<span class="mut">Keel Pro is coming soon. Everything in your free account works today.</span>`}</div><p class="fmsg" id="planmsg" role="status"></p>
       ${pro?"":`<ul class="alist">${["Every alert, by email and on your phone: all your stocks, price targets, insider buys, earnings, new Flagships","The weekly Pro briefing: upgrades, fund buying, insider buys","Export any screen to CSV","Compare up to 10 stocks; saved screens"].map(x=>`<li>${chk}<span>${x}</span></li>`).join("")}</ul>`}</section>
     <section class="box asec"><h2>Invite friends, get Pro free</h2><p>Friends who join with your link get a month of Pro free. You get a free month each time one subscribes.</p>
       <div class="reflink"><input readonly value="${esc(M.refLink)}" aria-label="Your invite link" id="reflink"><button class="btn2" data-acct="copyref">Copy</button></div>
@@ -1324,7 +1324,7 @@ async function acctAction(b){
   finally{ b.disabled=false; }
 }
 // Pro tools on the rankings page
-function proGate(what){ const m=$("promsg"); if(!m) return; m.hidden=false; m.innerHTML=`${what} ${ME?`is part of Keel Pro. <a href="#account?upgrade=1">Try it free for 14 days</a>.`:`is part of Keel Pro. <a href="#account?upgrade=1">Start a free 14-day trial</a>, no card needed.`}`; }
+function proGate(what){ const m=$("promsg"); if(!m) return; m.hidden=false; if(!PROOPEN&&!(ME&&ME.billing)){ m.innerHTML=`${what} is part of Keel Pro, coming soon.`; return; } m.innerHTML=`${what} ${ME?`is part of Keel Pro. <a href="#account?upgrade=1">Try it free for 14 days</a>.`:`is part of Keel Pro. <a href="#account?upgrade=1">Start a free 14-day trial</a>, no card needed.`}`; }
 function exportCSV(){
   if(!isPro()) return proGate("Exporting to CSV");
   const L=filtered(), q=v=>{ const x=v==null?"":String(v); return /[",\n]/.test(x)?`"${x.replace(/"/g,'""')}"`:x; };
@@ -1559,7 +1559,7 @@ function renderAbout(){
 // ===================== optional real-time prices =====================
 // Deploy relay/worker.js (free Cloudflare Worker) and paste its address here: watchlist, portfolio
 // and the open stock then get live quotes every 10 seconds while the market is open.
-let RELAY = "";   // set in config.json ("relay"), not here
+let RELAY = ""; let PROOPEN = false;   // "proOpen" in config.json: Keel Pro sign-ups open   // set in config.json ("relay"), not here
 async function pollRelay(){
   if(!RELAY||document.visibilityState!=="visible"||session().k==="closed") return;
   const open=document.querySelector("#dpanel [data-star]")?.dataset.star;
@@ -1767,7 +1767,7 @@ window.keelApplyLive=applyLive;
 
 // ===================== site settings, analytics, installable app =====================
 // config.json (optional): {"relay": "https://keel-relay.<you>.workers.dev", "cfBeacon": "<Cloudflare Web Analytics token>"}
-getJSON("config.json",true).then(c=>{ if(!c) return;
+getJSON("config.json",true).then(c=>{ if(!c) return; PROOPEN = c.proOpen===true;
   if(typeof c.relay==="string"&&/^https:\/\//.test(c.relay)) RELAY=c.relay.replace(/\/$/,"");
   if(STANDALONE&&typeof c.cfBeacon==="string"&&/^[a-f0-9]{32}$/.test(c.cfBeacon)){ ANALYTICS=true; const sc=document.createElement("script"); sc.defer=true; sc.src="https://static.cloudflareinsights.com/beacon.min.js"; sc.setAttribute("data-cf-beacon",JSON.stringify({token:c.cfBeacon})); document.head.appendChild(sc); }
 });
