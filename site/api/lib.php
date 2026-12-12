@@ -12,6 +12,11 @@ const TRIAL_DAYS = 14;
 // Keel Pro sign-ups (checkout and the free trial). false = "coming soon" everywhere; set true once Stripe live mode is set up.
 // Also flip "proOpen" in site/config.json and restore the Pro buttons in pages_src/index.html and pricing.html (marked PRO-SOON).
 const PRO_OPEN = false;
+// Keel Pro prices as shown to people (Stripe holds the charged prices: stripe.price_month, price_year, price_founding).
+// Founding members: yearly at PRO_FOUNDING while the founding offer is open (stripe.price_founding set, and today on or
+// before founding_until if that is set); Stripe renews each subscription at its own price, so they keep it while subscribed.
+const PRO_MONTH = 15; const PRO_YEAR = 129; const PRO_FOUNDING = 79;
+function founding_open(): bool { if (!cfg('stripe.price_founding', '')) return false; $u = (string)cfg('founding_until', ''); return $u === '' || date('Y-m-d') <= $u; }
 function payments_open(): bool { return (PRO_OPEN || cfg('pro_open', false) === true) && (bool)cfg('stripe.secret'); }   // pro_open: tests only
 const GIFT_DAYS = 30;
 
@@ -194,7 +199,7 @@ function me(array $u): array {
         'prefs' => ['digest' => (bool)$u['digest'], 'alerts' => (bool)$u['alerts'], 'news' => (bool)$u['news']],
         'limits' => ['alerts' => $pro ? null : FREE_ALERTS, 'compare' => $pro ? 10 : 4],
         'data' => $u['data'] ? json_decode((string)$u['data'], true) : null, 'dataUpdated' => (int)$u['data_updated'] ?: null,
-        'billing' => payments_open(),
+        'billing' => payments_open(), 'prices' => ['month' => PRO_MONTH, 'year' => PRO_YEAR, 'founding' => founding_open() ? PRO_FOUNDING : null],
         'pushDevices' => (int)(one('SELECT COUNT(*) n FROM push_subs WHERE user_id=?', [(int)$u['id']])['n'] ?? 0),
     ];
 }

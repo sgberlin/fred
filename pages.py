@@ -356,9 +356,7 @@ def outlook_section(t):
         beats = sum(1 for x in sv if x[3] is not None and x[3] > 0)
         avg = sum((x[3] or 0) for x in sv) / len(sv)
         li.append(f'<li><span>Beat the forecast in <b>{beats} of the last {len(sv)}</b> quarters, by {MINUS if avg < 0 else ""}{abs(avg):.1f}% on average.</span></li>')
-        rows = "".join(f'<tr><td>{e(x[0])}</td><td class="n">{eps_txt(x[1])}</td><td class="n">{eps_txt(x[2])}</td>'
-                       f'<td class="n {"up" if (x[3] or 0) > 0 else "dn" if (x[3] or 0) < 0 else "mut"}">{"–" if x[3] is None else pct(x[3])}</td></tr>' for x in sv)
-        tbl = f'<div class="tw"><table class="t"><thead><tr><th>Quarter</th><th class="n">Reported</th><th class="n">Expected</th><th class="n">Surprise</th></tr></thead><tbody>{rows}</tbody></table></div>'
+        tbl = '<p class="mut" style="font-size:13px;margin:8px 0 0">Quarter by quarter (reported, expected, surprise) is part of <a href="../../pricing">Keel Pro</a>, coming soon.</p>'
     else:
         tbl = ""
     return head + f'<ul class="list">{"".join(li)}</ul>' + tbl
@@ -484,7 +482,7 @@ ORG = {"@type": "Organization", "@id": "https://www.gizlenglobal.com/#org", "nam
 STATIC_PAGES = {
     "index.html": ("/", "Keel · every US stock, scored in the open", "Keel rates every US-listed stock every day from SEC filings, the price chart and insider buying, and shows every point behind each score. Free to start; Pro is $9 a month."),
     "app.html": ("/app", "Keel · stock rankings, live", "Rankings of every US-listed stock by the Keel Score: filters, plain-English screens, market map, fund ownership, short selling, dividends and more."),
-    "pricing.html": ("/pricing", "Keel pricing · free, or Pro for $9 a month", "Keel is free without signing up. A free account syncs your watchlist and sends alerts; Pro adds unlimited alerts, CSV export and the weekly Pro briefing for $9 a month or $79 a year."),
+    "pricing.html": ("/pricing", "Keel pricing · free, or Pro for $15 a month", "Keel is free without signing up. A free account syncs your watchlist and sends alerts; Pro adds unlimited alerts, CSV export and the weekly Pro briefing for $9 a month or $79 a year."),
     "methodology.html": ("/methodology", "How the Keel Score works · methodology", "The Keel Score adds up company checks from SEC filings and fourteen chart checks. Every point, every threshold and every data source, explained."),
     "terms.html": ("/terms", "Terms of Service · Keel", "The terms for using Keel and Keel Pro, published by Gizlen Global LLC."),
     "privacy.html": ("/privacy", "Privacy Policy · Keel", "What Keel collects, why, and your choices. No ads, no tracking cookies, no selling your data."),
@@ -565,7 +563,7 @@ Keel is published by Gizlen Global LLC (Ridgefield, New Jersey). It sells inform
 - [Help]({BASE}/help): user guide, plain-English search words, tips, keyboard shortcuts and FAQ
 - [Live rankings]({BASE}/app): all stocks with filters, plain-English screens, market map, fund ownership, short selling and dividends
 - [Stock pages]({BASE}/stocks/AAPL/): one page per stock at {BASE}/stocks/TICKER/ with score, rating, grades and the checks in plain words
-- [Pricing]({BASE}/pricing): free without signup; free account; Pro $9 a month or $79 a year
+- [Pricing]({BASE}/pricing): free without signup; free account; Pro $15 a month or $129 a year (founding members $79 a year)
 - [Rating changes feed]({BASE}/feed.xml): every upgrade and downgrade (RSS)
 - [Disclaimer]({BASE}/disclaimer), [Terms]({BASE}/terms), [Privacy]({BASE}/privacy), [Contact]({BASE}/contact)
 
@@ -612,8 +610,8 @@ def inject_meta(total):
                        "applicationCategory": "FinanceApplication", "operatingSystem": "Any (web browser)", "publisher": {"@id": ORG["@id"]},
                        "description": STATIC_PAGES["index.html"][2],
                        "offers": [{"@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "USD"},
-                                  {"@type": "Offer", "name": "Keel Pro, monthly", "price": "9.00", "priceCurrency": "USD"},
-                                  {"@type": "Offer", "name": "Keel Pro, yearly", "price": "79.00", "priceCurrency": "USD"}]})
+                                  {"@type": "Offer", "name": "Keel Pro, monthly", "price": "15.00", "priceCurrency": "USD"},
+                                  {"@type": "Offer", "name": "Keel Pro, yearly", "price": "129.00", "priceCurrency": "USD"}]})
         faq = re.findall(r'<details class="faq"[^>]*>\s*<summary>(.*?)</summary>\s*<div>(.*?)</div>\s*</details>', src, re.S)
         if faq:
             strip = lambda x: re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", x))).strip()
