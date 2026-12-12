@@ -13,7 +13,7 @@
 <link rel="alternate" type="application/rss+xml" title="Keel rating changes" href="feed.xml">
 <link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css"><link rel="stylesheet" href="css/chrome.css">
-<script src="js/forms.js" defer></script><script src="js/share.js" defer></script>
+<script src="js/forms.js" defer></script><script src="js/share.js" defer></script><script src="js/nudge.js" defer></script>
 <style>
 /* VOICE: plain-spoken and open: every score shows its working, and you can change the weights
    IDEA: a ship's log and chart table: each stock gets a rating for how seaworthy it is, the market gets a weather report
@@ -767,6 +767,7 @@ function peersOf(s){ return STOCKS.filter(x=>x!==s&&x.i&&x.i===s.i).sort((a,b)=>
 let OPEN="";
 async function openStock(t){
   const s=BY[t]; if(!s) return openCoin(t); OPEN=t; syncURL();
+  if(!ME) setTimeout(()=>{ if(OPEN===t) window.KeelNudge?.view(t); },2500);   // a friendly sign-up nudge, never a wall
   const r=rating(s), on=watch.includes(t), p=$("dpanel");
   const comp = s.parts.map(x=>`<li><span class="${x.p>0?"up":x.p<0?"dn":"mut"}" style="font-weight:700;width:14px">${x.p>0?"↑":x.p<0?"↓":"·"}</span><span><b>${x.rule.name}.</b> ${esc(x.i===0?x.rule.say(x.a,x.b,x.m):x.rule.say(x.a,x.b))}</span><span class="pt ${x.p>0?"up":x.p<0?"dn":"mut"}">${x.p>0?"+":""}${x.p}</span></li>`).join("");
   const missing = RULES.map((ru,i)=>s.f[i]?null:ru.name).filter(Boolean);
@@ -1800,7 +1801,7 @@ document.addEventListener("click",e=>{
     (navigator.clipboard?.writeText(location.href)||Promise.reject()).then(done).catch(()=>{ prompt("Copy this link:",location.href); }); return; }
   if(e.target.closest("[data-noopen]")) return;
   const star=e.target.closest("[data-star]");
-  if(star){ e.stopPropagation(); const t=star.dataset.star; watch=watch.includes(t)?watch.filter(x=>x!==t):[...watch,t]; store.set("watch",watch);
+  if(star){ e.stopPropagation(); const t=star.dataset.star; const adding=!watch.includes(t); watch=adding?[...watch,t]:watch.filter(x=>x!==t); store.set("watch",watch); if(adding&&!ME) window.KeelNudge?.watch(watch.length);
     document.querySelectorAll(`[data-star="${CSS.escape(t)}"]`).forEach(b=>{ const on=watch.includes(t); b.setAttribute("aria-pressed",on); b.textContent=on?"★":"☆"; b.setAttribute("aria-label",(on?"Remove from":"Add to")+" watchlist"); });
     if($("watch")) $("watch").innerHTML=watchPanel(); if(F.mine) renderResults(); return; }
   if(e.target.closest("[data-close]")) return closeDrawer();

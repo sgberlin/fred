@@ -645,7 +645,7 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 {feed_link}<link rel="alternate" type="application/rss+xml" title="Keel rating changes" href="../../feed.xml">
 <link rel="preload" href="../../fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../fonts/fonts.css">
 <script type="application/ld+json">{json.dumps(ld)}</script>
-<link rel="stylesheet" href="../../css/chrome.css"><link rel="stylesheet" href="../page.css"><script src="../../js/share.js" defer></script><script src="../../js/site.js" defer></script><script src="../../js/forms.js" defer></script></head>
+<link rel="stylesheet" href="../../css/chrome.css"><link rel="stylesheet" href="../page.css"><script src="../../js/share.js" defer></script><script src="../../js/site.js" defer></script><script src="../../js/nudge.js" defer></script><script src="../../js/forms.js" defer></script></head>
 <body>{chrome.header("../../")}
 <main class="wrap">
 <p class="mut" style="margin:0 0 4px">{e(r['s'] or '')}{(' · ' + e(r['i'])) if r.get('i') else ''}</p>
