@@ -39,6 +39,8 @@ function cfg(?string $key = null, $default = null) {
         $path = getenv('KEEL_CONFIG') ?: dirname(__DIR__, 2) . '/keel-private/config.php';
         if (!is_file($path)) { fail(503, 'Accounts are not set up yet.', 'noconfig'); }
         $C = require $path;
+        // Keel is published by Lordan Labs LLC since Dec 12, 2026; an older config.php may still name Gizlen Global LLC
+        if (isset($C['mail']['address'])) $C['mail']['address'] = str_replace('Gizlen Global LLC', 'Lordan Labs LLC', (string)$C['mail']['address']);
         $C += ['pow_bits' => 16, 'cookie_name' => '__Host-keel', 'cookie_secure' => true, 'contact_to' => 'info@keelratings.com'];
         if (strlen($C['secret'] ?? '') < 32) { fail(503, 'Accounts are not set up yet.', 'nosecret'); }
     }
@@ -244,7 +246,7 @@ function email_keep(string $html): string {   // join the last two words of each
 function email_html(string $title, string $bodyHtml, ?string $unsub = null, array $o = []): string {
     // The postal address is required in marketing email (CAN-SPAM): the Monday email, alerts and the trial reminder.
     // Account emails (sign-in codes, renewal notices, invite rewards) show only the company name.
-    $full = (string)cfg('mail.address', 'Gizlen Global LLC, Ridgefield, NJ, USA');
+    $full = (string)cfg('mail.address', 'Lordan Labs LLC, Ridgefield, NJ, USA');
     $addr = esc(($o['address'] ?? true) ? $full : trim(explode(',', $full)[0]));
     $site = esc(site());
     $pre = isset($o['pre']) ? '<div style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:#f5f6f9">'

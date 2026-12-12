@@ -9,7 +9,7 @@ cfg = {
     "mail": {"transport": "smtp", "host": env("KEEL_SMTP_HOST") or "smtp.hostinger.com", "port": int(env("KEEL_SMTP_PORT") or 465),
              "user": env("KEEL_SMTP_USER") or "info@keelratings.com", "pass": env("KEEL_SMTP_PASS"),
              "from": env("KEEL_SMTP_USER") or "info@keelratings.com", "from_name": "Keel Ratings",
-             "address": env("KEEL_POSTAL_ADDRESS") or "Gizlen Global LLC, Ridgefield, NJ, USA"},
+             "address": env("KEEL_POSTAL_ADDRESS") or "Lordan Labs LLC, Ridgefield, NJ, USA"},
     "stripe": {"secret": env("STRIPE_SECRET_KEY") or "", "webhook": env("STRIPE_WEBHOOK_SECRET") or "",
                "price_month": env("STRIPE_PRICE_MONTH") or "", "price_year": env("STRIPE_PRICE_YEAR") or "",
                "tax": (env("STRIPE_TAX") or "") == "true", "tos": (env("STRIPE_TOS") or "") == "true"},

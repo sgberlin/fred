@@ -12,7 +12,7 @@ THEME = ('<button class="themebtn" id="theme" type="button" aria-label="Switch t
          '<path class="moon" d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg></button>')
 NAV = [("app", "Rankings"), ("methodology", "How it works"), ("pricing", "Pricing"), ("app#today", "Today")]
 
-# four columns of five; Gizlen Global sits in the bottom line
+# four columns of five; Lordan Labs sits in the bottom line
 COLS = [("Product", [("app", "Rankings"), ("app#today", "What changed today"), ("app#record", "Track record"), ("etfs/", "ETFs"), ("pricing", "Pricing")]),
         ("Explore", [("stocks/", "Every stock, A to Z"), ("lists/", "Stock lists"), ("sectors/", "Sectors"), ("compare/", "Comparisons"), ("weekly/", "Weekly changes")]),
         ("Learn", [("help", "Help and FAQ"), ("methodology", "How the score works"), ("app#sources", "Data sources"), ("rss/", "Rating changes (RSS)"), ("developers", "For developers and AI")]),
@@ -39,9 +39,9 @@ def footer(up="", top="", note=""):
     {cols}
   </div>
   <div class="fine">{note}
-    <p><b>Keel publishes information only.</b> Keel is published by Gizlen Global LLC, which is not registered as an investment adviser or broker-dealer with the SEC, FINRA or any state. Keel does not execute trades, hold funds or securities, or give advice tailored to anyone's situation. Ratings, scores and other content are general and impersonal, produced by the same published formula for every reader, and are not a recommendation to buy, sell or hold any security.</p>
+    <p><b>Keel publishes information only.</b> Keel is published by Lordan Labs LLC, which is not registered as an investment adviser or broker-dealer with the SEC, FINRA or any state. Keel does not execute trades, hold funds or securities, or give advice tailored to anyone's situation. Ratings, scores and other content are general and impersonal, produced by the same published formula for every reader, and are not a recommendation to buy, sell or hold any security.</p>
     <p>Investing involves risk, including the possible loss of principal. Past performance, including Keel's published track record, does not guarantee future results. Data comes from public sources such as SEC EDGAR, FINRA and Nasdaq, may be delayed, incomplete or wrong, and is provided "as is." Check important information at the source and consider consulting a licensed professional before investing. See the full <a href="{up}disclaimer">Disclaimer</a>.</p>
     <p>Company names, tickers and logos belong to their owners and appear only to identify each company; Keel is not affiliated with or endorsed by them.</p>
   </div>
-  <div class="fbase"><span>© <span id="fyear">{datetime.now().year}</span> Gizlen Global LLC · Ridgefield, New Jersey · <a href="mailto:info@keelratings.com">info@keelratings.com</a></span><span><a href="{up}status">Data status</a> · Powered by <a href="https://www.gizlenglobal.com/" target="_blank" rel="noopener">Gizlen Global</a></span></div>
+  <div class="fbase"><span>© <span id="fyear">{datetime.now().year}</span> Lordan Labs LLC · Ridgefield, New Jersey · <a href="mailto:info@keelratings.com">info@keelratings.com</a></span><span><a href="{up}status">Data status</a> · Published by Lordan Labs LLC</span></div>
 </div></footer>'''
