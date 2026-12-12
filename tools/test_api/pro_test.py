@@ -11,6 +11,6 @@ def ok(c, m):
 _, A = ns["client"](); ns["signin"](A, "free-pro-test@example.com")
 c, j = ns["call"](A, "/api/pro?t=NVDA"); ok(c == 403, f"a free account is refused ({c})")
 c, j = ns["call"](A, "/api/trial", {}); ok(c == 200, "Pro trial started")
-c, j = ns["call"](A, "/api/pro?t=NVDA"); ok(c == 200 and j.get("checks") and j.get("flags") and "flags" in j["flags"], f"Pro gets checks and flags ({c})")
+c, j = ns["call"](A, "/api/pro?t=NVDA"); ok(c == 200 and j.get("checks") and j.get("flags") and "flags" in j["flags"] and j.get("lens") and "g" in j["lens"], f"Pro gets checks, flags and lenses ({c})")
 _, B = ns["client"](); c, j = ns["call"](B, "/api/pro?t=NVDA"); ok(c == 401, f"signed out is refused ({c})")
 print(f"{len(fails)} failures"); sys.exit(1 if fails else 0)

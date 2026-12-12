@@ -35,7 +35,7 @@ RewriteRule ^s/([A-Za-z0-9.\-]+)/?(.*)$ /stocks/$1/$2 [R=301,L]
   Require all denied
 </FilesMatch>
 # Pro detail files: read by the API for Pro accounts, never served directly
-<FilesMatch "^(prox|redflags)\.json$">
+<FilesMatch "^(prox|redflags|lenses)\.json$">
   Require all denied
 </FilesMatch>
 

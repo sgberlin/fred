@@ -782,6 +782,7 @@ async function openStock(t){
    <div class="dsec"><h3>What drives the score</h3><div class="box" style="padding:12px 14px">${waterfall(s,true)}</div></div>
    <div class="dsec" id="dprox"></div>
    <div class="dsec" id="dflags"></div>
+   <div class="dsec" id="dlens"></div>
    <div class="dsec" id="dstyle">${styleSection(t)}</div>
    <div class="dsec" id="dout"><h3>What analysts expect</h3><p class="empty">Loading…</p></div>
    <div class="dsec" id="dval"><h3>Valuation</h3><p class="empty">Loading…</p></div>
@@ -879,6 +880,23 @@ async function fillProx(t){
     fl.innerHTML=`<h3>Red flags from the filings <small>year ended ${fy} · <a href="${link}" target="_blank" rel="noopener" style="color:var(--brand-ink);text-decoration:none">SEC filing</a> · not part of the score</small></h3>
       <div class="box boxlist"><ul class="list">${lead}${D?ran.map(([k])=>line(k)).join(""):""}</ul></div>${D?`<p class="mut" style="font-size:12px;margin:6px 0 0">A flag is a reason to look closer, not a verdict.</p>`:proLink("Which tests flag, the numbers behind each and what they mean")}`;
   } else fl?.remove();
+  // what the price assumes and interest-rate sensitivity (lenses.py)
+  const ln=$("dlens");
+  if(ln&&j.x){
+    const [x,rl]=j.x, L=P&&P.lens, LM=P&&P.lensMarket;
+    const XT={demanding:"more than","in line":"about the same as",modest:"less than"};
+    const RT={high:"its value leans on profits far in the future, so rising interest rates weigh on it more than on most stocks",medium:"about average among stocks",low:"more of its value comes from profits in the next few years, so interest rates move it less than most stocks"};
+    const li=[];
+    if(x) li.push(`What the price assumes: <b>${esc(x)}</b> growth, ${XT[x]} the company's recent sales growth.`);
+    li.push(`Interest-rate sensitivity: <b>${esc(rl)}</b>; ${RT[rl]}.`);
+    const sg=v=>v==null?"–":(v<0?"−":"")+Math.abs(v).toFixed(1)+"%";
+    const pro = L ? `<div class="box boxlist" style="margin-top:8px"><ul class="list">
+        <li><span style="flex:1"><b>Growth the price implies</b> <span class="num">${L.edge&&L.g<=-30?"below −30%":L.edge&&L.g>=60?"above 60%":sg(L.g)} a year</span><br><span class="mut" style="font-size:13px">for 10 years, then ${LM?LM.gT:2.5}% a year. Sales grew ${sg(L.sales)} last year${L.exp!=null?`; analysts expect earnings ${L.exp>=0?"up":"down"} ${sg(Math.abs(L.exp))} this fiscal year`:""}.</span></span></li>
+        <li><span style="flex:1"><b>Discount rate</b> <span class="num">${L.r.toFixed(2)}%</span><br><span class="mut" style="font-size:13px">10-year Treasury ${LM?LM.rf:""}% + beta ${L.beta.toFixed(2)} × ${LM?LM.erp:5}% equity risk premium. Free-cash-flow yield ${L.fy.toFixed(1)}%.</span></span></li>
+        <li><span style="flex:1"><b>If interest rates rise 1 point</b> <span class="num dn">about −${L.rate.toFixed(1)}%</span><br><span class="mut" style="font-size:13px">Implied equity duration ${L.dur.toFixed(1)} years: the cash-flow-weighted average wait for its value. A model estimate, all else equal.</span></span></li></ul></div>`
+      : proLink("The growth rate the price implies, the discount rate behind it and how much the value moves with each point of interest rates");
+    ln.innerHTML=`<h3>What the price assumes <small>at today's interest rates · not part of the score</small></h3><div class="box boxlist"><ul class="list">${li.map(x=>`<li><span>${x}</span></li>`).join("")}</ul></div>${pro}`;
+  } else ln?.remove();
 }
 async function fillValuation(t){
   await needStats(); const el=$("dval"); if(!el||OPEN!==t) return;
