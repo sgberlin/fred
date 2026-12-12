@@ -448,6 +448,14 @@ const dy = s => { const d=DIV?.v?.[s.t]; if(!d||!s.px||(s.ccy&&s.ccy!=="USD")) r
 // change in fund-held shares vs the quarter before; not shown for new listings (under 20 funds before) or jumps over
 // 300%, which nearly always mean the stock changed its security code rather than funds buying
 const fbuy = t => { const f=FUNDS?.v?.[t]; if(!f||f[1]<20||!(f[3]>0)) return null; const c=(f[2]/f[3]-1)*100; return c<=300?c:null; };
+let OUTLOOK=null;
+const needOutlook = () => OUTLOOK ? Promise.resolve(OUTLOOK) : getJSON("outlook.json",true).then(x=>OUTLOOK=x||{v:{}});
+// analysts' full-year forecast over the past month: rising/falling at 1% or more (same rule as outlook.py)
+function estSignal(t){ const o=OUTLOOK?.v?.[t]; if(!o||!o.y) return [null,null]; const [now,,mo]=o.y; if(now==null||mo==null) return [null,null];
+  if(Math.abs(mo)<0.05) return [now>mo+0.01?"rising":now<mo-0.01?"falling":"steady",null];
+  const p=(now-mo)/Math.abs(mo)*100; return [p>=1?"rising":p<=-1?"falling":"steady",Math.round(p*10)/10]; }
+const estRising = t => estSignal(t)[0]==="rising";
+const cheapInd = t => (STATS?.v?.[t]?.val?.c?.[0] ?? -1) >= 70;
 const fundsBuying = t => { const f=FUNDS?.v?.[t]; const c=fbuy(t); return !!(f && c!=null && f[0]>f[1] && c>=10); };
 const shortRising = t => { const x=SHORTS?.v?.[t]; return !!(x && x[2]>=55 && x[2]-x[1]>=8); };
 const dsDate = d => d ? new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}) : "";
@@ -542,12 +550,12 @@ function ingest(d){ D=d; STOCKS=d.rows.map(mk); BY=Object.fromEntries(STOCKS.map
 
 // ===================== watchlist, filters =====================
 let watch = store.get("watch", []);
-const F = Object.assign({q:"",sector:"",size:"",min:"",trend:"",earn:false,mine:false,ins:false,foreign:false,att:false,div:false,fb:false,sr:false,gq:"",style:"",sort:"score",dir:-1,mode:"cards"}, store.get("filters", {}), {q:"",shown:24,page:0});
+const F = Object.assign({q:"",sector:"",size:"",min:"",trend:"",earn:false,mine:false,ins:false,foreign:false,att:false,div:false,fb:false,sr:false,est:false,cheap:false,gq:"",style:"",sort:"score",dir:-1,mode:"cards"}, store.get("filters", {}), {q:"",shown:24,page:0});
 // gq: grades that must be A or B, as letters: v value, g growth, p profitability, h health, m momentum
 const GQ = {v:[0,"Value"],g:[1,"Growth"],p:[2,"Profitability"],h:[3,"Health"],m:[4,"Momentum"]};
-const saveF = () => { store.set("filters",{sector:F.sector,size:F.size,min:F.min,trend:F.trend,sort:F.sort,dir:F.dir,mode:F.mode,earn:F.earn,mine:F.mine,ins:F.ins,foreign:F.foreign,att:F.att,div:F.div,fb:F.fb,sr:F.sr,gq:F.gq,style:F.style}); syncURL(); };
+const saveF = () => { store.set("filters",{sector:F.sector,size:F.size,min:F.min,trend:F.trend,sort:F.sort,dir:F.dir,mode:F.mode,earn:F.earn,mine:F.mine,ins:F.ins,foreign:F.foreign,att:F.att,div:F.div,fb:F.fb,sr:F.sr,est:F.est,cheap:F.cheap,gq:F.gq,style:F.style}); syncURL(); };
 // every screen has its own link: filters live in the address, so a copied URL opens the same list
-const URLKEYS = {sec:"sector",size:"size",r:"min",trend:"trend",sort:"sort",view:"mode",g:"gq",style:"style"}, URLFLAGS = ["ins","earn","foreign","att","div","fb","sr"];
+const URLKEYS = {sec:"sector",size:"size",r:"min",trend:"trend",sort:"sort",view:"mode",g:"gq",style:"style"}, URLFLAGS = ["ins","earn","foreign","att","div","fb","sr","est","cheap"];
 function syncURL(){
   const u=new URL(location.href), p=new URLSearchParams();
   if(OPEN) p.set("s",OPEN);
@@ -656,13 +664,13 @@ function filtered(){
   const q=F.q.trim().toLowerCase(), mi=F.min?RATINGS.indexOf(F.min):-1;
   const out = STOCKS.filter(s=>(!q||s.t.toLowerCase().startsWith(q)||s.n.toLowerCase().includes(q)||(s.i||"").toLowerCase().includes(q)) &&
     (!F.sector||s.s===F.sector) && (!F.size||(s.cap>=SIZES[F.size][0]&&s.cap<SIZES[F.size][1])) && (mi<0||RATINGS.indexOf(rating(s))<=mi) &&
-    (!F.trend||TREND(s.passed)===F.trend) && (!F.gq||[...F.gq].every(k=>"AB".includes(s.g[GQ[k][0]]))) && (!F.earn||inWeek(s)) && (!F.mine||watch.includes(s.t)) && (!F.ins||s.ins) && (!F.att||spiking(s.t)) && (!F.foreign||(s.ccy&&s.ccy!=="USD")) && (!F.div||dy(s)!=null) && (!F.fb||fundsBuying(s.t)) && (!F.sr||shortRising(s.t)) && (!F.style||styleOf(s.t).includes(F.style)));
+    (!F.trend||TREND(s.passed)===F.trend) && (!F.gq||[...F.gq].every(k=>"AB".includes(s.g[GQ[k][0]]))) && (!F.earn||inWeek(s)) && (!F.mine||watch.includes(s.t)) && (!F.ins||s.ins) && (!F.att||spiking(s.t)) && (!F.foreign||(s.ccy&&s.ccy!=="USD")) && (!F.div||dy(s)!=null) && (!F.fb||fundsBuying(s.t)) && (!F.sr||shortRising(s.t)) && (!F.est||estRising(s.t)) && (!F.cheap||cheapInd(s.t)) && (!F.style||styleOf(s.t).includes(F.style)));
   const key=SORTS[F.sort][1]; out.sort((a,b)=>{ const x=key(a),y=key(b); return (x<y?-1:x>y?1:0)*F.dir; });
   return out;
 }
 filtered.one = s => { const q=F.q.trim().toLowerCase(), mi=F.min?RATINGS.indexOf(F.min):-1;
   return (!q||s.t.toLowerCase().startsWith(q)||s.n.toLowerCase().includes(q)) && (!F.sector||s.s===F.sector) && (!F.size||(s.cap>=SIZES[F.size][0]&&s.cap<SIZES[F.size][1])) && (mi<0||RATINGS.indexOf(rating(s))<=mi) &&
-    (!F.trend||TREND(s.passed)===F.trend) && (!F.gq||[...F.gq].every(k=>"AB".includes(s.g[GQ[k][0]]))) && (!F.earn||inWeek(s)) && (!F.mine||watch.includes(s.t)) && (!F.ins||s.ins) && (!F.att||spiking(s.t)) && (!F.foreign||(s.ccy&&s.ccy!=="USD")) && (!F.div||dy(s)!=null) && (!F.fb||fundsBuying(s.t)) && (!F.sr||shortRising(s.t)) && (!F.style||styleOf(s.t).includes(F.style)); };
+    (!F.trend||TREND(s.passed)===F.trend) && (!F.gq||[...F.gq].every(k=>"AB".includes(s.g[GQ[k][0]]))) && (!F.earn||inWeek(s)) && (!F.mine||watch.includes(s.t)) && (!F.ins||s.ins) && (!F.att||spiking(s.t)) && (!F.foreign||(s.ccy&&s.ccy!=="USD")) && (!F.div||dy(s)!=null) && (!F.fb||fundsBuying(s.t)) && (!F.sr||shortRising(s.t)) && (!F.est||estRising(s.t)) && (!F.cheap||cheapInd(s.t)) && (!F.style||styleOf(s.t).includes(F.style)); };
 let JCMD=[], JSCR=null;
 function weightsPanel(){
   return `<section class="box panel" aria-labelledby="wt"><h2 id="wt">Your weights ${custom()?`<span class="on-tag">On</span>`:""}</h2>
@@ -690,7 +698,7 @@ function controls(){
     <select id="fm" aria-label="Rating">${opt("","Any rating",F.min)}${RATINGS.slice(0,5).map(r=>opt(r,r+(r==="Flagship"?" only":" or better"),F.min)).join("")}</select>
     <select id="ft" aria-label="Trend">${opt("","Any trend",F.trend)}${opt("up","Trending up",F.trend)}${opt("sideways","Sideways",F.trend)}${opt("down","Trending down",F.trend)}</select>
     <select id="fo" aria-label="Sort by">${Object.entries(SORTS).map(([k,v])=>opt(k,"Sort: "+v[0],F.sort)).join("")}</select></div>
-   <div class="bar"><button class="pill" id="fi" aria-pressed="${F.ins}">Insider buying</button><button class="pill" id="fa" aria-pressed="${F.att}">Attention spike</button><button class="pill" id="fe" aria-pressed="${F.earn}">Earnings this week</button><button class="pill" id="fdv" aria-pressed="${F.div}">Pays dividends</button><button class="pill" id="ffb" aria-pressed="${F.fb}" title="More funds and at least 10% more shares held than the quarter before (SEC 13F)">Funds buying</button><button class="pill" id="fsr" aria-pressed="${F.sr}" title="Short share of trades this week well above its 20-day normal (FINRA)">Short selling rising</button><button class="pill" id="ff" aria-pressed="${F.foreign}">Foreign companies</button><button class="pill" id="fw" aria-pressed="${F.mine}">★ Watchlist</button>
+   <div class="bar"><button class="pill" id="fi" aria-pressed="${F.ins}">Insider buying</button><button class="pill" id="fa" aria-pressed="${F.att}">Attention spike</button><button class="pill" id="fe" aria-pressed="${F.earn}">Earnings this week</button><button class="pill" id="fdv" aria-pressed="${F.div}">Pays dividends</button><button class="pill" id="ffb" aria-pressed="${F.fb}" title="More funds and at least 10% more shares held than the quarter before (SEC 13F)">Funds buying</button><button class="pill" id="fsr" aria-pressed="${F.sr}" title="Short share of trades this week well above its 20-day normal (FINRA)">Short selling rising</button><button class="pill" id="fes" aria-pressed="${F.est}" title="Analysts raised their full-year earnings forecast by 1% or more over the past month (Nasdaq)">Estimates rising</button><button class="pill" id="fch" aria-pressed="${F.cheap}" title="P/E lower than at least 70% of its industry">Cheap for its industry</button><button class="pill" id="ff" aria-pressed="${F.foreign}">Foreign companies</button><button class="pill" id="fw" aria-pressed="${F.mine}">★ Watchlist</button>
     <div class="tog" role="group" aria-label="Layout" style="margin-left:auto"><button data-mode="cards" aria-pressed="${F.mode==="cards"}">Cards</button><button data-mode="table" aria-pressed="${F.mode==="table"}">Table</button></div></div>
    ${F.gq?`<div class="bar">${[...F.gq].map(k=>`<button class="pill" aria-pressed="true" data-ungq="${k}" aria-label="Remove ${GQ[k][1]} filter">${GQ[k][1]} A or B <span aria-hidden="true">✕</span></button>`).join("")}</div>`:""}
    <div class="countrow"><p class="count" id="count"></p><button class="linkbtn" id="copylink" data-noopen>Copy link</button><button class="linkbtn" id="savescreen" data-noopen style="margin-left:4px">Save screen</button><button class="linkbtn" id="csvexp" data-noopen style="margin-left:4px">Export CSV</button></div><p id="promsg" class="promsg" role="status" hidden></p><div id="results"></div>`;
@@ -766,6 +774,8 @@ async function openStock(t){
      ${STANDALONE?`<p style="margin:8px 0 0;font-size:13px"><a href="stocks/${encodeURIComponent(s.t)}/" style="color:var(--brand-ink);font-weight:600">${esc(s.t)}'s page</a> <span class="mut">· shareable, with rating alerts</span></p>`:""}</div></div>
    <div class="dsec"><h3>What drives the score</h3><div class="box" style="padding:12px 14px">${waterfall(s,true)}</div></div>
    <div class="dsec" id="dstyle">${styleSection(t)}</div>
+   <div class="dsec" id="dout"><h3>What analysts expect</h3><p class="empty">Loading…</p></div>
+   <div class="dsec" id="dval"><h3>Valuation</h3><p class="empty">Loading…</p></div>
    <div class="dsec"><h3>Last 6 months ${s.r6!=null?`<span class="num ${s.r6>=0?"up":"dn"}">${pct(s.r6,1)}</span>`:""}</h3>${SPARK[t]?`<div class="chart">${sparkSVG(SPARK[t],t,600,200,true)}</div><div class="mut" style="display:flex;justify-content:space-between;font-size:12px"><span>6 months ago</span><span>Low ${usd(SPARK[t][0])} · High ${usd(SPARK[t][1])}</span><span>Today</span></div>`:`<p class="empty">Chart loading or not available.</p>`}</div>
    <div class="dsec" id="dhist"><h3>Score history</h3><p class="empty">Loading…</p></div>
    <div class="dsec"><h3>Company checks <small>from SEC filings, fiscal year ended ${fy}${s.ccy&&s.ccy!=="USD"?`, reported in ${esc(s.ccy)}`:""}</small></h3><div class="box boxlist"><ul class="list">${comp}${missing.length?`<li class="mut">No data for: ${missing.join(", ")} (counts as 0)</li>`:""}</ul></div></div>
@@ -785,14 +795,48 @@ async function openStock(t){
    ${alertBox(s)}<div class="dsec"><h3>Share this stock</h3>${STANDALONE&&window.keelShareRow?`<div style="margin-bottom:10px">${window.keelShareRow(new URL("stocks/"+encodeURIComponent(t)+"/",location.href).href, `${t}: Keel Score ${fmtScore(s.score)}, rated ${rating(s)}. Every point shown:`)}</div>`:""}<div class="share" id="share"><button class="btn2" data-shareimg="${esc(t)}">Make a share image</button></div></div>
    <p class="dl" style="margin-top:18px"><a href="https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${encodeURIComponent(t)}" target="_blank" rel="noopener">SEC filings ›</a> · <a href="https://www.nasdaq.com/market-activity/stocks/${encodeURIComponent(t.toLowerCase())}" target="_blank" rel="noopener">Quote on Nasdaq ›</a></p>`;
   showDrawer();
-  if(!SH) SH = await getJSON("scorehist.json") || {dates:[],s:{}};
-  const hs=(SH.s||{})[t]||[], hd=SH.dates||[], el=$("dhist");
+  // this stock's own history file (a few KB); the all-stocks file only as a fallback (preview frames)
+  const own = STANDALONE ? await getJSON("stocks/"+encodeURIComponent(t)+"/score.json") : null;
+  if(!own && !SH) SH = await getJSON("scorehist.json") || {dates:[],s:{}};
+  if(OPEN!==t) return;
+  const hs=own?own.s:((SH.s||{})[t]||[]), hd=own?own.d:(SH.dates||[]).slice(-hs.length), el=$("dhist");
   if(el){ const vals=hs.map((v,i)=>[hd[i],v]).filter(x=>x[1]!=null);
     el.innerHTML = `<h3>Score history <small>standard weights</small></h3>` + (vals.length<2 ? `<p class="empty">Scores are recorded every morning. This stock's history starts ${vals.length?new Date(vals[0][0]+"T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric"}):"with the next update"} and fills in from there.</p>` : histChart(vals)); }
-  fillFunds(t); fillShort(t);
+  fillFunds(t); fillShort(t); fillOutlook(t); fillValuation(t);
   if(!INS) INS = await getJSON("insiders.json") || {buys:[]};
   const buys=(INS.buys||[]).filter(b=>b[0]===t), di=$("dins");
   if(di) di.innerHTML = `<h3>Insider buying <small>last 90 days, open-market purchases (SEC Form 4)</small></h3>` + (buys.length ? `<div class="box boxlist"><ul class="list">${buys.slice(0,12).map(b=>`<li><span style="flex:1"><b>${esc(b[2])}</b> <span class="mut">${esc(b[3])}</span></span><span class="mut">${new Date(b[1]+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})}</span><span class="pt num">${fmt(b[4])} sh × ${usd(b[5])} = <b>${capf(b[4]*b[5])}</b></span></li>`).join("")}</ul></div>` : `<p class="empty">No open-market purchases by insiders in the last 90 days.</p>`);
+}
+const eps = v => v==null?"–":(v<0?"−":"")+"$"+Math.abs(v).toFixed(2);
+const chgWord = (now,old) => { if(now==null||old==null) return ""; if(Math.abs(now-old)<0.005) return `<span class="mut">unchanged</span>`;
+  const up=now>old, p=Math.abs(old)>=0.05?` ${Math.abs((now-old)/Math.abs(old)*100).toFixed(1)}%`:""; return `<span class="${up?"up":"dn"}">${up?"up":"down"}${p}</span> from ${eps(old)}`; };
+// what analysts expect: consensus forecasts and how they moved, and the last four earnings surprises (Nasdaq; not part of the score)
+async function fillOutlook(t){
+  await needOutlook(); const el=$("dout"); if(!el||OPEN!==t) return;
+  const o=OUTLOOK.v?.[t], when=o?.d?dsDate(o.d):"";
+  const head=`<h3>What analysts expect <small>consensus forecasts, Nasdaq${when?", checked "+when:""} · not part of the score</small></h3>`;
+  if(!o){ el.innerHTML=head+`<p class="empty">Analyst estimates for this stock are being collected and should appear within a day.</p>`; return; }
+  if(!o.y){ el.innerHTML=head+`<p class="empty">No analyst estimates are published for this stock.</p>`; return; }
+  const [sig]=estSignal(t), sv=o.s||[], beats=sv.filter(x=>x[3]!=null&&x[3]>0).length;
+  const avg=sv.length?sv.reduce((a,x)=>a+(x[3]||0),0)/sv.length:null;
+  el.innerHTML=head+`<div class="box" style="padding:12px 14px">
+    <p style="margin:0;color:var(--soft)">${sig?`<span class="rt sm ${sig==="rising"?"r-steady":sig==="falling"?"r-choppy":"r-fair"}" style="margin-right:6px">Estimates ${sig}</span>`:""}For the fiscal year ending ${esc(o.fy||"")}, analysts expect <b>${eps(o.y[0])}</b> a share, ${chgWord(o.y[0],o.y[2])} a month ago.${o.q&&o.q[0]!=null?` For the quarter ending ${esc(o.fq||"")}: <b>${eps(o.q[0])}</b>, ${chgWord(o.q[0],o.q[2])} a month ago.`:""}</p>
+    ${sv.length?`<p style="margin:10px 0 6px;color:var(--soft)">Beat the forecast in <b>${beats} of the last ${sv.length}</b> quarters${avg!=null?`, by ${avg>=0?"":"−"}${Math.abs(avg).toFixed(1)}% on average`:""}.</p>
+    <div class="tbl"><table><thead><tr><th>Quarter</th><th class="n">Reported</th><th class="n">Expected</th><th class="n">Surprise</th></tr></thead><tbody>${sv.map(x=>`<tr><td>${esc(x[0])}</td><td class="n num">${eps(x[1])}</td><td class="n num">${eps(x[2])}</td><td class="n num ${x[3]>0?"up":x[3]<0?"dn":"mut"}">${x[3]==null?"–":pct(x[3],1)}</td></tr>`).join("")}</tbody></table></div>`:""}
+    <p class="mut" style="font-size:12px;margin:8px 0 0">Analysts' forecasts change as companies report and guide. Rising estimates have historically been one of the better-studied signals, but forecasts can be wrong.</p></div>`;
+}
+// valuation against its industry, all stocks and itself a year ago (stats.py)
+async function fillValuation(t){
+  await needStats(); const el=$("dval"); if(!el||OPEN!==t) return;
+  const v=STATS.v?.[t]?.val, head=`<h3>Valuation <small>latest annual filing and today's price</small></h3>`;
+  if(!v){ el.innerHTML=head+`<p class="empty">Not enough filing data to compare this stock's valuation.</p>`; return; }
+  const grp=esc(v.g)+" stocks", line=(name,val,c,m,txt)=>`<li><span style="flex:1"><b>${name}</b> <span class="num">${val}</span><br><span class="mut" style="font-size:13px">${txt(c,m)}</span></span></li>`;
+  const rows=[];
+  rows.push(v.pe!=null?line("P/E",v.pe.toFixed(1),v.c[0],v.m[0],(c,m)=>`Cheaper than ${c}% of ${grp}${v.md?` (median ${v.md.toFixed(1)})`:""} and ${m}% of all stocks.${v.pe1y?` About a year ago: ${v.pe1y.toFixed(1)}.`:""}`)
+    :`<li><span class="mut">No P/E: the company lost money in its last fiscal year.</span></li>`);
+  if(v.ps!=null) rows.push(line("Price to sales",v.ps.toFixed(1),v.c[1],v.m[1],(c,m)=>`Cheaper than ${c}% of ${grp} and ${m}% of all stocks.`));
+  if(v.fy!=null) rows.push(line("Free-cash-flow yield",v.fy.toFixed(1)+"%",v.c[2],v.m[2],(c,m)=>`Higher than ${c}% of ${grp} and ${m}% of all stocks.`));
+  el.innerHTML=head+`<div class="box boxlist"><ul class="list">${rows.join("")}</ul></div><p class="mut" style="font-size:12px;margin:6px 0 0">Compared with ${fmt(v.n)} ${grp}. Cheap isn't automatically good: a low price often reflects real problems.</p>`;
 }
 function divSection(s){
   const d=DIV?.v?.[s.t]; if(!d) return "";
@@ -1028,7 +1072,56 @@ function checkPortfolio(){
     <section class="box sec"><h2>Sector mix</h2>${secs.map(([k,v])=>`<div style="display:grid;grid-template-columns:150px minmax(0,1fr) 44px;gap:10px;align-items:center;margin:6px 0;font-size:14px"><span>${esc(k)}</span><div style="height:10px;background:var(--card2);border-radius:5px"><div style="height:100%;width:${v*100}%;background:${v>.4?"var(--amb)":"var(--teal)"};border-radius:5px"></div></div><span class="num mut" style="text-align:right">${Math.round(v*100)}%</span></div>`).join("")}</section>
     <section class="box sec"><h2>Weakest links <small>and higher-rated stocks in the same industry</small></h2>${weak.length?weak.map(x=>`<div style="margin-bottom:12px"><ul class="list">${stockLine(x.s.t)}</ul>${better(x).length?`<p class="mut" style="font-size:13px;margin:4px 0 2px">Higher-rated in ${esc(x.s.i)}:</p><ul class="list">${better(x).map(o=>stockLine(o.t)).join("")}</ul>`:""}</div>`).join(""):`<p class="empty">Nothing rated below Sound. Nice.</p>`}</section>
     <section class="box sec"><h2>Coming up and worth knowing</h2><ul class="list">${earn.map(x=>stockLine(x.s.t,`<span class="tags"><span class="warn">${earnShort(x.s)}</span></span>`)).join("")}${ins.map(x=>stockLine(x.s.t,`<span class="tags"><span class="hot">Insiders bought ${capf(x.s.ins[1])}</span></span>`)).join("")}${!earn.length&&!ins.length?`<li class="empty">No earnings dates or insider buying among your holdings.</li>`:""}</ul></section></div>
+   <div class="grid2" style="margin-top:14px" id="pfx">${["Diversification and risk","Dividend income","Overlap with ETFs","What analysts expect"].map((h,i)=>`<section class="box sec" id="pfx${i}"><h2>${h}</h2><p class="empty">Loading…</p></section>`).join("")}</div>
    <p class="mut" style="font-size:12px;margin-top:10px">A screen of public numbers, not investment advice. Consider your own goals, taxes and time horizon before changing anything.</p>`;
+  fillXray(rows, haveVal, haveVal?tot:null);
+}
+// ---------- portfolio X-ray: risk, income, overlap with ETFs, analysts' estimates ----------
+let ETFH=null;
+const needEtfHold = () => ETFH ? Promise.resolve(ETFH) : Promise.all([getJSON("etf_holdings.json",true), ETFS?Promise.resolve(ETFS):getJSON("etfs.json",true)]).then(([h,e])=>{ ETFH=h||{}; ETFS=ETFS||e; return ETFH; });
+async function fillXray(rows, haveVal, total){
+  const set=(i,html)=>{ const el=$("pfx"+i); if(el) el.innerHTML=el.querySelector("h2").outerHTML+html; };
+  const line=x=>stockLine(x.s.t,`<span class="num mut">${Math.round(x.w*100)}%</span>`);
+  // 1. diversification and risk: one-factor estimate from the last year of daily prices (stats.json)
+  needStats().then(()=>{
+    const R=STATS.v||{}, mv=(STATS.market||{}).spy_vol;
+    const have=rows.filter(x=>R[x.s.t]?.r&&R[x.s.t].r[2]!=null), cover=have.reduce((a,x)=>a+x.w,0);
+    if(!have.length||!mv){ set(0,`<p class="empty">Not enough price history to measure risk for these holdings.</p>`); return; }
+    const W=have.map(x=>x.w/cover), sm=mv/100;
+    const beta=have.reduce((a,x,i)=>a+W[i]*R[x.s.t].r[2],0);
+    const sig=have.map(x=>R[x.s.t].r[1]/100), idio=have.map((x,i)=>Math.max(0,sig[i]**2-(R[x.s.t].r[2]*sm)**2));
+    const sp=Math.sqrt((beta*sm)**2+W.reduce((a,w,i)=>a+w*w*idio[i],0)), together=W.reduce((a,w,i)=>a+w*sig[i],0);
+    const cut=together>0?Math.round((1-sp/together)*100):0, eff=1/rows.reduce((a,x)=>a+x.w*x.w,0), top=rows[0];
+    set(0,`<ul class="list"><li><span><b>Moves about ${beta.toFixed(2)}×</b> as much as the S&amp;P 500 (beta).</span></li>
+      <li><span><b>About ${Math.round(sp*100)}% a year</b> estimated volatility, against ${Math.round(together*100)}% if every holding moved together: spreading out cuts the swings by about ${Math.max(0,cut)}%. The S&amp;P 500 ran ${mv.toFixed(0)}%.</span></li>
+      <li><span>Acts like <b>${eff<10?eff.toFixed(1):Math.round(eff)} equal-sized holdings</b>${top.w>=.25?`; ${esc(top.s.t)} alone is ${Math.round(top.w*100)}%, a big share in one stock`:""}.</span></li></ul>
+      <p class="mut" style="font-size:12px;margin:8px 0 0">Estimated from the last year of daily prices${cover<.999?` for ${Math.round(cover*100)}% of the portfolio`:""}, using each stock's beta and volatility. Past behavior, not a forecast.</p>`);
+  });
+  // 2. dividend income at last year's dividends (dividends.json)
+  { const pay=rows.map(x=>({x, y:dy(x.s)})).filter(p=>p.y!=null), yld=pay.reduce((a,p)=>a+p.x.w*p.y,0);
+    if(!pay.length) set(1,`<p class="empty">None of these holdings paid a dividend last year.</p>`);
+    else { const dol=v=>"$"+fmt(Math.round(v)), inc=total?pay.map(p=>({...p, usd:p.x.w*total*p.y/100})).sort((a,b)=>b.usd-a.usd):null;
+      set(1,`<p style="margin:0 0 8px;color:var(--soft)">${inc?`About <b>${dol(inc.reduce((a,p)=>a+p.usd,0))}</b> a year at last year's dividends, a <b>${yld.toFixed(2)}%</b> yield on the portfolio.`:`A <b>${yld.toFixed(2)}%</b> yield on the portfolio at last year's dividends. Add share counts (AAPL 10) to see it in dollars.`}</p>
+        <ul class="list">${(inc||pay.sort((a,b)=>b.x.w*b.y-a.x.w*a.y)).slice(0,5).map(p=>stockLine(p.x.s.t,`<span class="num mut">${inc?dol(p.usd)+" a year":p.y.toFixed(2)+"% yield"}</span>`)).join("")}</ul>
+        <p class="mut" style="font-size:12px;margin:8px 0 0">${pay.length} of ${rows.length} holdings paid dividends (SEC filings). Companies can cut or raise them at any time.</p>`); } }
+  // 3. overlap with the ETFs Keel covers (SEC N-PORT holdings)
+  needEtfHold().then(()=>{
+    const E=(ETFS&&ETFS.v)||{}, mine=Object.fromEntries(rows.map(x=>[x.s.t,x.w])), res=[];
+    for(const [t,x] of Object.entries(E)){ const h=(ETFH[x.src]||{}).h||[]; const tot=h.reduce((a,p)=>a+p[1],0)||1; let o=0; for(const [s,w] of h) if(mine[s]) o+=Math.min(mine[s],w/tot); if(o>=.01) res.push([t,o,x.what||x.name||t]); }
+    res.sort((a,b)=>b[1]-a[1]);
+    set(2,res.length?`<p style="margin:0 0 8px;color:var(--soft)">How much of your portfolio each fund also holds, in the same proportion.</p><ul class="list">${res.slice(0,5).map(([t,o,n])=>`<li><a href="etfs/${encodeURIComponent(t)}/" style="flex:1;min-width:0;color:var(--ink);font-weight:600;text-decoration:none">${esc(t)} <span class="mut" style="font-weight:400">${esc(n)}</span></a><span class="num"><b>${Math.round(o*100)}%</b></span></li>`).join("")}</ul>
+      <p class="mut" style="font-size:12px;margin:8px 0 0">${res[0][1]>=.5?`More than half your portfolio is already in ${esc(res[0][0])}: owning both mostly doubles up. `:""}From each fund's latest SEC holdings report.</p>`
+      :`<p class="empty">Your holdings overlap less than 1% with the ETFs Keel covers.</p>`);
+  });
+  // 4. what analysts expect for the holdings (outlook.json)
+  needOutlook().then(()=>{
+    const sig=rows.map(x=>({x, s:estSignal(x.s.t)})), up=sig.filter(p=>p.s[0]==="rising"), dn=sig.filter(p=>p.s[0]==="falling"), known=sig.filter(p=>p.s[0]);
+    if(!known.length){ set(3,`<p class="empty">Analyst estimates for these holdings are still being collected.</p>`); return; }
+    const share=L=>Math.round(L.reduce((a,p)=>a+p.x.w,0)*100);
+    set(3,`<p style="margin:0 0 8px;color:var(--soft)">Over the past month analysts raised full-year forecasts for <b>${up.length}</b> holding${up.length===1?"":"s"} (${share(up)}% of the portfolio) and cut them for <b>${dn.length}</b> (${share(dn)}%).</p>
+      <ul class="list">${[...up,...dn].sort((a,b)=>Math.abs(b.s[1]||0)-Math.abs(a.s[1]||0)).slice(0,6).map(p=>stockLine(p.x.s.t,`<span class="num ${p.s[0]==="rising"?"up":"dn"}">${p.s[1]!=null?pct(p.s[1],1):p.s[0]}</span>`)).join("")}</ul>
+      <p class="mut" style="font-size:12px;margin:8px 0 0">${known.length} of ${rows.length} holdings have estimates (Nasdaq). Forecasts change and can be wrong.</p>`);
+  });
 }
 
 // ===================== Market map =====================
@@ -1300,7 +1393,7 @@ function renderAccount(){
       <div style="margin-top:12px">${[["insider","Insider buying","When an officer or director buys a stock you follow"],["earnings","Earnings tomorrow","The evening before a stock you follow reports"],["flagship","New Flagship stocks","When any stock reaches the top 2%"]].map(([k,n,d])=>`<label class="tgl"><input type="checkbox" data-kind="${k}" ${pro&&(store.get("kinds",{})||{})[k]?"checked":""} ${pro?"":"disabled"}><span><b>${n}${pro?"":` <span class="rt r-flag" style="height:20px;font-size:11px">Pro</span>`}</b><span class="mut">${d}</span></span></label>`).join("")}
       <p class="mut" style="font-size:13px;margin-top:6px">Price alerts: open any stock and set a price above or below.${pro?"":` <a href="#account?upgrade=1">Part of Pro</a>.`}</p></div></section>
     <section class="box asec"><h2>Synced to your account</h2><p>Watchlist: <b>${watch.length}</b> stock${watch.length===1?"":"s"} · Portfolio: <b>${(store.get("holdings",[])||[]).length?`${store.get("holdings",[]).length} holdings`:`<a href="#portfolio">not saved</a>`}</b> · Paper portfolio: <b>${store.get("paper",null)?"yes":"not started"}</b> · Saved screens: <b>${scr.length}</b> · Price alerts: <b>${Object.keys(store.get("targets",{})||{}).length}</b></p>
-      ${scr.length?`<ul class="list" style="margin-top:8px">${scr.map((x,i)=>`<li><a href="${esc(x.q)}" style="flex:1;color:var(--ink);font-weight:600;text-decoration:none">${esc(x.n)}</a><button class="linkbtn" data-delscreen="${i}">Remove</button></li>`).join("")}</ul>`:`<p class="mut" style="font-size:14px;margin-top:6px">${pro?"Save any screen from the Rankings page with Save screen.":"Pro can save screens from the Rankings page."}</p>`}</section>
+      ${scr.length?`<ul class="list" style="margin-top:8px">${scr.map((x,i)=>`<li><a href="${esc(x.q)}" style="flex:1;color:var(--ink);font-weight:600;text-decoration:none">${esc(x.n)}</a>${pro?`<button class="linkbtn" data-scralert="${i}" aria-pressed="${!!x.a}" title="An email and phone notification when a stock newly matches this screen (checked hourly)">${x.a?"Alerts on":"Alert me"}</button>`:""}<button class="linkbtn" data-delscreen="${i}">Remove</button></li>`).join("")}</ul>${pro?`<p class="mut" style="font-size:13px;margin-top:6px">With alerts on, you get an email and a phone notification when a stock newly matches a screen. Checked every hour.</p>`:""}`:`<p class="mut" style="font-size:14px;margin-top:6px">${pro?"Save any screen from the Rankings page with Save screen.":"Pro can save screens from the Rankings page."}</p>`}</section>
     <section class="box asec" style="grid-column:1/-1"><h2>Account</h2><div class="abtns"><button class="btn2" data-acct="logout">Sign out</button><a class="btn2" href="${esc((window.KEELAPI||"api"))}/export" download>Download my data</a><button class="btn2 danger" data-acct="delask">Delete account</button></div>
       <div id="delbox" hidden style="margin-top:12px"><p>This erases your account, watchlist and settings${paid?" and cancels your subscription immediately":""}. It can't be undone. Type your email address to confirm.</p><div class="reflink"><input id="delconf" type="email" autocomplete="off" placeholder="${esc(M.email)}" aria-label="Type your email to confirm"><button class="btn2 danger" data-acct="delete">Delete forever</button></div><p class="fmsg" id="delmsg" role="status"></p></div></section>
    </div>`;
@@ -1342,6 +1435,7 @@ function saveScreen(){
 }
 document.addEventListener("click", e=>{
   const a=e.target.closest("[data-acct]"); if(a){ e.preventDefault(); acctAction(a); return; }
+  const sa=e.target.closest("[data-scralert]"); if(sa){ const scr=store.get("screens",[]); const x=scr[+sa.dataset.scralert]; if(x){ x.a=!x.a; if(!x.a) delete x.a; store.set("screens",scr); renderAccount(); } return; }
   const d=e.target.closest("[data-delscreen]"); if(d){ const scr=store.get("screens",[]); scr.splice(+d.dataset.delscreen,1); store.set("screens",scr); renderAccount(); return; }
   if(e.target.closest("#csvexp")) return exportCSV();
   if(e.target.closest("#savescreen")) return saveScreen();
@@ -1632,8 +1726,8 @@ document.addEventListener("click",e=>{
   const id=e.target.id;
   if(id==="more"){ F.shown+=24; renderResults(); return; }
   if(id==="pp"||id==="pn"){ F.page+=id==="pn"?1:-1; renderResults(); window.scrollTo({top:$("board").offsetTop-80}); return; }
-  const toggles={fe:"earn",fw:"mine",fi:"ins",ff:"foreign",fa:"att",fdv:"div",ffb:"fb",fsr:"sr"}; if(toggles[id]){ const k=toggles[id]; F[k]=!F[k]; F.shown=24; F.page=0; saveF();
-    (k==="fb"&&F.fb?needFunds():k==="sr"&&F.sr?needShorts():Promise.resolve()).then(renderScanner); return; }
+  const toggles={fe:"earn",fw:"mine",fi:"ins",ff:"foreign",fa:"att",fdv:"div",ffb:"fb",fsr:"sr",fes:"est",fch:"cheap"}; if(toggles[id]){ const k=toggles[id]; F[k]=!F[k]; F.shown=24; F.page=0; saveF();
+    (k==="fb"&&F.fb?needFunds():k==="sr"&&F.sr?needShorts():k==="est"&&F.est?needOutlook():k==="cheap"&&F.cheap?needStats():Promise.resolve()).then(renderScanner); return; }
   if(id==="pfgo") return checkPortfolio();
   if(id==="pfex"){ $("pft").value="AAPL 40\nMSFT 20\nNVDA 60\nKO 80\nINTC 150\nF 300\nPLTR 25\nASML 5"; return checkPortfolio(); }
   if(!e.target.closest(".jump")){ const b=$("jopts"); if(b) b.hidden=true; }
@@ -1676,15 +1770,17 @@ function parseScreen(q){
   if(has(/ (dividends?|income|yield|yielding|payers?) /)){ f.div=true; said.push("pays dividends"); if(!f.sort) f.sort="dy"; }
   if(has(/ (funds? buying|institutions? buying|institutional buying|smart money|funds piling) /)){ f.fb=true; said.push("funds buying"); }
   if(has(/ (shorted|short selling|short squeeze|shorts piling|bears) /)){ f.sr=true; said.push("short selling rising"); }
+  if(has(/ (estimates? (rising|up|raised)|rising estimates|upward revisions|revisions up|analysts? raising) /)){ f.est=true; said.push("estimates rising"); }
+  if(has(/ (cheap (for|vs|versus) (its|their) (industry|peers)|cheaper than (its |their )?peers|undervalued vs peers) /)){ f.cheap=true; said.push("cheap for its industry"); }
   for(const [re,k,n] of [[/ (quality|compounders?|best businesses) /,"quality","quality compounders"],[/ (dividend growers?|raising dividends?|aristocrats?) /,"dividend_growers","dividend growers"],[/ (high income|high yield|income stocks) /,"income","high income"],[/ (low volatility|low vol|steady movers?|calm|defensive|safe) /,"low_volatility","steady movers"],[/ (cash rich|net cash|no debt) /,"net_cash","cash-rich"],[/ (buybacks?|buying back|repurchases?) /,"buybacks","buying back shares"],[/ (turnarounds?|recovering|back to profit) /,"turnaround","turnarounds"],[/ (risky|speculative|high risk|volatile) /,"high_risk","higher risk"]])
     if(has(re)){ f.style=k; said.push(n); if(k==="income"||k==="dividend_growers"){ delete f.div; } break; }
   if(f.sort){} else if(has(/ (biggest|largest) /)) f.sort="cap"; else if(has(/ (movers|moving|today) /)) f.sort="chg"; else if(has(/ unusual volume /)) f.sort="volx"; else if(f.gq==="v") f.sort="pe";
   return said.length?{f,said}:null;
 }
 function applyScreen(f){
-  Object.assign(F,{q:"",sector:"",size:"",min:"",trend:"",gq:"",style:"",earn:false,mine:false,ins:false,foreign:false,att:false,div:false,fb:false,sr:false,sort:"score",dir:-1},f,{shown:24,page:0});
+  Object.assign(F,{q:"",sector:"",size:"",min:"",trend:"",gq:"",style:"",earn:false,mine:false,ins:false,foreign:false,att:false,div:false,fb:false,sr:false,est:false,cheap:false,sort:"score",dir:-1},f,{shown:24,page:0});
   if(F.sort==="t") F.dir=1; saveF();
-  if(F.fb||F.sr||F.style||["fb","sv"].includes(F.sort)) return Promise.all([F.fb?needFunds():0,F.sr?needShorts():0,F.style?needStats():0,sortNeeds(F.sort)]).then(()=>applyScreen.show());
+  if(F.fb||F.sr||F.style||F.est||F.cheap||["fb","sv"].includes(F.sort)) return Promise.all([F.fb?needFunds():0,F.sr?needShorts():0,F.style||F.cheap?needStats():0,F.est?needOutlook():0,sortNeeds(F.sort)]).then(()=>applyScreen.show());
   applyScreen.show(); }
 applyScreen.show = () => {
   if(location.hash&&!["#rankings","#scanner"].includes(location.hash)) location.hash="#rankings"; else renderScanner();
@@ -1705,10 +1801,10 @@ function jump(q){
   const cmds=q.length>1?COMMANDS().filter(c=>c.k.includes(q)||c.label.toLowerCase().includes(q)).slice(0,3):[];
   JCMD=cmds;
   jAct=0; box.hidden=!q; inp.setAttribute("aria-expanded",String(!!q));
-  const scrN=scr?STOCKS.filter(s=>{ const keep={...F}; Object.assign(F,{q:"",sector:"",size:"",min:"",trend:"",gq:"",earn:false,mine:false,ins:false,foreign:false,att:false,div:false,fb:false,sr:false},scr.f); const ok=filtered.one(s); Object.assign(F,keep); return ok; }).length:0;
+  const scrN=scr?STOCKS.filter(s=>{ const keep={...F}; Object.assign(F,{q:"",sector:"",size:"",min:"",trend:"",gq:"",earn:false,mine:false,ins:false,foreign:false,att:false,div:false,fb:false,sr:false,est:false,cheap:false},scr.f); const ok=filtered.one(s); Object.assign(F,keep); return ok; }).length:0;
   JSCR=scr;
-  const waiting = scr && ((scr.f.fb&&!FUNDS)||(scr.f.sr&&!SHORTS));
-  if(waiting) Promise.all([scr.f.fb?needFunds():0, scr.f.sr?needShorts():0]).then(()=>{ if($("jq").value) jump($("jq").value); });
+  const waiting = scr && ((scr.f.fb&&!FUNDS)||(scr.f.sr&&!SHORTS)||(scr.f.est&&!OUTLOOK)||(scr.f.cheap&&!STATS));
+  if(waiting) Promise.all([scr.f.fb?needFunds():0, scr.f.sr?needShorts():0, scr.f.est?needOutlook():0, scr.f.cheap?needStats():0]).then(()=>{ if($("jq").value) jump($("jq").value); });
   box.innerHTML = [...(scr?[`<li role="option" data-screen="1"><span class="logo" style="background:var(--brand-fill);color:var(--on-brand)" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M11 11l4 4" stroke="currentColor" stroke-width="1.8"/></svg></span><span style="flex:1;min-width:0"><b>Screen:</b> ${esc(scr.said.join(" · "))}</span><span class="mut num" style="white-space:nowrap">${waiting?"counting…":fmt(scrN)+" stocks"}</span></li>`]:[]),
     ...cmds.map((c,i)=>`<li role="option" data-cmd="${i}"><span class="logo" style="background:var(--card2);color:var(--soft)" aria-hidden="true">›</span><span style="flex:1">${esc(c.label)}</span></li>`),
     ...hits.map(s=>`<li role="option" data-open="${esc(s.t)}">${logo(s.t)}<b style="width:56px">${esc(s.t)}</b><span class="mut" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.name)}</span>${pill(s)}</li>`),
@@ -1757,7 +1853,7 @@ Promise.all([getJSON("scores.json"),getJSON("today.json"),getJSON("track.json"),
   ECON=ec; if(Array.isArray(lg)) LOGOS=new Set(lg); DIV=dv; ATT=(at&&at.a)||{}; VEND=ve&&ve.v?ve:null;
   if(!d){ $("view").innerHTML=`<h1 style="padding:40px 0">Scores didn't load. Refresh the page to try again.</h1>`; return; }
   TODAY=t; TRACK=tr; FXD=fx; CRYPTO=cr; ingest(d); readURL(); renderWeather(); tick(); route();
-  if(F.fb||F.sr||F.style||["fb","sv"].includes(F.sort)) Promise.all([F.fb?needFunds():0,F.sr?needShorts():0,F.style?needStats():0,sortNeeds(F.sort)]).then(()=>{ if(["","#rankings","#scanner"].includes(location.hash)) renderResults(); });
+  if(F.fb||F.sr||F.style||F.est||F.cheap||["fb","sv"].includes(F.sort)) Promise.all([F.fb?needFunds():0,F.sr?needShorts():0,F.style||F.cheap?needStats():0,F.est?needOutlook():0,sortNeeds(F.sort)]).then(()=>{ if(["","#rankings","#scanner"].includes(location.hash)) renderResults(); });
   const want=(new URLSearchParams(location.search).get("s")||"").toUpperCase(); if(want&&BY[want]) openStock(want);
   if(!STANDALONE) document.querySelectorAll("footer .pub").forEach(a=>a.remove()); $("fyear").textContent=new Date().getFullYear();
   $("foot").textContent=`${fmt(D.count)} US-listed stocks. Prices refresh every ${D.refreshMinutes} minutes in market hours; filings were checked ${new Date(D.fundamentalsAsOf+"T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"})}.`;

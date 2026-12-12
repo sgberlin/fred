@@ -67,6 +67,112 @@ def pct_rank(values):
     import bisect
     return lambda v: None if v is None or not n else round(100 * bisect.bisect_left(xs, v) / max(1, n - 1)) if n > 1 else 50
 
+def valuation(S, C, dates):
+    """Per stock: P/E, price to sales and free-cash-flow yield, each with how cheap it is against its industry
+    (its sector when the industry has fewer than 8 comparable companies) and against all stocks, plus the P/E
+    about a year ago (the price then over the previous fiscal year's earnings per share).
+    Cheaper means a lower P/E or price to sales, or a higher free-cash-flow yield. Loss-makers have no P/E.
+    Price to sales and FCF yield need figures in dollars, so companies reporting in another currency get P/E only.
+      {T: {"pe", "ps", "fy", "pe1y", "g": group name, "n": companies in the group,
+           "c": [cheaper than % of group: pe, ps, fy], "m": [cheaper than % of all stocks: pe, ps, fy], "md": group median pe}}"""
+    F = {r[0]: r for r in (load("fundamentals.json", {}) or {}).get("rows", [])}
+    fx = (load("fundamentals.json", {}) or {}).get("fields") or []
+    i_ni = fx.index("netIncome") if "netIncome" in fx else None
+    raw = {}
+    for s in S:
+        f = s["f"] or [None] * 7
+        pe = f[5][1] if f[5] and len(f[5]) > 1 and f[5][1] and f[5][1] > 0 else None
+        usd = s.get("ccy") in (None, "USD")
+        ni = F.get(s["t"], [None] * 11)[i_ni] if i_ni is not None and s["t"] in F else None
+        margin = f[2][1] if f[2] and len(f[2]) > 1 else None
+        fcfm = f[3][1] if f[3] and len(f[3]) > 1 else None
+        rev = ni / (margin / 100) if usd and ni and margin and abs(margin) >= 0.5 else None
+        ps = s["cap"] / rev if rev and rev > 0 and s.get("cap") else None
+        fy = fcfm / 100 * rev / s["cap"] * 100 if rev and rev > 0 and fcfm is not None and s.get("cap") else None
+        pe1y = None
+        cl = C.get(s["t"]); eps0 = f[0][2] if f[0] and len(f[0]) > 2 else None
+        if usd and cl and eps0 and eps0 > 0:
+            then = next((x for x in cl if x), None)
+            if then: pe1y = round(then / eps0, 1)
+        if ps is not None and not (0 < ps < 500): ps = None
+        if fy is not None and not (-100 < fy < 100): fy = None
+        raw[s["t"]] = {"pe": pe, "ps": round(ps, 2) if ps else None, "fy": round(fy, 1) if fy is not None else None,
+                       "pe1y": pe1y if pe1y and pe1y < 1000 else None, "_i": s.get("i"), "_s": s.get("s")}
+    def cheaper(vals, low_is_cheap):   # value -> % of the others it is cheaper than
+        xs = sorted(x for x in vals if x is not None); n = len(xs)
+        import bisect
+        def f(x):
+            if x is None or n < 2: return None
+            below = bisect.bisect_left(xs, x); above = n - bisect.bisect_right(xs, x)
+            return round(100 * (above if low_is_cheap else below) / (n - 1))
+        return f
+    keys = [("pe", True), ("ps", True), ("fy", False)]
+    market = {k: cheaper([r[k] for r in raw.values()], low) for k, low in keys}
+    groups = {}
+    for t, r in raw.items():
+        groups.setdefault(("i", r["_i"]), []).append(t); groups.setdefault(("s", r["_s"]), []).append(t)
+    gfun = {}
+    def group_of(r):
+        g = ("i", r["_i"])
+        if r["_i"] and sum(1 for t in groups[g] if raw[t]["pe"] is not None) >= 8: return g
+        return ("s", r["_s"])
+    out = {}
+    for t, r in raw.items():
+        if r["pe"] is None and r["ps"] is None and r["fy"] is None: continue
+        g = group_of(r)
+        if g not in gfun:
+            members = groups.get(g, [])
+            pes = sorted(raw[m]["pe"] for m in members if raw[m]["pe"] is not None)
+            gfun[g] = ({k: cheaper([raw[m][k] for m in members], low) for k, low in keys}, len(members), pes[len(pes) // 2] if pes else None)
+        fn, n, med = gfun[g]
+        out[t] = {"pe": r["pe"], "ps": r["ps"], "fy": r["fy"], "pe1y": r["pe1y"], "g": g[1] or "", "n": n,
+                  "c": [fn[k](r[k]) for k, _ in keys], "m": [market[k](r[k]) for k, _ in keys], "md": med}
+    return out
+
+# flags a saved screen can require, as bits; names are the app's URL flags (?only=ins,est)
+SCREEN_FLAGS = ["ins", "earn", "foreign", "att", "div", "fb", "sr", "est", "cheap"]
+
+def write_screen_facts(S, v, label):
+    """screenfacts.json: what the hourly alert job needs to run a saved screen the way the app does.
+    {asOf, flags: [names], v: {T: [sector, market cap, rating, trend, grades, flag bits, styles]}}
+    Each flag uses the app's own rule (site/app.html): keep the two in step."""
+    import outlook as OL
+    from zoneinfo import ZoneInfo
+    from datetime import date, timedelta
+    att = (load("attention.json", {}) or {}).get("a", {})
+    funds = (load("funds.json", {}) or {}).get("v", {})
+    shorts = (load("shorts.json", {}) or {}).get("v", {})
+    out_l = (load("outlook.json", {}) or {}).get("v", {})
+    today = datetime.now(ZoneInfo("America/New_York")).date()
+    mon = today - timedelta(days=today.weekday()); sun = mon + timedelta(days=6)
+    def fbuy(t):
+        f = funds.get(t)
+        if not f or f[1] < 20 or not (f[3] > 0): return None
+        c = (f[2] / f[3] - 1) * 100
+        return c if c <= 300 else None
+    facts = {}
+    for s in S:
+        t = s["t"]; x = v.get(t, {})
+        a = att.get(t); f = funds.get(t); sh = shorts.get(t)
+        e0 = (s.get("e") or [None])[0]
+        ok = {
+            "ins": bool(s.get("ins")),
+            "earn": bool(e0) and mon.isoformat() <= e0 <= sun.isoformat(),
+            "foreign": bool(s.get("ccy")) and s.get("ccy") != "USD",
+            "att": bool(a) and a[1] is not None and a[1] >= 2 and a[0] >= 300,
+            "div": x.get("y") is not None,
+            "fb": bool(f) and fbuy(t) is not None and f[0] > f[1] and fbuy(t) >= 10,
+            "sr": bool(sh) and sh[2] >= 55 and sh[2] - sh[1] >= 8,
+            "est": OL.signal(out_l.get(t))[0] == "rising",
+            "cheap": ((x.get("val") or {}).get("c") or [None])[0] is not None and x["val"]["c"][0] >= 70,
+        }
+        p = s.get("passed")
+        trend = "" if p is None else "up" if p >= 10 else "down" if p <= 4 else "sideways"
+        facts[t] = [s.get("s") or "", s.get("cap") or 0, label(s["score"]), trend, s.get("g") or "-----",
+                    sum(1 << i for i, k in enumerate(SCREEN_FLAGS) if ok[k]), x.get("st") or []]
+    with open(os.path.join(SITE, "screenfacts.json"), "w") as fh:
+        json.dump({"asOf": datetime.now(timezone.utc).isoformat(timespec="seconds"), "flags": SCREEN_FLAGS, "v": facts}, fh, separators=(",", ":"))
+
 def main():
     D = load("scores.json"); H = load("history.json", {}) or {}
     if not D: sys.exit("stats: no scores.json")
@@ -145,6 +251,8 @@ def main():
             o = sum(min(w, wb[s]) for s, w in wa.items() if s in wb)
             if o >= 0.05: overlap.setdefault(a, []).append([b, round(o * 100)]); overlap.setdefault(b, []).append([a, round(o * 100)])
     for a in overlap: overlap[a] = sorted(overlap[a], key=lambda x: -x[1])[:6]
+    # ---------- valuation: against the stock's industry, the whole market and itself a year ago ----------
+    val = valuation(S, C, H.get("dates") or [])
     # ---------- per-stock output ----------
     v, counts = {}, {k: 0 for k, _, _ in STYLES}
     for s in S:
@@ -153,7 +261,8 @@ def main():
         for k in sty: counts[k] += 1
         v[s["t"]] = {"st": sty, "y": round(dy(s), 2) if dy(s) else None,
                      **({"r": [r["r1y"], r["vol"], r["beta"], r["corr"], r["mdd"], P_r1y(r["r1y"]), P_vol(r["vol"])]} if r else {}),
-                     "sp": secp.get(s["t"]), **({"etf": held[s["t"]]} if s["t"] in held else {})}
+                     "sp": secp.get(s["t"]), **({"etf": held[s["t"]]} if s["t"] in held else {}),
+                     **({"val": val[s["t"]]} if s["t"] in val else {})}
     # ---------- market statistics for the analysis page ----------
     for s in S: s["rating"] = label(s["score"])
     bins = {}
@@ -200,8 +309,11 @@ def main():
                                              "sp: [score, margin, growth percentile within sector, stocks in sector]", "etf: [[ETF, weight %]]"],
            "styles": [[k, n, d, counts[k]] for k, n, d in STYLES], "v": v, "overlap": overlap,
            "market": {"n": len(S), "with_risk": len(risk), "bins": sorted(bins.items()), "sectors": sectors, "sizes": size_rows, "by_rating": by_rating, "rel": rel,
-                      "median_vol": round(st.median(vols), 1) if vols else None}}
+                      "median_vol": round(st.median(vols), 1) if vols else None,
+                      # the S&P 500's (SPY) volatility over the same year: the app's portfolio X-ray needs it
+                      "spy_vol": round(math.sqrt(st.pvariance([x for x in rs if x is not None]) * 252) * 100, 1) if sum(1 for x in rs if x is not None) > 100 else None}}
     with open(os.path.join(SITE, "stats.json"), "w") as f: json.dump(out, f, separators=(",", ":"))
+    write_screen_facts(S, v, label)
     print(f"stats: {len(risk)} stocks with a year of prices; styles " + ", ".join(f"{k} {counts[k]}" for k, _, _ in STYLES), flush=True)
 
 if __name__ == "__main__":

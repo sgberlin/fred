@@ -63,7 +63,7 @@ jobs:
           base="${{ steps.pages.outputs.base_url }}"
           [ -n "$base" ] && for f in fundamentals.json spark.json history.json insiders.json foreign.json track.json scorehist.json \
                    fx.json crypto.json scores.json live.json today.json economy.json attention.json wikimap.json feeds.json \
-                   funds.json dividends.json shorts.json shorts_raw.json etfs.json etf_holdings.json social_state.json; do
+                   funds.json dividends.json shorts.json shorts_raw.json etfs.json etf_holdings.json social_state.json outlook.json; do
             # keep the copy in the repo if the live site doesn't have one yet
             curl -fsS "$base/$f" -o "site/$f.new" && mv "site/$f.new" "site/$f" || rm -f "site/$f.new"
           done
@@ -121,6 +121,10 @@ jobs:
           fi
           # ETFs: holdings from SEC N-PORT weekly, scores and prices every run
           if [ "${{ steps.mode.outputs.mode }}" != "crypto" ]; then python etfs.py site || echo "ETFs skipped this run"; fi
+          # analysts' estimates rotate through the stocks: a longer turn in the morning rebuild
+          if [ "${{ steps.mode.outputs.mode }}" != "crypto" ]; then
+            OUTLOOK_SECONDS=$([ "${{ steps.mode.outputs.mode }}" = "full" ] && echo 480 || echo 75) python outlook.py site || echo "analyst estimates skipped this run"
+          fi
           python stats.py site || echo "statistics skipped this run"
           python logos.py site || echo "icons skipped this run"
           python pages.py site

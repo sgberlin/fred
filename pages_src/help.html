@@ -24,6 +24,9 @@ nav: help
 <li><b>Score and rank.</b> The total of seven company checks and fourteen chart checks, and where it ranks among all stocks today.</li>
 <li><b>Five grades, A to F.</b> Value, Growth, Profitability, Health and Momentum. An A means the same thing every day.</li>
 <li><b>The checks.</b> Each company check shows the number behind it (sales growth, margin, P/E) and the points it earned. Chart checks pass or fail.</li>
+<li><b>What analysts expect.</b> The consensus earnings forecast for this fiscal year and quarter, whether it rose or fell over the past month, and how the company did against forecasts in its last four quarters.</li>
+<li><b>Valuation.</b> The P/E, price to sales and free-cash-flow yield, each ranked against the stock's industry and all stocks, and the P/E about a year ago.</li>
+<li><b>Score history.</b> The score recorded every morning, with rating changes marked. It started December 9, 2026 and grows by a point each trading day; nothing is back-filled.</li>
 <li><b>Context, not part of the score.</b> Fund ownership from quarterly 13F filings, short selling from FINRA, dividends, insider purchases and earnings dates.</li>
 </ul>
 
@@ -36,14 +39,14 @@ nav: help
 <li><code>large caps with funds buying</code></li>
 <li><code>healthy banks with dividends</code></li>
 <li><code>dividend growers</code></li>
-<li><code>earnings this week</code></li>
-<li><code>low volatility</code></li>
+<li><code>estimates rising</code></li>
+<li><code>cheap for its industry</code></li>
 <li><code>Flagship energy</code></li>
 </ul>
-<p>Words Keel understands: sectors (tech, health, banks, energy, utilities, retail, REITs…), sizes (mega, large, mid, small, micro caps), ratings (Flagship, Steady, Sound, or "best"), trend (trending up, trending down), qualities (cheap, growing, profitable, healthy), and signals (insider buying, funds buying, short selling, dividends, attention, foreign).</p>
+<p>Words Keel understands: sectors (tech, health, banks, energy, utilities, retail, REITs…), sizes (mega, large, mid, small, micro caps), ratings (Flagship, Steady, Sound, or "best"), trend (trending up, trending down), qualities (cheap, growing, profitable, healthy), and signals (insider buying, funds buying, short selling, dividends, attention, foreign, estimates rising, cheap for its industry, earnings this week, low volatility).</p>
 <h3>Filters, screens and weights</h3>
 <ul>
-<li><b>Filters</b> under the search narrow by sector, size, rating and trend, and change the sort.</li>
+<li><b>Filters</b> under the search narrow by sector, size, rating and trend, and change the sort. The buttons below them add signals such as Insider buying, Estimates rising and Cheap for its industry.</li>
 <li><b>Ready-made screens</b> above the list, such as Quality compounders or Cheap and profitable, apply a set of filters in one click.</li>
 <li><b>Your weights.</b> The sliders set how much Value, Growth, Profitability, Health and Momentum count for you, from 0 to 2×, and can add insider buying. The list re-ranks as you slide. Ratings stay on the published formula, so everyone sees the same rating.</li>
 </ul>
@@ -56,12 +59,19 @@ nav: help
 <li><b>The Monday email.</b> The week's rating changes and, if you saved one, how your portfolio stands. Sent Monday at 9 am Eastern.</li>
 <li><b>RSS.</b> Every rating change is in the <a href="rss/">RSS feed</a>, for any reader app.</li>
 </ul>
-<p>Keel Pro, coming soon, adds alerts on every stock, price targets, insider-buying and earnings alerts, CSV export and the weekly Pro briefing. See <a href="pricing">pricing</a>.</p>
+<p>Keel Pro, coming soon, adds alerts on every stock, price targets, insider-buying and earnings alerts, alerts when a stock newly matches one of your saved screens (checked hourly), CSV export and the weekly Pro briefing. See <a href="pricing">pricing</a>.</p>
 
 <h2 id="portfolio">Your portfolio</h2>
 <h3>Portfolio check-up</h3>
 <p>Open <a href="app#portfolio">Portfolio</a> and paste your holdings, one per line or separated by commas: <code>AAPL 10, MSFT 5, KO 20</code>. Percentages work too: <code>AAPL 40%</code>. Or upload the positions file from your broker; Keel reads the Symbol and Quantity (or Market value) columns.</p>
-<p>You get a weighted Keel Score, the mix of ratings and sectors, your weakest links, and any earnings dates or insider buying coming up among your holdings. The check runs in your browser. With a free account you can save it, and the Monday email then reports how it changed.</p>
+<p>You get a weighted Keel Score, the mix of ratings and sectors, your weakest links, and any earnings dates or insider buying coming up among your holdings. Below that, an X-ray:</p>
+<ul>
+<li><b>Diversification and risk.</b> How much the portfolio moves with the S&amp;P 500 (beta), its estimated volatility against what it would be if every holding moved together, and how many equal-sized holdings it acts like.</li>
+<li><b>Dividend income.</b> What the holdings paid last year, in dollars when you give share counts, or as a yield.</li>
+<li><b>Overlap with ETFs.</b> How much of your portfolio each fund Keel covers already holds. Useful before buying a fund: a high overlap mostly doubles up.</li>
+<li><b>What analysts expect.</b> Which holdings had their full-year estimates raised or cut over the past month.</li>
+</ul>
+<p>The check runs in your browser. With a free account you can save it, and the Monday email then reports how it changed.</p>
 <h3>Paper portfolio</h3>
 <p>Practice with $100,000 of pretend money in <a href="app#paper">Paper portfolio</a>: buy and sell at current prices and see how your picks do. No real money is involved.</p>
 <h3>Compare</h3>
@@ -83,11 +93,12 @@ nav: help
 <h2 id="tips">Tips and tricks</h2>
 <ul>
 <li><b>Start from the rating, then read the checks.</b> Two stocks with the same score can earn it in very different ways.</li>
-<li><b>Look for agreement.</b> A Flagship rating with insider buying and funds adding shares is a stronger starting point than any one signal alone.</li>
+<li><b>Look for agreement.</b> A Flagship rating with rising estimates, insider buying and funds adding shares is a stronger starting point than any one signal alone.</li>
 <li><b>Compare within an industry.</b> Banks, insurers and young biotech companies report in ways one formula reads imperfectly; each stock page shows its rank within its own industry.</li>
 <li><b>Watch the trend grade.</b> A strong business with a falling chart (Momentum D or F) often means the market sees something the filings don't show yet.</li>
 <li><b>Mind the date.</b> Company checks use the latest annual filing. Right after a quarterly report, the news may not be in the score yet.</li>
 <li><b>Save your view.</b> Filters and the open stock are kept in the address bar, so bookmark a screen or send the link to someone. Your weights are remembered on each device.</li>
+<li><b>Check the overlap before buying a fund.</b> The portfolio X-ray shows how much of your holdings an ETF already owns.</li>
 <li><b>Use the map for a quick read.</b> Color it by rating to see which corners of the market are strong today.</li>
 <li><b>Install it.</b> On a phone or computer, add Keel to your home screen or dock for a full-screen app with notifications.</li>
 <li><b>Ask your AI assistant.</b> Claude, ChatGPT and other assistants can read Keel's scores through its free <a href="developers">MCP server</a>.</li>
@@ -108,6 +119,9 @@ nav: help
 <h2 id="faq">Questions</h2>
 <div class="faqs">
 <details class="faq"><summary>Why did a rating change when there was no news?</summary><div><p>Ratings are relative: each day every score is ranked against all stocks. A stock can move from Steady to Sound because others improved, or because its price moved enough to change its P/E points or its chart checks. The stock's panel shows which checks changed.</p></div></details>
+<details class="faq"><summary>Where do the analyst estimates come from, and are they part of the score?</summary><div><p>They are the consensus earnings-per-share forecasts published on Nasdaq, checked for each stock about once a day. They are shown next to the score but are not part of it. Keel's public track record will show whether rising estimates would have helped before they could ever be added, and any change to the formula would be published first.</p></div></details>
+<details class="faq"><summary>How does Keel decide a stock is cheap for its industry?</summary><div><p>Its P/E is lower than at least 70% of the profitable companies in its industry (or its sector, when the industry has fewer than 8). Each stock's Valuation section shows the numbers. Cheap isn't automatically good: a low price often reflects real problems.</p></div></details>
+<details class="faq"><summary>Why does score history only start in December 2026?</summary><div><p>Keel records every stock's score each morning and started on December 9, 2026. Rebuilding earlier scores would use today's filings for past dates, which would flatter the record, so nothing is back-filled. The history grows by a point each trading day and keeps a year.</p></div></details>
 <details class="faq"><summary>Does a Flagship rating mean I should buy?</summary><div><p>No. A rating says how a company's last annual filing and last year of prices compare with every other stock today. It knows nothing about your goals, timeline or what you already own, and it doesn't predict returns. Use it to decide what to research.</p></div></details>
 <details class="faq"><summary>Why isn't a stock I own on Keel?</summary><div><p>A stock needs at least five of the seven company checks to be scored. New listings appear after their first annual report, and a few companies file figures the free SEC data doesn't carry. Most foreign companies that file with the SEC are covered.</p></div></details>
 <details class="faq"><summary>Why is the price different from my broker's?</summary><div><p>Keel's prices refresh every 15 minutes while the market is open and can be delayed by 15 minutes or more. Outside market hours Keel shows the day's official close, not after-hours trades.</p></div></details>

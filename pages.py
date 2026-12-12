@@ -323,6 +323,66 @@ def ring(r, total):
 
 EXTRA = {}
 
+def eps_txt(v):
+    return "–" if v is None else (MINUS if v < 0 else "") + f"${abs(v):.2f}"
+
+def _chg_txt(now, old):
+    if now is None or old is None: return ""
+    if abs(now - old) < 0.005: return '<span class="mut">unchanged</span>'
+    up = now > old
+    p = f" {abs((now - old) / abs(old) * 100):.1f}%" if abs(old) >= 0.05 else ""
+    return f'<span class="{"up" if up else "dn"}">{"up" if up else "down"}{p}</span> from {eps_txt(old)}'
+
+def outlook_section(t):
+    """What analysts expect: consensus forecasts now vs a month ago, and the last four earnings surprises (outlook.py)."""
+    import outlook as OL
+    rec = ((EXTRA.get("outlook") or {}).get("v") or {}).get(t)
+    when = ""
+    if rec and rec.get("d"):
+        wd = datetime.fromisoformat(rec["d"]); when = f", checked {wd.strftime('%b')} {wd.day}"
+    head = f'<h2>What analysts expect <span class="mut" style="font-weight:400;font-size:13px">consensus forecasts, Nasdaq{when} · not part of the score</span></h2>'
+    if not rec:
+        return head + '<p class="mut">Analyst estimates for this stock are being collected and should appear within a day.</p>'
+    if not rec.get("y"):
+        return head + '<p class="mut">No analyst estimates are published for this stock.</p>'
+    sig, _ = OL.signal(rec)
+    chip = f'<span class="rt sm {"r-steady" if sig == "rising" else "r-choppy" if sig == "falling" else "r-fair"}" style="margin-right:6px">Estimates {sig}</span>' if sig else ""
+    y, q = rec["y"], rec.get("q") or [None, None, None]
+    li = [f'<li><span>{chip}For the fiscal year ending {e(rec.get("fy") or "")}, analysts expect <b>{eps_txt(y[0])}</b> a share, {_chg_txt(y[0], y[2])} a month ago.</span></li>']
+    if q[0] is not None:
+        li.append(f'<li><span>For the quarter ending {e(rec.get("fq") or "")}: <b>{eps_txt(q[0])}</b>, {_chg_txt(q[0], q[2])} a month ago.</span></li>')
+    sv = rec.get("s") or []
+    if sv:
+        beats = sum(1 for x in sv if x[3] is not None and x[3] > 0)
+        avg = sum((x[3] or 0) for x in sv) / len(sv)
+        li.append(f'<li><span>Beat the forecast in <b>{beats} of the last {len(sv)}</b> quarters, by {MINUS if avg < 0 else ""}{abs(avg):.1f}% on average.</span></li>')
+        rows = "".join(f'<tr><td>{e(x[0])}</td><td class="n">{eps_txt(x[1])}</td><td class="n">{eps_txt(x[2])}</td>'
+                       f'<td class="n {"up" if (x[3] or 0) > 0 else "dn" if (x[3] or 0) < 0 else "mut"}">{"–" if x[3] is None else pct(x[3])}</td></tr>' for x in sv)
+        tbl = f'<div class="tw"><table class="t"><thead><tr><th>Quarter</th><th class="n">Reported</th><th class="n">Expected</th><th class="n">Surprise</th></tr></thead><tbody>{rows}</tbody></table></div>'
+    else:
+        tbl = ""
+    return head + f'<ul class="list">{"".join(li)}</ul>' + tbl
+
+def valuation_section(t):
+    """Valuation against its industry, all stocks and itself a year ago (stats.py)."""
+    v = (((EXTRA.get("stats") or {}).get("v") or {}).get(t) or {}).get("val")
+    head = '<h2>Valuation <span class="mut" style="font-weight:400;font-size:13px">latest annual filing and today\'s price</span></h2>'
+    if not v:
+        return head + '<p class="mut">Not enough filing data to compare this stock\'s valuation.</p>'
+    grp = e(v["g"]) + " stocks"
+    li = []
+    if v.get("pe") is not None:
+        md = f' (median {v["md"]:.1f})' if v.get("md") else ""
+        ago = f' About a year ago: {v["pe1y"]:.1f}.' if v.get("pe1y") else ""
+        li.append(f'<li><span><b>P/E {v["pe"]:.1f}.</b> Cheaper than {v["c"][0]}% of {grp}{md} and {v["m"][0]}% of all stocks.{ago}</span></li>')
+    else:
+        li.append('<li><span class="mut">No P/E: the company lost money in its last fiscal year.</span></li>')
+    if v.get("ps") is not None:
+        li.append(f'<li><span><b>Price to sales {v["ps"]:.1f}.</b> Cheaper than {v["c"][1]}% of {grp} and {v["m"][1]}% of all stocks.</span></li>')
+    if v.get("fy") is not None:
+        li.append(f'<li><span><b>Free-cash-flow yield {v["fy"]:.1f}%.</b> Higher than {v["c"][2]}% of {grp} and {v["m"][2]}% of all stocks.</span></li>')
+    return head + f'<ul class="list">{"".join(li)}</ul><p class="mut" style="font-size:13px;margin:8px 0 0">Compared with {v["n"]:,} {grp}. Cheap isn\'t automatically good: a low price often reflects real problems.</p>'
+
 def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
     t, nm = r["t"], short(r["n"])
     url = f"{BASE}/stocks/{t}/"
@@ -410,9 +470,9 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 <ul class="list">{''.join(comp) or '<li class="mut">No filing data yet.</li>'}{f'<li class="mut">Not enough data for: {e(", ".join(missing))}.</li>' if missing and comp else ''}</ul>
 </section><section><h2>Chart checks <span class="mut" style="font-weight:400;font-size:13px">{f'{chk} of 14 pass, {signed(chart_pts)} points' if chk is not None else 'not enough price history'}</span></h2>
 {('<ul class="list checks">' + "".join(f'<li><span class="up" aria-label="passes">✓</span><span>{e(c)}</span></li>' for c in passed_names) + "".join(f'<li><span class="dn" aria-label="fails">✗</span><span>{e(c)}</span></li>' for c in failed_names) + '</ul>') if chk is not None else ''}
-</section></div><div class="cols"><section>{f'<h2>Also worth knowing</h2><ul class="list">{"".join(extra)}</ul>' if extra else ''}
+</section></div><div class="cols"><section>{outlook_section(t)}</section><section>{valuation_section(t)}</section></div><div class="cols"><section>{f'<h2>Also worth knowing</h2><ul class="list">{"".join(extra)}</ul>' if extra else ''}
 </section><section>{f'<h2>Rating history</h2><ul class="list">{hist}</ul>' if hist else ''}</section></div>
-{EXTRA["seo"].stock_extras(r, url) if EXTRA.get("seo") else ""}
+{EXTRA["seo"].stock_extras(dict(r, _ev=events), url) if EXTRA.get("seo") else ""}
 <p class="mut" style="margin-top:26px;font-size:13px">The Keel Score adds up seven company checks from SEC filings and fourteen chart checks. Ratings come from where the score falls among all US-listed stocks each day. <a href="../../app#how">How the score works</a>.</p>
 </main>
 {chrome.footer("../../")}
@@ -643,7 +703,7 @@ def main():
                           "Every upgrade and downgrade in the Keel stock ratings, newest first.", items[:200], BASE + "/feed.xml"))
     og = og_images(rows, D)
     logos = set(load("logos/index.json", []) or [])
-    EXTRA.update(div=load("dividends.json"), funds=load("funds.json"), shorts=load("shorts.json"))
+    EXTRA.update(div=load("dividends.json"), funds=load("funds.json"), shorts=load("shorts.json"), outlook=load("outlook.json"), stats=load("stats.json"))
     import seo_pages
     write("stocks/page.css", CSS + seo_pages.EXTRA_CSS)
     try:

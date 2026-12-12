@@ -146,7 +146,9 @@ try {
         $clean = [
             'watch' => array_values(array_slice(array_filter((array)($d['watch'] ?? []), fn($t) => is_string($t) && preg_match('/^[A-Z0-9.\-]{1,10}$/', $t)), 0, 500)),
             'paper' => is_array($d['paper'] ?? null) ? $d['paper'] : null,
-            'screens' => array_values(array_slice(array_filter((array)($d['screens'] ?? []), fn($s) => is_array($s) && isset($s['n'], $s['q']) && strlen((string)$s['n']) <= 60 && strlen((string)$s['q']) <= 600), 0, 50)),
+            // saved screens: name, the app's address for it, and whether to alert on new matches (Pro)
+            'screens' => array_values(array_map(fn($s) => ['n' => (string)$s['n'], 'q' => (string)$s['q']] + (!empty($s['a']) ? ['a' => true] : []),
+                array_slice(array_filter((array)($d['screens'] ?? []), fn($s) => is_array($s) && isset($s['n'], $s['q']) && strlen((string)$s['n']) <= 60 && strlen((string)$s['q']) <= 600), 0, 50))),
             'targets' => (object)array_slice(array_filter(array_map(fn($x) => is_array($x) ? ['a' => is_numeric($x['a'] ?? null) && $x['a'] > 0 ? (float)$x['a'] : null, 'b' => is_numeric($x['b'] ?? null) && $x['b'] > 0 ? (float)$x['b'] : null] : null, (array)($d['targets'] ?? [])),
                 fn($x, $t) => $x && ($x['a'] || $x['b']) && preg_match('/^[A-Z0-9.\-]{1,10}$/', (string)$t), ARRAY_FILTER_USE_BOTH), 0, 200, true),
             'kinds' => ['insider' => !empty($d['kinds']['insider']), 'earnings' => !empty($d['kinds']['earnings']), 'flagship' => !empty($d['kinds']['flagship'])],
