@@ -255,6 +255,8 @@ footer{border-top:1px solid var(--line);padding:56px 0 40px;margin-top:0;backgro
 .doc h1{font-size:clamp(36px,5vw,56px)}
 .doc .upd{color:var(--mut);margin-top:10px}
 .doc article{max-width:76ch}
+/* full-width pages: on wide screens the contents list and the text sit together in the middle, at a readable line length */
+@media(min-width:1440px){.doc{grid-template-columns:240px minmax(0,76ch);justify-content:center}}
 .doc article h2{font-size:24px;margin:42px 0 10px;scroll-margin-top:90px}
 .doc article h3{font-size:18px;margin:24px 0 8px}
 .doc article p,.doc article li{color:var(--soft)}
