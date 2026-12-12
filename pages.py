@@ -413,11 +413,11 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 </main>
 <footer><div class="wrap"><p class="fl"><a href="../../app">All {total:,} stocks</a><a href="../../app#today">What changed today</a><a href="../../app#map">Market map</a><a href="../../feed.xml">Rating alerts (RSS)</a><a href="../../app#how">How the score works</a><a href="../../app#sources">Data sources</a><a href="../../pricing">Pricing</a><a href="../../terms">Terms</a><a href="../../privacy">Privacy</a><a href="../../disclaimer">Disclaimer</a><a href="../../contact">Contact</a></p>
 <p>Keel is published by Gizlen Global LLC, which is not a registered investment adviser or broker-dealer. Keel publishes general research from public data, the same for every reader; it is not personalized investment advice, and nothing here is a recommendation to buy or sell any security. Investing involves risk, including loss of principal. Past performance does not guarantee future results. Prices can be delayed.</p>
-<p class="fb"><span>© {datetime.now().year} Gizlen Global LLC</span><span>Powered by <a href="https://gizlenglobal.com/" target="_blank" rel="noopener">Gizlen Global</a></span></p></div></footer>
+<p class="fb"><span>© {datetime.now().year} Gizlen Global LLC</span><span>Powered by <a href="https://www.gizlenglobal.com/" target="_blank" rel="noopener">Gizlen Global</a></span></p></div></footer>
 </body></html>"""
 
 # ---------- static pages: link-preview tags, structured data, live numbers ----------
-ORG = {"@type": "Organization", "@id": "https://gizlenglobal.com/#org", "name": "Gizlen Global LLC", "url": "https://gizlenglobal.com/",
+ORG = {"@type": "Organization", "@id": "https://www.gizlenglobal.com/#org", "name": "Gizlen Global LLC", "url": "https://www.gizlenglobal.com/",
        "email": "info@keelratings.com", "address": {"@type": "PostalAddress", "addressLocality": "Ridgefield", "addressRegion": "NJ", "addressCountry": "US"}}
 STATIC_PAGES = {
     "index.html": ("/", "Keel · every US stock, scored in the open", "Keel rates every US-listed stock every day from SEC filings, the price chart and insider buying, and shows every point behind each score. Free to start; Pro is $9 a month."),

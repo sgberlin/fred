@@ -43,7 +43,7 @@ def layout(meta, body):
     <div><a class="brand" href="./" aria-label="Keel home">{BRAND}<b>Keel</b></a><p>Every US stock, scored in the open. One public formula, every point shown, updated every 15 minutes in market hours.</p><form class="fjoin" data-form="signup" novalidate><label for="fem">Get the Monday email: the week&#39;s rating changes</label><span><input id="fem" type="email" name="email" autocomplete="email" placeholder="you@example.com" required><input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><button class="cta sm" type="submit">Sign up</button></span></form><p class="fmsg" role="status" aria-live="polite"></p></div>
     <div><h2>Product</h2><a href="app">Rankings</a><a href="app#today">What changed today</a><a href="etfs/">ETFs</a><a href="lists/">Stock lists</a><a href="sectors/">Sectors</a><a href="compare/">Comparisons</a><a href="app#record">Track record</a><a href="pricing">Pricing</a></div>
     <div><h2>Learn</h2><a href="help">Help and FAQ</a><a href="methodology">How the score works</a><a href="app#sources">Data sources</a><a href="sitemap.xml">Every stock page</a><a href="weekly/">Weekly changes</a><a href="feed.xml">Rating alerts (RSS)</a><a href="developers">For developers and AI</a></div>
-    <div><h2>Company</h2><a href="contact">Contact</a><a href="app#account">Refer a friend</a><a href="https://gizlenglobal.com/" target="_blank" rel="noopener">Gizlen Global</a><a href="https://github.com/sgberlin/fred" target="_blank" rel="noopener">Source code</a></div>
+    <div><h2>Company</h2><a href="contact">Contact</a><a href="app#account">Refer a friend</a><a href="https://www.gizlenglobal.com/" target="_blank" rel="noopener">Gizlen Global</a><a href="https://github.com/sgberlin/fred" target="_blank" rel="noopener">Source code</a></div>
     <div><h2>Legal</h2><a href="terms">Terms of Service</a><a href="privacy">Privacy Policy</a><a href="disclaimer">Disclaimer</a><a href="terms#cancel">Cancellation and refunds</a><a href="privacy#choices">Your privacy choices</a></div>
   </div>
   <div class="fine">
@@ -51,7 +51,7 @@ def layout(meta, body):
     <p>Investing involves risk, including the possible loss of principal. Past performance, including Keel's published track record, does not guarantee future results. Data comes from public sources such as SEC EDGAR, FINRA and Nasdaq, may be delayed, incomplete or wrong, and is provided "as is." Check important information at the source and consider consulting a licensed professional before investing. See the full <a href="disclaimer">Disclaimer</a>.</p>
     <p>Company names, tickers and logos belong to their owners and appear only to identify each company; Keel is not affiliated with or endorsed by them.</p>
   </div>
-  <div class="fbase"><span>© <span id="fyear">2026</span> Gizlen Global LLC · Ridgefield, New Jersey · <a href="mailto:info@keelratings.com">info@keelratings.com</a></span><span>Powered by <a href="https://gizlenglobal.com/" target="_blank" rel="noopener">Gizlen Global</a></span></div>
+  <div class="fbase"><span>© <span id="fyear">2026</span> Gizlen Global LLC · Ridgefield, New Jersey · <a href="mailto:info@keelratings.com">info@keelratings.com</a></span><span>Powered by <a href="https://www.gizlenglobal.com/" target="_blank" rel="noopener">Gizlen Global</a></span></div>
 </div></footer>
 </body>
 </html>
