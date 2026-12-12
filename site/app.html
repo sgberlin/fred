@@ -822,7 +822,7 @@ async function fillOutlook(t){
   el.innerHTML=head+`<div class="box" style="padding:12px 14px">
     <p style="margin:0;color:var(--soft)">${sig?`<span class="rt sm ${sig==="rising"?"r-steady":sig==="falling"?"r-choppy":"r-fair"}" style="margin-right:6px">Estimates ${sig}</span>`:""}For the fiscal year ending ${esc(o.fy||"")}, analysts expect <b>${eps(o.y[0])}</b> a share, ${chgWord(o.y[0],o.y[2])} a month ago.${o.q&&o.q[0]!=null?` For the quarter ending ${esc(o.fq||"")}: <b>${eps(o.q[0])}</b>, ${chgWord(o.q[0],o.q[2])} a month ago.`:""}</p>
     ${sv.length?`<p style="margin:10px 0 6px;color:var(--soft)">Beat the forecast in <b>${beats} of the last ${sv.length}</b> quarters${avg!=null?`, by ${avg>=0?"":"−"}${Math.abs(avg).toFixed(1)}% on average`:""}.</p>
-    <div class="tbl"><table><thead><tr><th>Quarter</th><th class="n">Reported</th><th class="n">Expected</th><th class="n">Surprise</th></tr></thead><tbody>${sv.map(x=>`<tr><td>${esc(x[0])}</td><td class="n num">${eps(x[1])}</td><td class="n num">${eps(x[2])}</td><td class="n num ${x[3]>0?"up":x[3]<0?"dn":"mut"}">${x[3]==null?"–":pct(x[3],1)}</td></tr>`).join("")}</tbody></table></div>`:""}
+    ${isPro()?`<div class="tbl"><table><thead><tr><th>Quarter</th><th class="n">Reported</th><th class="n">Expected</th><th class="n">Surprise</th></tr></thead><tbody>${sv.map(x=>`<tr><td>${esc(x[0])}</td><td class="n num">${eps(x[1])}</td><td class="n num">${eps(x[2])}</td><td class="n num ${x[3]>0?"up":x[3]<0?"dn":"mut"}">${x[3]==null?"–":pct(x[3],1)}</td></tr>`).join("")}</tbody></table></div>`:`<p class="mut" style="font-size:13px;margin:0">Quarter by quarter: reported, expected and surprise, with <a href="pricing" style="color:var(--brand-ink);font-weight:600;text-decoration:none">Keel Pro</a>${ME&&ME.billing?"":" (coming soon)"}.</p>`}`:""}
     <p class="mut" style="font-size:12px;margin:8px 0 0">Analysts' forecasts change as companies report and guide. Rising estimates have historically been one of the better-studied signals, but forecasts can be wrong.</p></div>`;
 }
 // valuation against its industry, all stocks and itself a year ago (stats.py)
@@ -1074,7 +1074,9 @@ function checkPortfolio(){
     <section class="box sec"><h2>Coming up and worth knowing</h2><ul class="list">${earn.map(x=>stockLine(x.s.t,`<span class="tags"><span class="warn">${earnShort(x.s)}</span></span>`)).join("")}${ins.map(x=>stockLine(x.s.t,`<span class="tags"><span class="hot">Insiders bought ${capf(x.s.ins[1])}</span></span>`)).join("")}${!earn.length&&!ins.length?`<li class="empty">No earnings dates or insider buying among your holdings.</li>`:""}</ul></section></div>
    <div class="grid2" style="margin-top:14px" id="pfx">${["Diversification and risk","Dividend income","Overlap with ETFs","What analysts expect"].map((h,i)=>`<section class="box sec" id="pfx${i}"><h2>${h}</h2><p class="empty">Loading…</p></section>`).join("")}</div>
    <p class="mut" style="font-size:12px;margin-top:10px">A screen of public numbers, not investment advice. Consider your own goals, taxes and time horizon before changing anything.</p>`;
-  fillXray(rows, haveVal, haveVal?tot:null);
+  if(isPro()) fillXray(rows, haveVal, haveVal?tot:null);
+  else $("pfx").innerHTML=`<section class="box sec" style="grid-column:1/-1"><h2>Portfolio X-ray <span class="rt sm r-flag" style="margin-left:6px">Pro</span></h2>
+    <p style="margin:0;color:var(--soft)">How your holdings move together and with the market, what they pay you in dividends, how much each ETF already overlaps with them, and where analysts are raising or cutting forecasts. Part of <a href="pricing" style="color:var(--brand-ink);font-weight:600;text-decoration:none">Keel Pro</a>${ME&&ME.billing?"":", coming soon"}.</p></section>`;
 }
 // ---------- portfolio X-ray: risk, income, overlap with ETFs, analysts' estimates ----------
 let ETFH=null;
@@ -1376,7 +1378,7 @@ function renderAccount(){
     : M.proUntil ? `Free Pro until <b>${dateLong(M.proUntil)}</b>. Subscribe to keep it; billing starts only when your free time ends.` : `Free account. Alerts on up to ${M.limits.alerts} stocks.`;
   const bill = sessionStorage.getItem("keel-bill")==="month"?"month":"year";
   const planBtns = paid ? `<button class="btn2" data-acct="portal">Manage billing</button>`
-    : `${M.canTrial?`<button class="btnp" data-acct="trial">Start 14-day free trial</button>`:""}<button class="${M.canTrial?"btn2":"btnp"}" data-acct="checkout" data-bill="year">Subscribe · $79/year</button><button class="btn2" data-acct="checkout" data-bill="month">$9/month</button>`;
+    : `${M.canTrial?`<button class="btnp" data-acct="trial">Start 14-day free trial</button>`:""}<button class="${M.canTrial?"btn2":"btnp"}" data-acct="checkout" data-bill="year">Subscribe · $${(M.prices||{}).founding||(M.prices||{}).year||129}/year${(M.prices||{}).founding?" (founding price)":""}</button><button class="btn2" data-acct="checkout" data-bill="month">$${(M.prices||{}).month||15}/month</button>`;
   const scr = store.get("screens",[]);
   v.innerHTML=`${banner}<div class="intro"><div><h1 class="serif">Your account</h1><p>${esc(M.email)}</p></div></div>
    <div class="acct-grid">
