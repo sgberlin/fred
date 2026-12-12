@@ -1339,7 +1339,9 @@ document.addEventListener("change", e=>{
   const p=e.target.closest("[data-pref]"); if(!p) return;
   acctAPI("prefs",{[p.dataset.pref]:p.checked}).then(j=>{ ME=j; if($("watch")) $("watch").innerHTML=watchPanel(); }).catch(()=>{ p.checked=!p.checked; });
 });
-window.addEventListener("DOMContentLoaded", ()=>{ if(STANDALONE) loadMe(); else { APIOK=false; drawAcct(); } });
+// After Stripe Checkout the page can load a moment before Stripe's webhook records the payment: check again for ~20 s.
+async function waitForPaid(){ for(let i=0;i<8;i++){ if(!/[?&]paid=1/.test(location.hash)||!ME||ME.paid) return; await new Promise(r=>setTimeout(r,2500)); await loadMe(); } }
+window.addEventListener("DOMContentLoaded", ()=>{ if(STANDALONE) loadMe().then(waitForPaid); else { APIOK=false; drawAcct(); } });
 
 
 // ===================== alerts, notifications, saved portfolio =====================
