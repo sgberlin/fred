@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 if (PHP_SAPI !== 'cli' && basename($_SERVER['SCRIPT_FILENAME'] ?? '') === 'lib.php') { http_response_code(404); exit; }
 
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
+const MAX_DEVICES = 5;   // signed-in devices per account; a sixth sign-in signs out the one unused longest
+const PRO_HOURLY = 300;  // Pro detail lookups per account per hour (far above one person's use; stops scraping and group sharing)
 const SESSION_DAYS = 60;
 const TOKEN_MINUTES = 30;
 const FREE_ALERTS = 5;
@@ -116,6 +118,7 @@ function migrate(PDO $pdo): void {
         "CREATE TABLE IF NOT EXISTS used_ch (ch CHAR(32) PRIMARY KEY, exp INT NOT NULL)$tail",
         "CREATE TABLE IF NOT EXISTS events (id VARCHAR(80) PRIMARY KEY, at INT NOT NULL)$tail",
         "CREATE TABLE IF NOT EXISTS kv (k VARCHAR(40) PRIMARY KEY, v TEXT NULL)$tail",
+        "CREATE TABLE IF NOT EXISTS devices (hash CHAR(64) PRIMARY KEY, user_id INT NOT NULL, ua VARCHAR(80) NOT NULL, seen INT NOT NULL)$tail",
         "CREATE TABLE IF NOT EXISTS push_subs (hash CHAR(64) PRIMARY KEY, user_id INT NOT NULL, endpoint VARCHAR(1000) NOT NULL, p256dh VARCHAR(200) NOT NULL, auth VARCHAR(100) NOT NULL, created INT NOT NULL)$tail",
     ];
     foreach ($sql as $s) $pdo->exec($s);
@@ -180,27 +183,60 @@ function check_proof(array $b): void {
 }
 
 // ---------- sessions ----------
+// Each sign-in is one device: its session (sessions) and a short description of the browser (devices), shown on the
+// account page. Up to MAX_DEVICES per account; signing in on one more signs out the one unused longest.
 function current_user(): ?array {
     $c = $_COOKIE[cfg('cookie_name')] ?? '';
     if ($c === '' || strlen($c) > 100) return null;
-    $s = one('SELECT user_id, exp FROM sessions WHERE hash=?', [h($c)]);
+    $hs = h($c);
+    $s = one('SELECT user_id, exp FROM sessions WHERE hash=?', [$hs]);
     if (!$s || (int)$s['exp'] < now()) return null;
+    $d = one('SELECT seen FROM devices WHERE hash=?', [$hs]);
+    if (!$d) { try { q('INSERT INTO devices (hash, user_id, ua, seen) VALUES (?, ?, ?, ?)', [$hs, (int)$s['user_id'], device_name(), now()]); } catch (PDOException $e) {} }
+    elseif ((int)$d['seen'] < now() - 600) q('UPDATE devices SET seen=? WHERE hash=?', [now(), $hs]);   // at most every 10 minutes
     return one('SELECT * FROM users WHERE id=?', [(int)$s['user_id']]);
 }
 function require_user(): array { $u = current_user(); if (!$u) fail(401, 'Please sign in again.', 'signin'); return $u; }
 function set_cookie(string $val, int $exp): void {
     setcookie((string)cfg('cookie_name'), $val, ['expires' => $exp, 'path' => '/', 'secure' => (bool)cfg('cookie_secure'), 'httponly' => true, 'samesite' => 'Lax']);
 }
+// "Chrome on Mac", "Safari on iPhone": from the browser's own description, kept short; nothing else about the device is stored
+function device_name(): string {
+    $a = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
+    $os = preg_match('/iPhone/', $a) ? 'iPhone' : (preg_match('/iPad/', $a) ? 'iPad' : (preg_match('/Android/', $a) ? 'Android' : (preg_match('/Mac OS X|Macintosh/', $a) ? 'Mac'
+        : (preg_match('/Windows/', $a) ? 'Windows' : (preg_match('/CrOS/', $a) ? 'Chromebook' : (preg_match('/Linux/', $a) ? 'Linux' : ''))))));
+    $br = preg_match('/Edg\//', $a) ? 'Edge' : (preg_match('/OPR\/|Opera/', $a) ? 'Opera' : (preg_match('/Firefox\/|FxiOS/', $a) ? 'Firefox'
+        : (preg_match('/Chrome\/|CriOS/', $a) ? 'Chrome' : (preg_match('/Safari\//', $a) ? 'Safari' : 'A browser'))));
+    return $br . ($os ? " on $os" : '');
+}
+function active_devices(int $uid): array {
+    return q('SELECT s.hash, s.created, d.ua, d.seen FROM sessions s LEFT JOIN devices d ON d.hash = s.hash WHERE s.user_id=? AND s.exp > ? ORDER BY COALESCE(d.seen, s.created) DESC', [$uid, now()])->fetchAll();
+}
+function drop_session(string $hash): void { q('DELETE FROM sessions WHERE hash=?', [$hash]); q('DELETE FROM devices WHERE hash=?', [$hash]); }
 function start_session(int $uid): void {
-    $tok = rand_token(); $exp = now() + SESSION_DAYS * 86400;
-    q('INSERT INTO sessions (hash, user_id, exp, created) VALUES (?, ?, ?, ?)', [h($tok), $uid, $exp, now()]);
+    $others = active_devices($uid);
+    $tok = rand_token(); $exp = now() + SESSION_DAYS * 86400; $hs = h($tok);
+    q('INSERT INTO sessions (hash, user_id, exp, created) VALUES (?, ?, ?, ?)', [$hs, $uid, $exp, now()]);
+    q('INSERT INTO devices (hash, user_id, ua, seen) VALUES (?, ?, ?, ?)', [$hs, $uid, device_name(), now()]);
     q('UPDATE users SET last_login=? WHERE id=?', [now(), $uid]);
     set_cookie($tok, $exp);
+    foreach (array_slice($others, MAX_DEVICES - 1) as $old) drop_session((string)$old['hash']);   // keep the newest MAX_DEVICES
+    if ($others) { $u = one('SELECT * FROM users WHERE id=?', [$uid]); if ($u) send_signin_notice($u); }   // a new device while another is signed in
 }
 function end_session(): void {
     $c = $_COOKIE[cfg('cookie_name')] ?? '';
-    if ($c !== '') q('DELETE FROM sessions WHERE hash=?', [h($c)]);
+    if ($c !== '') drop_session(h($c));
     set_cookie('', 1);
+}
+// "New sign-in to your Keel account": the owner notices if their account is used elsewhere. The link opens a page with
+// a button (mail scanners that open links can't sign anyone out by themselves).
+function signout_all_link(int $uid): string { $t = now(); return site() . "/api/signout-all?u=$uid&t=$t&s=" . substr(mac("signout|$uid|$t"), 0, 32); }
+function send_signin_notice(array $u): void {
+    $when = et()->format('F j \a\t g:i a') . ' New York time';
+    $dev = esc(device_name()); $link = signout_all_link((int)$u['id']);
+    $html = email_html('New sign-in to your Keel account', "<p style=\"margin:0\">Your Keel account was just signed in on <b>$dev</b>, $when.</p><p>If this was you, there's nothing to do. If not, sign out every device now; the next sign-in needs a code sent to this email address.</p>"
+        . button($link, 'Not me: sign out everywhere'), null, ['address' => false]);
+    send_mail($u['email'], 'New sign-in to your Keel account', $html, "Your Keel account was just signed in on " . device_name() . ", $when.\nIf this was you, there's nothing to do. Not you? Sign out everywhere: $link");
 }
 
 // ---------- plans ----------

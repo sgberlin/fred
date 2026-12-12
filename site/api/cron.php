@@ -326,6 +326,7 @@ if ($only === 'all' || $only === 'clean') {
     $t = now();
     q('DELETE FROM tokens WHERE exp < ? OR (used > 0 AND used < ?)', [$t - 48 * 3600, $t - 86400]);
     q('DELETE FROM sessions WHERE exp < ?', [$t]);
+    q('DELETE FROM devices WHERE hash NOT IN (SELECT hash FROM sessions)');
     q('DELETE FROM rl WHERE exp < ?', [$t]);
     q('DELETE FROM used_ch WHERE exp < ?', [$t]);
     q('DELETE FROM events WHERE at < ?', [$t - 90 * 86400]);

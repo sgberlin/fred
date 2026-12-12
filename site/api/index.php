@@ -144,6 +144,36 @@ try {
     }
     case 'POST logout': same_origin(); end_session(); out(['ok' => true]);
 
+    // signed-in devices: list them, sign one out, or sign out all the others
+    case 'GET devices': {
+        $u = require_user(); $mine = h((string)($_COOKIE[cfg('cookie_name')] ?? ''));
+        out(['ok' => true, 'max' => MAX_DEVICES, 'devices' => array_map(fn($d) => ['id' => substr((string)$d['hash'], 0, 16), 'name' => (string)($d['ua'] ?? '') ?: 'A browser',
+            'seen' => (int)($d['seen'] ?? $d['created']), 'current' => hash_equals((string)$d['hash'], $mine)], active_devices((int)$u['id']))]);
+    }
+    case 'POST devices': {
+        same_origin(); $u = require_user(); $b = body(); $mine = h((string)($_COOKIE[cfg('cookie_name')] ?? ''));
+        $id = (string)($b['id'] ?? ''); $n = 0;
+        foreach (active_devices((int)$u['id']) as $d) {
+            $hs = (string)$d['hash'];
+            if (hash_equals($hs, $mine)) continue;   // this device signs out with "Sign out"
+            if ($id === 'others' || ($id !== '' && hash_equals(substr($hs, 0, 16), $id))) { drop_session($hs); $n++; }
+        }
+        out(['ok' => true, 'signedOut' => $n]);
+    }
+    // from the "New sign-in" email: a page with one button, then every device is signed out
+    case 'GET signout-all': case 'POST signout-all': {
+        $uid = (int)($_GET['u'] ?? 0); $t = (int)($_GET['t'] ?? 0); $s = (string)($_GET['s'] ?? '');
+        $ok = $uid > 0 && now() - $t < 7 * 86400 && hash_equals(substr(mac("signout|$uid|$t"), 0, 32), $s);
+        header('Content-Type: text/html; charset=utf-8');
+        $page = fn($msg, $form = '') => '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Keel Ratings</title>'
+            . '<body style="font:16px/1.5 -apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:520px;margin:12vh auto;padding:0 20px;color:#121826">'
+            . '<h1 style="font:600 24px/1.2 Georgia,serif">Keel Ratings</h1><p>' . $msg . '</p>' . $form . '</body>';
+        if (!$ok) { echo $page('This link has expired or isn\'t valid. Sign in to Keel and use Signed-in devices on your account page.'); exit; }
+        if ($M === 'GET') { echo $page('Sign out every device signed in to your Keel account?', '<form method="post"><button style="font:inherit;font-weight:600;padding:10px 18px;border:0;border-radius:10px;background:#dcae4f;color:#151004;cursor:pointer">Sign out everywhere</button></form>'); exit; }
+        foreach (active_devices($uid) as $d) drop_session((string)$d['hash']);
+        echo $page('Done: every device is signed out. The next sign-in needs a code sent to your email address.'); exit;
+    }
+
     // the watchlist, paper portfolio, alerts and saved screens someone chose to keep in their account
     case 'POST sync': {
         same_origin(); $u = require_user(); $b = body();
@@ -170,6 +200,7 @@ try {
     // quarter-by-quarter earnings surprises (outlook.json). Pro accounts only; the public files carry the summaries.
     case 'GET pro': {
         $u = require_user(); if (!is_pro($u)) fail(403, 'This is part of Keel Pro.', 'pro');
+        if (limited('pro|' . (int)$u['id'], (int)cfg('pro_hourly', PRO_HOURLY), 3600)) fail(429, 'That\'s a lot of Pro detail in one hour. Please try again a little later.', 'rate');
         $t = strtoupper(preg_replace('/[^A-Za-z0-9.\-]/', '', (string)($_GET['t'] ?? '')));
         $site = dirname(__DIR__);
         $rd = function (string $f) use ($site, $t) { $j = is_file("$site/$f") ? json_decode((string)file_get_contents("$site/$f"), true) : null; return $j['v'][$t] ?? null; };
@@ -282,7 +313,7 @@ try {
         if ($u['stripe_sub'] && in_array($u['sub_status'], ['active', 'trialing', 'past_due', 'unpaid'], true)) {
             try { stripe('DELETE', '/v1/subscriptions/' . rawurlencode($u['stripe_sub'])); } catch (Throwable $e) { fail(502, 'We couldn\'t cancel your subscription automatically. Please email info@keelratings.com.', 'stripe'); }
         }
-        q('DELETE FROM sessions WHERE user_id=?', [(int)$u['id']]);
+        q('DELETE FROM sessions WHERE user_id=?', [(int)$u['id']]); q('DELETE FROM devices WHERE user_id=?', [(int)$u['id']]);
         q('DELETE FROM push_subs WHERE user_id=?', [(int)$u['id']]);
         q('UPDATE users SET referred_by=NULL WHERE referred_by=?', [(int)$u['id']]);
         q('DELETE FROM users WHERE id=?', [(int)$u['id']]);
