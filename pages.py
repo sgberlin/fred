@@ -661,7 +661,7 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 
 # ---------- static pages: link-preview tags, structured data, live numbers ----------
 ORG = {"@type": "Organization", "@id": "https://www.gizlenglobal.com/#org", "name": "Gizlen Global LLC", "url": "https://www.gizlenglobal.com/",
-       "email": "info@keelratings.com", "address": {"@type": "PostalAddress", "addressLocality": "Ridgefield", "addressRegion": "NJ", "addressCountry": "US"}}
+       "email": "info@keelratings.com", "address": {"@type": "PostalAddress", "addressLocality": "Ridgefield", "addressRegion": "NJ", "addressCountry": "US"}, "founder": {"@type": "Person", "name": "Sahap Gizlen", "sameAs": "https://www.linkedin.com/in/sahapgizlen/"}}
 STATIC_PAGES = {
     "index.html": ("/", "Keel Ratings · every US stock, scored in the open", "Keel rates every US-listed stock every day from SEC filings, the price chart and insider buying, and shows every point behind each score. Free to use."),
     "app.html": ("/app", "Keel Ratings · stock rankings, live", "Rankings of every US-listed stock by the Keel Score: filters, plain-English screens, market map, fund ownership, short selling, dividends and more."),
