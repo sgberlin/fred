@@ -47,3 +47,11 @@
     }
   });
 })();
+// tables and rows wider than the screen: fade the side with more to see (.sh-l / .sh-r in chrome.css)
+(() => {
+  const els = document.querySelectorAll(".tk,.tw,.tbl");
+  if (!els.length || !window.ResizeObserver) return;
+  const upd = el => { el.classList.toggle("sh-l", el.scrollLeft > 2); el.classList.toggle("sh-r", el.scrollLeft + el.clientWidth < el.scrollWidth - 2); };
+  const ro = new ResizeObserver(es => es.forEach(x => upd(x.target)));
+  els.forEach(el => { el.addEventListener("scroll", () => upd(el), { passive: true }); ro.observe(el); upd(el); });
+})();
