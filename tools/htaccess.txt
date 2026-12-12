@@ -17,13 +17,15 @@ RewriteCond %{THE_REQUEST} \s/+index\.html[\s?]
 RewriteRule ^ / [R=301,L]
 RewriteCond %{THE_REQUEST} \s/+([^?\s]+?)\.html[\s?]
 RewriteRule ^ /%1 [R=301,L,NE]
+# /pricing/ -> /pricing (one address per page; relative links break under the slash)
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{DOCUMENT_ROOT}/$1.html -f
+RewriteRule ^(.+)/$ /$1 [R=301,L]
+# clean addresses: /pricing serves pricing.html. Checked against the site folder, so /pricing/anything is a plain 404.
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteCond %{REQUEST_FILENAME}.html -f
-RewriteRule ^(.+?)/?$ $1.html [L]
-# check that DOCUMENT_ROOT points at the site (temporary, for the clean-address rules)
-RewriteCond %{DOCUMENT_ROOT}/pricing.html -f
-RewriteRule ^__docroot_check$ /?docroot=ok [R=302,L]
+RewriteCond %{DOCUMENT_ROOT}/$1.html -f
+RewriteRule ^(.+)$ $1.html [L]
 # stock pages used to live at /s/TICKER/
 RewriteRule ^s/([A-Za-z0-9.\-]+)/?(.*)$ /stocks/$1/$2 [R=301,L]
 </IfModule>

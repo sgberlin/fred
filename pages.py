@@ -279,6 +279,103 @@ def og_images(rows, D):
         made.add(r["t"])
     return made
 
+# ---------- pictures for the Pro section of the Monday email ----------
+EMAIL_SAMPLE = ["AAPL", "MSFT", "JNJ", "KO", "XOM", "PG", "PEP", "JPM", "HD"]   # familiar names: the first 5 with dividend data, $10,000 each
+def email_pro_images(rows, asof_txt):
+    """Two pictures made from this run's real data, shown to free accounts in the Monday email: a portfolio X-ray of a
+    sample portfolio, and one large company's last four earnings reports against forecasts. og/email-pro.json says
+    what they show (alt text) and when; cron.php reads it. Large type, so they stay readable on a phone."""
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+    except ImportError:
+        return
+    import outlook as OL
+    sans = os.path.join(FONTS, "InstrumentSans.ttf"); serif = os.path.join(FONTS, "InstrumentSerif-Regular.ttf")
+    def font(path, size, wght=None):
+        f = ImageFont.truetype(path, size)
+        if wght:
+            try: f.set_variation_by_axes([100, wght])
+            except Exception: pass
+        return f
+    BG, CARD, INK, MUT, LINE, TEAL, CORAL, BRASS = "#0b1020", "#121a2e", "#e8ecf4", "#8f9bb3", "#24304a", "#45c48e", "#ff7b72", "#dcae4f"
+    R = {r["t"]: r for r in rows}
+    DIV = (EXTRA.get("div") or {}).get("v", {}); OUT = (EXTRA.get("outlook") or {}).get("v", {})
+    H = load("etf_holdings.json") or {}
+    etf = next((k for k in ("IVV", "VOO") if k in H), None)
+    W = {t: w for t, w in (H.get(etf, {}).get("h") or [])} if etf else {}
+    W_, H_ = 1200, 640
+    def canvas(label):
+        im = Image.new("RGB", (W_, H_), BG); d = ImageDraw.Draw(im)
+        k, ox, oy = 44 / 34, 56, 44
+        P = lambda x, y: (ox + x * k, oy + y * k)
+        d.rounded_rectangle((ox, oy, ox + 44, oy + 44), 12, fill=BRASS)
+        d.polygon([P(6, 13), P(28, 13), P(24.5, 20.5), P(9.5, 20.5)], fill="#151004")
+        d.line([P(17, 22.2), P(17, 28.5)], fill="#151004", width=4)
+        d.line([P(17, 6), P(17, 12.2)], fill="#151004", width=3)
+        d.polygon([P(17, 6), P(22.5, 12.2), P(17, 12.2)], fill="#151004")
+        d.text((114, 66), "Keel Pro", font=font(sans, 32, 700), fill=INK, anchor="lm")
+        d.text((W_ - 56, 66), label, font=font(sans, 26, 700), fill=BRASS, anchor="rm")
+        d.line([(56, H_ - 76), (W_ - 56, H_ - 76)], fill=LINE, width=2)
+        d.text((56, H_ - 36), f"Real data as of {asof_txt}", font=font(sans, 26, 500), fill=MUT, anchor="ls")
+        d.text((W_ - 56, H_ - 36), "keelratings.com", font=font(sans, 26, 700), fill=BRASS, anchor="rs")
+        return im, d
+    info = {"date": asof_txt}
+    os.makedirs(os.path.join(SITE, "og"), exist_ok=True)
+
+    # 1. portfolio X-ray of the sample: yearly dividends, how much of an S&P 500 fund it already is, analysts' direction
+    pf = [t for t in EMAIL_SAMPLE if t in R and R[t]["px"] and (DIV.get(t) or [0])[0]][:5]
+    if len(pf) == 5:
+        inc = sum(10000 / R[t]["px"] * DIV[t][0] for t in pf if t in DIV and DIV[t] and DIV[t][0])
+        share = sum(W.get(t, 0) for t in pf)
+        sig = [OL.signal(OUT.get(t))[0] for t in pf]
+        up, down = sig.count("rising"), sig.count("falling")
+        im, d = canvas("PORTFOLIO X-RAY")
+        d.text((56, 160), "Sample: $10,000 each in " + ", ".join(pf[:-1]) + " and " + pf[-1], font=font(sans, 30, 500), fill=MUT, anchor="ls")
+        tiles = [(f"${inc:,.0f}", "in dividends", "a year"),
+                 (f"{share:.1f}%", "of the S&P 500", "is these 5 stocks"),
+                 (f"{up} of {len(pf)}", "with forecasts", "rising this month" if up >= down else "")]
+        if up < down: tiles[2] = (f"{down} of {len(pf)}", "with forecasts", "falling this month")
+        tw, gap, y0, y1 = 344, 32, 200, 520
+        for i, (big, l1, l2) in enumerate(tiles):
+            x0 = 56 + i * (tw + gap)
+            d.rounded_rectangle((x0, y0, x0 + tw, y1), 24, fill=CARD, outline=LINE, width=2)
+            d.text((x0 + tw / 2, 350), big, font=font(serif, 104), fill=INK, anchor="ms")
+            d.text((x0 + tw / 2, 420), l1, font=font(sans, 32, 600), fill=INK, anchor="ms")
+            d.text((x0 + tw / 2, 462), l2, font=font(sans, 30, 500), fill=MUT, anchor="ms")
+        im.save(os.path.join(SITE, "og", "email-pro-xray.png"), compress_level=6)
+        info["xray"] = {"file": "email-pro-xray.png", "alt": f"Portfolio X-ray of a sample portfolio ($10,000 each in {', '.join(pf)}): "
+                        f"${inc:,.0f} a year in dividends; these 5 stocks are {share:.1f}% of the S&P 500 (by {etf}'s holdings); forecasts {tiles[2][2].split()[0]} for {tiles[2][0]}.",
+                        "inc": round(inc), "share": round(share, 1), "pf": pf}
+
+    # 2. earnings, quarter by quarter, for the largest company with four reports on record and mixed or clear results
+    cands = [r for r in sorted(rows, key=lambda r: -(r["cap"] or 0))[:40]
+             if len((OUT.get(r["t"]) or {}).get("s") or []) >= 4 and all(q[1] is not None and q[2] for q in OUT[r["t"]]["s"][:4])]
+    if cands:
+        r = cands[0]; qs = list(reversed(OUT[r["t"]]["s"][:4]))   # oldest first
+        im, d = canvas("EARNINGS, QUARTER BY QUARTER")
+        beats = sum(1 for q in qs if q[1] > q[2])
+        d.text((56, 160), f"{r['t']} · {short(r['n'])}: beat forecasts {beats} of the last 4 quarters", font=font(sans, 30, 500), fill=MUT, anchor="ls")
+        top = max(max(q[1], q[2]) for q in qs) or 1
+        base, hmax, cw = 500, 230, (W_ - 112) / 4
+        for i, (qtr, rep, est, pct_) in enumerate(qs):
+            cx = 56 + cw * i + cw / 2
+            he, hr = hmax * max(est, 0) / top, hmax * max(rep, 0) / top
+            d.rounded_rectangle((cx - 74, base - he, cx - 6, base), 10, fill="#2f3d5a")
+            col = TEAL if rep >= est else CORAL
+            d.rounded_rectangle((cx + 6, base - hr, cx + 74, base), 10, fill=col)
+            sp = ("+" if pct_ >= 0 else MINUS) + f"{abs(pct_):.0f}%" if pct_ is not None else ""
+            d.text((cx, base - max(he, hr) - 16), sp, font=font(sans, 34, 700), fill=col, anchor="ms")
+            d.text((cx, base + 42), qtr, font=font(sans, 28, 600), fill=INK, anchor="ms")
+        d.rounded_rectangle((W_ - 470, 186, W_ - 446, 210), 6, fill="#2f3d5a"); d.text((W_ - 436, 198), "Expected", font=font(sans, 26, 500), fill=MUT, anchor="lm")
+        d.rounded_rectangle((W_ - 290, 186, W_ - 266, 210), 6, fill=TEAL); d.text((W_ - 256, 198), "Reported EPS", font=font(sans, 26, 500), fill=MUT, anchor="lm")
+        im.save(os.path.join(SITE, "og", "email-pro-earnings.png"), compress_level=6)
+        info["earnings"] = {"file": "email-pro-earnings.png", "t": r["t"], "n": short(r["n"]), "beats": beats,
+                            "alt": f"{r['t']} earnings per share, reported against forecasts, for the last 4 quarters: "
+                                   + "; ".join(f"{q[0]}: ${q[1]:.2f} vs ${q[2]:.2f} expected" for q in qs) + "."}
+    for k in ("xray", "earnings"):
+        if k in info: info[k]["url"] = og_url(info[k]["file"])
+    write("og/email-pro.json", json.dumps(info, separators=(",", ":")))
+
 # ---------- stock pages ----------
 CSS = """:root{color-scheme:dark;--bg:light-dark(#f5f6f9,#0b1020);--card:light-dark(#fff,#121a2e);--card2:light-dark(#eef1f6,#182238);--ink:light-dark(#121826,#e8ecf4);--soft:light-dark(#3a4356,#c3cbdb);--mut:light-dark(#5f6b82,#8f9bb3);--line:light-dark(#dfe3ec,#24304a);--line2:light-dark(#cfd5e2,#2f3d5a);--brand:light-dark(#b7862b,#dcae4f);--brand-fill:#dcae4f;--brand-fill-hi:#e8bf66;--brand-ink:light-dark(#8a5f0e,#e2b75c);--brandbg:light-dark(#f6ecd6,#2a2513);--brand2:light-dark(#7a5410,#efcd84);--on-brand:#151004;--teal:light-dark(#12805f,#45c48e);--teal2:light-dark(#0b5e46,#7fd9ae);--tealbg:light-dark(#e1f3ea,#12291f);--coral:light-dark(#b8432a,#ff7b72);--coralbg:light-dark(#fbe8e2,#35191a);--amb:light-dark(#a8551a,#f2a46b);--slate:light-dark(#4c5d7d,#9fb0d0);--slatebg:light-dark(#e6ebf4,#1c2540);--on-solid:light-dark(#fff,#0b1020)}
 :root[data-theme=light]{color-scheme:light}
@@ -737,6 +834,8 @@ def main():
         asof_txt = datetime.fromisoformat(D["asOf"]).strftime("%b %-d, %Y %-I:%M %p ET")
     except (KeyError, ValueError):
         asof_txt = "the last refresh"
+    try: email_pro_images(rows, datetime.fromisoformat(D["asOf"]).strftime("%b %-d, %Y"))
+    except Exception as ex: print("email pictures skipped:", ex, flush=True)
     seo_pages.P = sys.modules[__name__]
     seo_pages.prepare(rows, D)
     seo_urls = seo_pages.build_compare(rows, total, seo_pages.make_rules(EXTRA.get("div"), EXTRA.get("funds"), EXTRA.get("shorts")), asof_txt)
