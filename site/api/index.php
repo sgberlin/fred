@@ -33,8 +33,9 @@ try {
 
     // public health check: database reachable, when the hourly job last ran (nothing private)
     case 'GET status': {
-        $c = (int)kv_get('cron_at', 0);
-        out(['ok' => true, 'db' => true, 'cronLastRun' => $c ? gmdate('c', $c) : null, 'cronMinutesAgo' => $c ? intdiv(now() - $c, 60) : null]);
+        $c = (int)kv_get('cron_at', 0); mark_pro_opened();
+        out(['ok' => true, 'db' => true, 'cronLastRun' => $c ? gmdate('c', $c) : null, 'cronMinutesAgo' => $c ? intdiv(now() - $c, 60) : null,
+             'founding' => !payments_open() ? null : ['open' => founding_open(), 'until' => founding_open() ? founding_until() : null, 'price' => PRO_FOUNDING, 'year' => PRO_YEAR, 'month' => PRO_MONTH]]);
     }
 
     // a fresh signed puzzle for the next form submission
@@ -178,6 +179,7 @@ try {
         same_origin(); $u = require_user(); $b = body();
         if (!payments_open()) fail(503, 'Keel Pro is coming soon.', 'nobilling');
         if (in_array($u['sub_status'] ?? '', ['active', 'trialing', 'past_due'], true)) fail(400, 'You already have Pro. Use Manage billing to change it.', 'dup');
+        mark_pro_opened();
         $price = ($b['bill'] ?? 'year') === 'month' ? cfg('stripe.price_month') : (founding_for($u) ? cfg('stripe.price_founding') : cfg('stripe.price_year'));
         if (!$price) fail(503, 'Billing is not set up yet.', 'nobilling');
         $p = ['mode' => 'subscription', 'line_items' => [['price' => $price, 'quantity' => 1]], 'client_reference_id' => (string)$u['id'],

@@ -1,6 +1,7 @@
 /* Keel chrome: the one grid, header and footer every page shares (markup in chrome.py).
    Loaded before each page's own stylesheet; colors come from the page's tokens, which are the same everywhere.
    Sizes are set here in px so the header and footer look identical whatever a page's base font size. */
+[hidden]{display:none!important}
 :root{--max:1920px;--gut:clamp(16px,3vw,48px);--h-ctl:40px;--h-cta:44px;--r-ctl:10px;--r-card:14px}
 @media (pointer:coarse){:root{--h-ctl:44px}}
 :root[data-theme=light]{color-scheme:light}
