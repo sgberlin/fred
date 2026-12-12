@@ -22,7 +22,7 @@ function apply_subscription(array $sub): void {
     // a newer or different subscription only replaces the stored one if it's live
     if ($u['stripe_sub'] && $u['stripe_sub'] !== $sub['id'] && in_array($u['sub_status'], ['active', 'trialing', 'past_due'], true) && !in_array($status, ['active', 'trialing', 'past_due'], true)) return;
     q('UPDATE users SET stripe_sub=?, sub_status=?, sub_interval=?, period_end=?, cancel_at_end=? WHERE id=?',
-      [$sub['id'], $status, $interval, $end, !empty($sub['cancel_at_period_end']) ? 1 : 0, (int)$u['id']]);
+      [$sub['id'], $status, $interval, $end, (!empty($sub['cancel_at_period_end']) || !empty($sub['cancel_at'])) ? 1 : 0, (int)$u['id']]);
 }
 
 function reward_inviter(array $u): void {
