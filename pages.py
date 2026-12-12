@@ -600,6 +600,36 @@ def write_htaccess():
     host = re.sub(r"^https?://", "", BASE).split("/")[0]
     write(".htaccess", open(tpl_path).read().replace("{CSP}", csp).replace("{HOST}", host))
 
+_ASSET_RE = re.compile(r'((?:href|src)=")([^"?#]*?(?:\.css|\.js))(?:\?v=[0-9a-f]+)?"')
+def version_assets():
+    """Stylesheets and scripts get ?v=<content hash> in every page, so a changed file reaches every browser at once
+    (they're cached for a day). Only same-site relative paths; the hash follows the file the path points to."""
+    import hashlib
+    hashes = {}
+    def ver(path):
+        if path not in hashes:
+            try:
+                with open(path, "rb") as f: hashes[path] = hashlib.md5(f.read()).hexdigest()[:8]
+            except OSError: hashes[path] = None
+        return hashes[path]
+    n = 0
+    for root, _, files in os.walk(SITE):
+        for fn in files:
+            if not fn.endswith(".html"): continue
+            fp = os.path.join(root, fn)
+            with open(fp, encoding="utf-8") as f: src = f.read()
+            def sub(m):
+                ref = m.group(2)
+                if "://" in ref or ref.startswith("//") or "{" in ref: return m.group(0)
+                target = os.path.normpath(os.path.join(SITE, ref.lstrip("/")) if ref.startswith("/") else os.path.join(root, ref))
+                v = ver(target)
+                return f'{m.group(1)}{ref}?v={v}"' if v else m.group(0)
+            out = _ASSET_RE.sub(sub, src)
+            if out != src:
+                with open(fp, "w", encoding="utf-8") as f: f.write(out)
+                n += 1
+    print(f"assets: versioned links in {n} pages", flush=True)
+
 def main():
     t0 = time.time()
     D, rows = stocks()
@@ -649,6 +679,7 @@ def main():
     write("home.json", json.dumps(home_data(D, rows, logos), separators=(",", ":")))
     write("llms.txt", llms_txt(D, rows, total))
     inject_meta(total)
+    version_assets()
     write_htaccess()
     print(f"pages: {total} stock pages, {len(og)} preview images, {len(items)} rating changes in the feed, "
           f"{time.time()-t0:.1f}s", flush=True)

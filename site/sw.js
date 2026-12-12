@@ -1,6 +1,6 @@
 // Keel service worker: opens instantly and works offline with the last data you saw.
 // Pages and data always try the network first, so nothing is ever older than it has to be.
-const CACHE = "keel-v5";
+const CACHE = "keel-v6";
 const SHELL = ["app", "app.html", "manifest.webmanifest", "icons/icon-192.png", "config.json", "fonts/fonts.css", "fonts/instrument-sans.woff2", "js/forms.js", "js/share.js"];
 
 self.addEventListener("install", e => {
@@ -13,7 +13,8 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== location.origin || url.pathname.includes("/api/")) return;   // accounts, relay, analytics: untouched
-  const key = new Request(url.origin + url.pathname);                    // ignore cache-busting queries
+  const v = url.searchParams.get("v");                                  // ?v=<hash> on stylesheets and scripts: a new version is a new file
+  const key = new Request(url.origin + url.pathname + (v ? "?v=" + v : ""));   // other cache-busting queries are ignored
   const fresh = /\.(json|xml)$/.test(url.pathname) || req.mode === "navigate" || url.pathname.endsWith("/");
   if (fresh) {
     // network first; if it hasn't answered in 3 seconds and we have a saved copy, show that instead
