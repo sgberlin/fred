@@ -34,6 +34,10 @@ RewriteRule ^s/([A-Za-z0-9.\-]+)/?(.*)$ /stocks/$1/$2 [R=301,L]
 <FilesMatch "(^\.|\.(sql|sqlite|db|log|bak|ini|sh|py|tpl|md)$)">
   Require all denied
 </FilesMatch>
+# Pro detail files: read by the API for Pro accounts, never served directly
+<FilesMatch "^(prox|redflags)\.json$">
+  Require all denied
+</FilesMatch>
 
 <IfModule mod_headers.c>
 Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"

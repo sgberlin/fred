@@ -63,7 +63,7 @@ jobs:
           base="${{ steps.pages.outputs.base_url }}"
           [ -n "$base" ] && for f in fundamentals.json spark.json history.json insiders.json foreign.json track.json scorehist.json \
                    fx.json crypto.json scores.json live.json today.json economy.json attention.json wikimap.json feeds.json \
-                   funds.json dividends.json shorts.json shorts_raw.json etfs.json etf_holdings.json social_state.json outlook.json; do
+                   funds.json dividends.json shorts.json shorts_raw.json etfs.json etf_holdings.json social_state.json outlook.json redflags.json; do
             # keep the copy in the repo if the live site doesn't have one yet
             curl -fsS "$base/$f" -o "site/$f.new" && mv "site/$f.new" "site/$f" || rm -f "site/$f.new"
           done
@@ -145,6 +145,8 @@ jobs:
           # the morning rebuild and the two-hourly crypto runs (which also run on weekends), so every stock is checked daily
           case "${{ steps.mode.outputs.mode }}" in full) OS=480;; crypto) OS=600;; *) OS=75;; esac
           OUTLOOK_SECONDS=$OS python outlook.py site || echo "analyst estimates skipped this run"
+          # red flags from the filings (Sloan, Beneish, Altman, Piotroski...): each morning, from the SEC's XBRL frames
+          if [ "${{ steps.mode.outputs.mode }}" = "full" ] || [ ! -f site/redflags.json ]; then SEC_USER_AGENT="${{ vars.SEC_USER_AGENT }}" python redflags.py site || echo "red flags skipped this run"; fi
           python stats.py site || echo "statistics skipped this run"
           python logos.py site || echo "icons skipped this run"
           python pages.py site

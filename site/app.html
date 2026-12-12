@@ -781,6 +781,7 @@ async function openStock(t){
      ${STANDALONE?`<p style="margin:8px 0 0;font-size:13px"><a href="stocks/${encodeURIComponent(s.t)}/" style="color:var(--brand-ink);font-weight:600">${esc(s.t)}'s page</a> <span class="mut">· shareable, with rating alerts</span></p>`:""}</div></div>
    <div class="dsec"><h3>What drives the score</h3><div class="box" style="padding:12px 14px">${waterfall(s,true)}</div></div>
    <div class="dsec" id="dprox"></div>
+   <div class="dsec" id="dflags"></div>
    <div class="dsec" id="dstyle">${styleSection(t)}</div>
    <div class="dsec" id="dout"><h3>What analysts expect</h3><p class="empty">Loading…</p></div>
    <div class="dsec" id="dval"><h3>Valuation</h3><p class="empty">Loading…</p></div>
@@ -834,27 +835,50 @@ async function fillOutlook(t){
     <p class="mut" style="font-size:12px;margin:8px 0 0">Analysts' forecasts change as companies report and guide. Rising estimates have historically been one of the better-studied signals, but forecasts can be wrong.</p></div>`;
 }
 // valuation against its industry, all stocks and itself a year ago (stats.py)
-// What would change this rating (prox.py, per stock in stocks/T/prox.json): points to the next rating and the prices
-// that change it for everyone; check by check, the values that add or take away a point, for Pro
+// What would change this rating (prox.py) and red flags from the filings (redflags.py). The public file
+// stocks/T/near.json has the summaries; each check's next step and the flag details come from the API, for Pro.
 const PROXN=["Earnings growth","Sales growth","Net margin","Free-cash-flow margin","Net debt to EBITDA","P/E","Change in share count"];
-const PROXU=["%","%","%","%","×","","%"];
+const FLAGT=[["accruals","Profits backed by cash"],["beneish","Earnings manipulation"],["altman","Bankruptcy risk"],["dilution","Dilution"],["receivables","Receivables vs sales"],["debtdue","Debt due within a year"]];
+const proLink=what=>`<p class="mut" style="font-size:13px;margin:8px 0 0">${what}, with <a href="pricing" style="color:var(--brand-ink);font-weight:600;text-decoration:none">Keel Pro</a>${ME&&ME.billing?"":" (coming soon)"}.</p>`;
+let PROD={};   // Pro detail per stock, from the API
+async function proDetail(t){ if(!isPro()) return null; if(PROD[t]) return PROD[t]; try{ return PROD[t]=await acctAPI("pro?t="+encodeURIComponent(t)); }catch(e){ return null; } }
 async function fillProx(t){
   const el=$("dprox"); if(!el) return;
-  const j=await getJSON(`stocks/${encodeURIComponent(t)}/prox.json`,true); if(OPEN!==t) return;
-  if(!j||!j.p){ el.remove(); return; }
-  const [need,nxt,spare,lower,up,down,ck]=j.p, s=BY[t], pl=n=>`${n} point${n===1?"":"s"}`;
-  const li=[];
-  li.push(nxt?`<b>${pl(need)}</b> from ${esc(nxt)}.${spare!=null?` It can lose ${pl(spare)} and stay where it is.`:""}`
-    :(spare?`Keel's top rating. It can lose ${pl(spare)} and stay Flagship.`:"Keel's top rating, right at the cut-off: losing a point would make it Steady."));
-  const pm=[];
-  if(up!=null&&nxt) pm.push(`a rise of <b>${up}%</b> (to ${usd(s.px*(1+up/100))}) would make it ${esc(nxt)}`);
-  if(down!=null&&lower) pm.push(`a fall of <b>${down}%</b> (to ${usd(s.px*(1-down/100))}) would make it ${esc(lower)}`);
-  li.push(pm.length?`By price alone: ${pm.join("; ")}.`:"No price move within 25% changes the rating on its own; it takes new filings.");
-  const v=(x,i)=>i===5?x.toFixed(1):(i===4?x.toFixed(1)+"×":x.toFixed(1)+"%");
-  const proList = isPro()&&ck&&ck.length ? `<div class="box boxlist" style="margin-top:8px"><ul class="list">${ck.map(([i,val,ua,up_,da,dn])=>`<li><span style="flex:1"><b>${PROXN[i]}</b> <span class="num">${v(val,i)}</span><br><span class="mut" style="font-size:13px">${ua!=null?`${i===4||i===5||i===6?"At or below":"At or above"} ${v(ua,i)} adds ${pl(up_)}`:"Already at its best step"}${da!=null?`; ${i===4||i===5||i===6?"above":"below"} ${v(da,i)} takes away ${pl(dn)}`:""}.</span></span></li>`).join("")}</ul></div>`
-    : `<p class="mut" style="font-size:13px;margin:8px 0 0">Check by check, the values that add or take away a point at the next filing, and alerts when a stock you follow is about to change rating, with <a href="pricing" style="color:var(--brand-ink);font-weight:600;text-decoration:none">Keel Pro</a>${ME&&ME.billing?"":" (coming soon)"}.</p>`;
-  el.innerHTML=`<h3>What would change this rating <small>at today's numbers${custom()?", standard weights":""}</small></h3><div class="box boxlist"><ul class="list">${li.map(x=>`<li><span>${x}</span></li>`).join("")}</ul></div>${proList}
-    <p class="mut" style="font-size:12px;margin:6px 0 0">Holds each company's filings, its moving averages and 52-week range, and today's rating cut-offs as they are.</p>`;
+  const j=await getJSON(`stocks/${encodeURIComponent(t)}/near.json`,true); if(OPEN!==t) return;
+  if(!j||(!j.p&&!j.f)){ el.remove(); $("dflags")?.remove(); return; }
+  const P=isPro()?await proDetail(t):null; if(OPEN!==t) return;
+  const s=BY[t], pl=n=>`${n} point${n===1?"":"s"}`, fl=$("dflags");
+  if(j.p){
+    const [need,nxt,spare,lower,up,down]=j.p, li=[];
+    li.push(nxt?`<b>${pl(need)}</b> from ${esc(nxt)}.${spare!=null?` It can lose ${pl(spare)} and stay where it is.`:""}`
+      :(spare?`Keel's top rating. It can lose ${pl(spare)} and stay Flagship.`:"Keel's top rating, right at the cut-off: losing a point would make it Steady."));
+    const pm=[];
+    if(up!=null&&nxt) pm.push(`a rise of <b>${up}%</b> (to ${usd(s.px*(1+up/100))}) would make it ${esc(nxt)}`);
+    if(down!=null&&lower) pm.push(`a fall of <b>${down}%</b> (to ${usd(s.px*(1-down/100))}) would make it ${esc(lower)}`);
+    li.push(pm.length?`By price alone: ${pm.join("; ")}.`:"No price move within 25% changes the rating on its own; it takes new filings.");
+    const v=(x,i)=>(i===5?x.toFixed(1):(i===4?x.toFixed(1)+"×":x.toFixed(1)+"%")).replace(/^-/,"−"), low=i=>i===4||i===5||i===6;
+    const ck=P&&P.checks;
+    const pro = ck&&ck.length ? `<div class="box boxlist" style="margin-top:8px"><ul class="list">${ck.map(([i,val,ua,up_,da,dn])=>`<li><span style="flex:1"><b>${PROXN[i]}</b> <span class="num">${v(val,i)}</span><br><span class="mut" style="font-size:13px">${ua!=null?`${low(i)?"At or below":"At or above"} ${v(ua,i)} adds ${pl(up_)}`:"Already at its best step"}${da!=null?`; ${low(i)?"above":"below"} ${v(da,i)} takes away ${pl(dn)}`:""}.</span></span></li>`).join("")}</ul></div>`
+      : proLink("Check by check, the values that add or take away a point at the next filing, and alerts when a stock you follow is about to change rating");
+    el.innerHTML=`<h3>What would change this rating <small>at today's numbers${custom()?", standard weights":""}</small></h3><div class="box boxlist"><ul class="list">${li.map(x=>`<li><span>${x}</span></li>`).join("")}</ul></div>${pro}
+      <p class="mut" style="font-size:12px;margin:6px 0 0">Holds each company's filings, its moving averages and 52-week range, and today's rating cut-offs as they are.</p>`;
+  } else el.remove();
+  if(fl&&j.f){
+    const f=j.f, ran=FLAGT.filter(([k])=>k!=="altman"||f.z), fy=new Date(f.fy+"T12:00:00").toLocaleDateString("en-US",{month:"short",year:"numeric"});
+    const link=`https://www.sec.gov/Archives/edgar/data/${f.cik}/${f.src.replace(/-/g,"")}/${f.src}-index.htm`;
+    const D=P&&P.flags, num=x=>x==null?"–":(x<0?"−":"")+Math.abs(x).toFixed(1);
+    const line=(k)=>{ if(!D) return ""; const on=D.flags.includes(k);
+      const txt={accruals:`Sloan accruals: net income minus operating cash flow is ${num(D.acc)}% of assets; above 10% flags.`,
+        beneish:D.m!=null?`Beneish M-score ${num(D.m)}; above −1.78 flags. Fast growth alone can trip it.`:"Not enough data.",
+        altman:D.z!=null?`Altman Z-score ${num(D.z)}: ${D.z<1.81?"distress zone, below 1.81":D.z<2.99?"grey zone, 1.81 to 2.99":"safe zone, above 2.99"}.`:"Not computed for banks, insurers and property trusts.",
+        dilution:D.dil!=null?`Diluted share count ${D.dil>=0?"up":"down"} ${num(Math.abs(D.dil))}% in a year; above 10% flags.`:"Not enough data.",
+        receivables:D.ar?`Receivables ${D.ar[0]>=0?"up":"down"} ${num(Math.abs(D.ar[0]))}%, sales ${D.ar[1]>=0?"up":"down"} ${num(Math.abs(D.ar[1]))}%; 15 points faster flags.`:"Not enough data.",
+        debtdue:D.due?`Debt due within a year $${fmt(D.due[0])}M against $${fmt(D.due[1])}M of cash and short-term investments.`:"No debt due within a year reported."}[k];
+      return `<li><span class="${on?"dn":"up"}" aria-label="${on?"flag":"no flag"}">${on?"⚑":"✓"}</span><span style="flex:1"><b>${FLAGT.find(x=>x[0]===k)[1]}</b><br><span class="mut" style="font-size:13px">${txt}</span></span></li>`; };
+    const lead=`<li><span>${f.n?`<b>${f.n} of ${ran.length}</b> warning tests raise a flag.`:`<b>None</b> of the ${ran.length} warning tests raises a flag.`}${f.fs!=null?` Financial strength (Piotroski): <b>${f.fs} of 9</b>.`:""}</span></li>`;
+    fl.innerHTML=`<h3>Red flags from the filings <small>year ended ${fy} · <a href="${link}" target="_blank" rel="noopener" style="color:var(--brand-ink);text-decoration:none">SEC filing</a> · not part of the score</small></h3>
+      <div class="box boxlist"><ul class="list">${lead}${D?ran.map(([k])=>line(k)).join(""):""}</ul></div>${D?`<p class="mut" style="font-size:12px;margin:6px 0 0">A flag is a reason to look closer, not a verdict.</p>`:proLink("Which tests flag, the numbers behind each and what they mean")}`;
+  } else fl?.remove();
 }
 async function fillValuation(t){
   await needStats(); const el=$("dval"); if(!el||OPEN!==t) return;
