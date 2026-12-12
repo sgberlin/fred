@@ -207,21 +207,79 @@ function new_ref_code(): string {
 function unsub_link(int $uid, string $kind): string {
     return site() . '/api/unsubscribe?u=' . $uid . '&k=' . $kind . '&s=' . substr(mac("unsub|$uid|$kind"), 0, 32);
 }
-function email_html(string $title, string $bodyHtml, ?string $unsub = null): string {
+// ---------- email design (one standard for every Keel email) ----------
+// Built-in fonts only (web fonts fail in most mail apps): system sans for text, Georgia for headlines.
+// Body 16px/1.5, small print 13px, two weights (400, 600), numbers in aligned digits. Every color pair is at
+// least 4.5:1 in light and dark mode. Tables carry role="presentation"; data rows stack on narrow screens.
+// Options: pre (inbox preview line), kicker (date line in the masthead), h1 (headline), why (why the reader
+// gets this email), settings (link to email settings).
+const EMAIL_SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+const EMAIL_SERIF = "Georgia,'Times New Roman',serif";
+function email_html(string $title, string $bodyHtml, ?string $unsub = null, array $o = []): string {
     $addr = esc((string)cfg('mail.address', 'Gizlen Global LLC, Ridgefield, NJ, USA'));
-    $u = $unsub ? '<a href="' . esc($unsub) . '" style="color:#8f9bb3">Unsubscribe</a> · ' : '';
-    return '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>' . esc($title) . '</title></head>'
-        . '<body style="margin:0;background:#f5f6f9;font:16px/1.55 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#121826">'
-        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:28px 14px">'
-        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #dfe3ec;border-radius:14px">'
-        . '<tr><td style="padding:22px 26px 0"><b style="font-size:20px;color:#121826">Keel</b> <span style="color:#5f6b82;font-size:13px">the open stock score</span></td></tr>'
-        . '<tr><td style="padding:14px 26px 26px">' . $bodyHtml . '</td></tr></table>'
-        . '<p style="max-width:560px;color:#5f6b82;font-size:12px;line-height:1.5;margin:16px auto 0">Keel publishes general research, not personalized investment advice, and is not a broker or investment adviser. '
-        . 'Investing involves risk, including loss of principal.<br>' . $u . '<a href="' . esc(site()) . '/privacy" style="color:#8f9bb3">Privacy</a><br>' . $addr . '</p>'
+    $site = esc(site());
+    $pre = isset($o['pre']) ? '<div style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:#f5f6f9">'
+        . esc((string)$o['pre']) . str_repeat('&#847;&zwnj;&nbsp;', 60) . '</div>' : '';
+    $kicker = isset($o['kicker']) ? '<td class="mut" align="right" style="font-size:13px;color:#5f6b82;white-space:nowrap">' . esc((string)$o['kicker']) . '</td>' : '';
+    $h1 = isset($o['h1']) ? '<tr><td class="px" style="padding:6px 28px 0"><h1 class="ink" style="margin:0;font:400 30px/1.15 ' . EMAIL_SERIF . ';color:#121826;letter-spacing:-0.01em">' . esc((string)$o['h1']) . '</h1></td></tr>' : '';
+    $links = [];
+    if (!empty($o['settings'])) $links[] = '<a href="' . $site . '/app#account" style="color:#3a4356;text-decoration:underline">Email settings</a>';
+    if ($unsub) $links[] = '<a href="' . esc($unsub) . '" style="color:#3a4356;text-decoration:underline">Unsubscribe</a>';
+    $links[] = '<a href="' . $site . '/privacy" style="color:#3a4356;text-decoration:underline">Privacy</a>';
+    $why = isset($o['why']) ? '<p style="margin:0 0 8px">' . esc((string)$o['why']) . '</p>' : '';
+    $darkRules = ['.bg' => 'background:#0b1020', '.card' => 'background:#121a2e;border-color:#24304a', '.ink' => 'color:#e8ecf4', '.ink a' => 'color:#e8ecf4',
+        '.soft' => 'color:#c3cbdb', '.mut' => 'color:#a3adc2', '.mut a' => 'color:#a3adc2', '.foot' => 'color:#a3adc2', '.foot a' => 'color:#c3cbdb',
+        '.line td' => 'border-color:#24304a', '.sum' => 'background:#182238', '.sum td' => 'border-color:#2f3d5a', '.brand' => 'color:#e2b75c',
+        '.up' => 'color:#45c48e', '.down' => 'color:#ff8f75', '.btn' => 'background:#dcae4f;color:#151004', '.ink a.btn' => 'color:#151004'];
+    $css = fn(string $prefix) => implode('', array_map(fn($sel, $d) => $prefix . $sel . '{' . preg_replace('/;|$/', '!important$0', $d, -1) . '}', array_keys($darkRules), $darkRules));
+    $dark = $css('');
+    return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+        . '<meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>' . esc($title) . '</title>'
+        . '<style>:root{color-scheme:light dark;supported-color-schemes:light dark}body{margin:0;padding:0;-webkit-text-size-adjust:100%}'
+        . 'table{border-collapse:collapse}.num{font-variant-numeric:tabular-nums}'
+        . '@media (max-width:520px){.px{padding-left:18px!important;padding-right:18px!important}.stack td{display:block!important;width:auto!important;text-align:left!important}'
+        . '.stack td.r{padding-top:0!important;border-top:0!important}.stack td.l{border-bottom:0!important;padding-bottom:2px!important}.sum td{display:block!important;width:auto!important;border-left:0!important;padding:8px 0!important}}'
+        . '@media (prefers-color-scheme:dark){' . $dark . '}' . $css('[data-ogsc] ') . '</style></head>'
+        . '<body class="bg" style="margin:0;padding:0;background:#f5f6f9;font:16px/1.5 ' . EMAIL_SANS . ';color:#121826">' . $pre
+        . '<table role="presentation" class="bg" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f6f9"><tr><td align="center" style="padding:24px 12px">'
+        . '<table role="presentation" class="card" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid #dfe3ec;border-radius:14px">'
+        . '<tr><td class="px" style="padding:22px 28px 6px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
+        . '<td style="width:40px;vertical-align:middle"><a href="' . $site . '"><img src="' . $site . '/icons/icon-192.png" width="32" height="32" alt="Keel" style="display:block;border:0;border-radius:8px"></a></td>'
+        . '<td class="ink" style="vertical-align:middle;font-size:19px;font-weight:600;color:#121826">Keel</td>' . $kicker . '</tr></table></td></tr>'
+        . $h1
+        . '<tr><td class="px ink" style="padding:14px 28px 28px;color:#121826">' . $bodyHtml . '</td></tr></table>'
+        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px"><tr><td class="foot" style="padding:18px 8px 0;font-size:13px;line-height:1.55;color:#5f6b82;text-align:center">'
+        . $why . '<p style="margin:0 0 8px">' . implode(' &nbsp;·&nbsp; ', $links) . '</p>'
+        . '<p style="margin:0 0 8px">Keel publishes general research, not personalized investment advice, and is not a broker or investment adviser. Investing involves risk, including loss of principal.</p>'
+        . '<p style="margin:0">' . $addr . '</p></td></tr></table>'
         . '</td></tr></table></body></html>';
 }
 function button(string $href, string $label): string {
-    return '<p style="margin:22px 0"><a href="' . esc($href) . '" style="display:inline-block;background:#b7862b;color:#151004;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:10px">' . esc($label) . '</a></p>';
+    return '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 4px"><tr><td class="btn" style="background:#b7862b;border-radius:10px">'
+        . '<a href="' . esc($href) . '" class="btn" style="display:inline-block;padding:13px 24px;color:#151004;font-weight:600;font-size:16px;text-decoration:none;border-radius:10px">' . esc($label) . '</a></td></tr></table>';
+}
+// email building blocks: a section heading, rows of [left html, right html], a small note, a summary of key numbers
+function email_h2(string $text, string $sub = ''): string {
+    return '<h2 class="ink" style="margin:28px 0 4px;font-size:17px;line-height:1.3;font-weight:600;color:#121826">' . esc($text) . '</h2>'
+        . ($sub !== '' ? '<p class="mut" style="margin:0 0 6px;font-size:13px;color:#5f6b82">' . esc($sub) . '</p>' : '');
+}
+function email_rows(array $rows): string {
+    $h = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:15px">';
+    foreach ($rows as [$l, $r]) $h .= '<tr class="stack line"><td class="l" style="padding:9px 12px 9px 0;border-bottom:1px solid #eef1f6;vertical-align:top">' . $l . '</td>'
+        . '<td class="r num" style="padding:9px 0;border-bottom:1px solid #eef1f6;text-align:right;vertical-align:top;white-space:nowrap">' . $r . '</td></tr>';
+    return $h . '</table>';
+}
+function email_stock(string $t, string $name, string $url): string {
+    return '<a href="' . esc($url) . '" class="ink" style="color:#121826;font-weight:600;text-decoration:none">' . esc($t) . '</a> <span class="mut" style="color:#5f6b82">' . esc(trim(preg_replace(['/\s+/', '/\s+(common stock|ordinary shares|class [a-c] (common|ordinary) (stock|shares)|american depositary shares|sponsored adr( \([^)]*\))?|ads)$/i'], [' ', ''], $name))) . '</span>';
+}
+function email_note(string $html): string {
+    return '<p class="mut" style="margin:20px 0 0;font-size:13px;line-height:1.55;color:#5f6b82">' . $html . '</p>';
+}
+function email_summary(array $cells): string {   // [[big number, label], ...] up to 3
+    $h = '<table role="presentation" class="sum" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 6px;background:#f6f1e6;border-radius:12px"><tr>';
+    foreach ($cells as $i => [$big, $label]) $h .= '<td valign="top" style="padding:14px 16px;' . ($i ? 'border-left:1px solid #e9dfc8;' : '') . 'width:' . floor(100 / count($cells)) . '%">'
+        . '<div class="ink num" style="font-size:22px;line-height:1.2;font-weight:600;color:#121826">' . $big . '</div><div class="soft" style="font-size:13px;line-height:1.4;color:#3a4356">' . esc($label) . '</div></td>';
+    return $h . '</tr></table>';
 }
 function send_mail(string $to, string $subject, string $html, string $text, array $extra = []): bool {
     $from = (string)cfg('mail.from', 'info@keelratings.com'); $name = (string)cfg('mail.from_name', 'Keel');
@@ -235,7 +293,7 @@ function send_mail(string $to, string $subject, string $html, string $text, arra
     if ($t === 'log') {
         $f = (string)cfg('mail.log', sys_get_temp_dir() . '/keel-mail.log');
         $raw = ''; foreach ($hdr as $k => $v) $raw .= "$k: $v\r\n";
-        file_put_contents($f, json_encode(['to' => $to, 'subject' => $subject, 'text' => $text, 'headers' => $hdr]) . "\n", FILE_APPEND | LOCK_EX);
+        file_put_contents($f, json_encode(['to' => $to, 'subject' => $subject, 'text' => $text, 'html' => $html, 'headers' => $hdr]) . "\n", FILE_APPEND | LOCK_EX);
         return true;
     }
     if ($t === 'mail') {

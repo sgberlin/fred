@@ -43,7 +43,12 @@ def build(site):
     v = fetch_signals()
     path = os.path.join(site, "vendors.json")
     if not v:
-        return None   # leave any existing file alone; the page hides the feature when there is none
+        # leave real data from an earlier run alone; otherwise publish an empty list, so the app's request
+        # for vendors.json succeeds (no 404) and it simply shows no spending signals
+        if not os.path.exists(path):
+            with open(path, "w") as fh:
+                json.dump({"source": SOURCE, "asOf": None, "v": {}}, fh, separators=(",", ":"))
+        return None
     with open(path, "w") as fh:
         json.dump({"source": SOURCE, "asOf": dt.date.today().isoformat(), "v": v}, fh, separators=(",", ":"))
     return len(v)
