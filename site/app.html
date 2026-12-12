@@ -336,8 +336,8 @@ footer a{color:var(--soft);text-decoration:none}footer a:hover{color:var(--ink)}
 .fstat b{font-weight:600;color:var(--soft)}.fstat a{color:var(--brand-ink)}.fstat a:hover{color:var(--ink)}
 .fstat .dot{width:9px;height:9px;border-radius:50%;background:var(--mut);flex:none}
 .fstat.open .dot{background:var(--teal);box-shadow:0 0 0 3px color-mix(in srgb,var(--teal) 25%,transparent)}.fstat.ext .dot{background:var(--amb)}
-.fcols{display:grid;grid-template-columns:repeat(3,minmax(0,200px));gap:8px 40px;margin:0 0 18px}
-.fcols h2{font-size:12px;font-weight:600;color:var(--mut);margin:0 0 6px;text-transform:none}
+.fcols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 40px;margin:0 0 18px}
+.fcols h2{font-size:12px;font-weight:600;color:var(--mut);margin:0 0 6px;text-transform:uppercase;letter-spacing:.08em}
 .fcols a{display:flex;align-items:center;min-height:32px;font-size:14px}
 @media(max-width:560px){.fcols{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .fnote{max-width:95ch;margin:6px 0;line-height:1.55}
@@ -408,9 +408,9 @@ html{-webkit-tap-highlight-color:transparent}
 <footer><div class="wrap">
   <p class="fstat" id="fstat"><span class="dot" aria-hidden="true"></span><b id="fses">Loading</b><span id="fupd"></span><a href="#sources">Data sources</a></p>
   <div class="fcols" role="navigation" aria-label="Site">
-    <div><h2>Explore</h2><a href="#rankings">Rankings</a><a href="#today">What changed today</a><a href="#map">Market map</a><a href="#earnings">Earnings calendar</a><a href="#etfs">ETFs</a><a href="#crypto">Crypto</a><a href="#economy">Economy</a><a href="lists/" class="pub">Stock lists</a><a href="sectors/" class="pub">Sectors</a><a href="weekly/" class="pub">Weekly changes</a></div>
-    <div><h2>Tools</h2><a href="#account">Your account</a><a href="pricing" class="pub">Pricing</a><a href="#portfolio">Portfolio check-up</a><a href="#paper">Paper portfolio</a><a href="#compare">Compare stocks</a><a href="#record">Track record</a><a href="sitemap.xml" class="pub">Every stock page</a><a href="feed.xml" class="pub">Rating alerts (RSS)</a><a href="#keys" data-keys>Keyboard shortcuts</a></div>
-    <div><h2>About</h2><a href="help" class="pub">Help and FAQ</a><a href="#how">How the score works</a><a href="methodology" class="pub">Full methodology</a><a href="#sources">Data sources</a><a href="terms" class="pub">Terms of Service</a><a href="privacy" class="pub">Privacy Policy</a><a href="disclaimer" class="pub">Disclaimer</a><a href="contact" class="pub">Contact</a></div>
+    <div><h2>Explore</h2><a href="#rankings">Rankings</a><a href="#today">What changed today</a><a href="weekly/" class="pub">Weekly changes</a><a href="#map">Market map</a><a href="#economy">Economy</a><a href="#earnings">Earnings calendar</a><a href="#etfs">ETFs</a><a href="#crypto">Crypto</a><a href="#record">Track record</a></div>
+    <div><h2>Tools</h2><a href="stocks/" class="pub">Every stock, A to Z</a><a href="lists/" class="pub">Stock lists</a><a href="sectors/" class="pub">Sectors</a><a href="#portfolio">Portfolio check-up</a><a href="#paper">Paper portfolio</a><a href="#compare">Compare stocks</a><a href="rss/" class="pub">Rating changes (RSS)</a><a href="#keys" data-keys>Keyboard shortcuts</a><a href="#account">Your account</a></div>
+    <div><h2>About</h2><a href="help" class="pub">Help and FAQ</a><a href="#how">How the score works</a><a href="methodology" class="pub">Full methodology</a><a href="#sources">Data sources</a><a href="pricing" class="pub">Pricing</a><a href="contact" class="pub">Contact</a><a href="terms" class="pub">Terms of Service</a><a href="privacy" class="pub">Privacy Policy</a><a href="disclaimer" class="pub">Disclaimer</a></div>
   </div>
   <p class="fnote" id="foot"></p>
   <p class="fnote">Keel gives every US-listed stock one score from public numbers: company filings, the price chart and insider buying. One formula, the same score for everyone. Keel is published by Gizlen Global LLC, which is not a registered investment adviser or broker-dealer; it publishes general research and tools, not personalized investment advice, and nothing here is a recommendation to buy or sell any security. Investing involves risk, including loss of principal; past performance does not guarantee future results. Prices can be delayed; check before you trade.</p>
@@ -874,7 +874,7 @@ function renderToday(){
   const ratingPill = (r,v) => `<span class="rt ${RCLS[r]}"><b>${fmtScore(v)}</b>${r}</span>`;
   const ch = arr => arr.map(([t,a,b,o,n])=>stockLine(t,`<span style="display:flex;gap:6px;align-items:center">${ratingPill(a,o)}<span class="mut">→</span>${ratingPill(b,n)}</span>`)).join("");
   const sec = (title, sub, body, empty) => `<section class="box sec"><h2>${title} ${sub?`<small>${sub}</small>`:""}</h2>${body?`<ul class="list">${body}</ul>`:`<p class="empty">${empty}</p>`}</section>`;
-  $("view").innerHTML = `<div class="intro"><div><h1 class="serif">What changed today</h1><p>Rating changes, fresh SEC filings, insider buying and new highs among the best-rated stocks. ${T?`Updated ${ago(T.asOf)}.`:""}${STANDALONE?` <a href="feed.xml">Get rating changes by RSS ›</a>`:""}</p></div></div>
+  $("view").innerHTML = `<div class="intro"><div><h1 class="serif">What changed today</h1><p>Rating changes, fresh SEC filings, insider buying and new highs among the best-rated stocks. ${T?`Updated ${ago(T.asOf)}.`:""}${STANDALONE?` <a href="rss/">Get rating changes by RSS ›</a>`:""}</p></div></div>
    <div class="grid2">
     ${sec("Upgrades", since?`since ${since}`:"", T?.up?.length?ch(T.up.slice(0,15)):"", since?"No rating upgrades yet.":"Rating changes appear once two mornings of scores have been recorded.")}
     ${sec("Downgrades", since?`since ${since}`:"", T?.down?.length?ch(T.down.slice(0,15)):"", since?"No rating downgrades yet.":"Rating changes appear once two mornings of scores have been recorded.")}
@@ -1273,7 +1273,7 @@ function renderAccount(){
     v.innerHTML=`${banner}<div class="acct-grid"><section class="box asec" style="grid-column:1/-1"><h1 class="serif" style="font-size:clamp(30px,4vw,44px)">${pro?"Start your 14-day Pro trial":"Sign in or create a free account"}</h1>
       <p class="mut" style="margin:8px 0 16px;max-width:60ch">Enter your email and we'll send a link that signs you in. No password, no card. New here? The same link creates your free account.</p>
       ${signinForm(pro?"Start free trial":"Email me a sign-in link")}
-      <ul class="alist">${["Your watchlist and paper portfolio on every device","Email and phone alerts when your stocks change rating","A Monday email on the week and your saved portfolio","Your own invite link: a free month of Pro for each friend who subscribes"].map(x=>`<li>${chk}<span>${x}</span></li>`).join("")}</ul>
+      <ul class="alist">${["Your watchlist and paper portfolio on every device","Email and phone alerts when your stocks change rating","A Monday email on the week and your saved portfolio",...(PROOPEN?["Your own invite link: a free month of Pro for each friend who subscribes"]:[])].map(x=>`<li>${chk}<span>${x}</span></li>`).join("")}</ul>
       <p class="mut" style="font-size:13px;margin-top:14px">By continuing you agree to the <a href="terms">Terms</a> and <a href="privacy">Privacy Policy</a>. <a href="pricing">Compare plans ›</a></p></section></div>`;
     return;
   }
@@ -1289,10 +1289,10 @@ function renderAccount(){
     <section class="box asec"><h2>Plan <span class="rt ${pro?"r-flag":""}" style="margin-left:6px">${pro?"Pro":"Free"}</span></h2><p>${planLine}</p>
       <div class="abtns">${M.billing?planBtns:`<span class="mut">Keel Pro is coming soon. Everything in your free account works today.</span>`}</div><p class="fmsg" id="planmsg" role="status"></p>
       ${pro?"":`<ul class="alist">${["Every alert, by email and on your phone: all your stocks, price targets, insider buys, earnings, new Flagships","The weekly Pro briefing: upgrades, fund buying, insider buys","Export any screen to CSV","Compare up to 10 stocks; saved screens"].map(x=>`<li>${chk}<span>${x}</span></li>`).join("")}</ul>`}</section>
-    <section class="box asec"><h2>Invite friends, get Pro free</h2><p>Friends who join with your link get a month of Pro free. You get a free month each time one subscribes.</p>
+    ${M.billing?`<section class="box asec"><h2>Invite friends, get Pro free</h2><p>Friends who join with your link get a month of Pro free. You get a free month each time one subscribes.</p>
       <div class="reflink"><input readonly value="${esc(M.refLink)}" aria-label="Your invite link" id="reflink"><button class="btn2" data-acct="copyref">Copy</button></div>
       <div style="margin-top:10px">${window.keelShareRow?window.keelShareRow(M.refLink,"I use Keel to check stocks: every US stock scored in the open, every point shown. Here's a free month of Pro:"):""}</div>
-      <p class="mut" style="margin-top:10px;font-size:14px">${M.invited?`${M.invited} ${M.invited===1?"person has":"people have"} joined with your link${M.rewarded?`; ${M.rewarded} subscribed, earning you ${M.rewarded} free month${M.rewarded>1?"s":""}`:""}.`:"No one has joined with your link yet."}</p></section>
+      <p class="mut" style="margin-top:10px;font-size:14px">${M.invited?`${M.invited} ${M.invited===1?"person has":"people have"} joined with your link${M.rewarded?`; ${M.rewarded} subscribed, earning you ${M.rewarded} free month${M.rewarded>1?"s":""}`:""}.`:"No one has joined with your link yet."}</p></section>`:""}
     <section class="box asec"><h2>Emails</h2>
       ${[["alerts","Rating alerts",`An email when a stock in your watchlist changes rating${pro?"":` (first ${M.limits.alerts} stocks)`}`],["digest",pro?"Weekly Pro briefing":"Weekly digest","Monday morning: the week's biggest rating changes"+(pro?", fund buying and insider buys":"")],["news","Product news","New features, a few times a year"]].map(([k,n,d])=>`<label class="tgl"><input type="checkbox" data-pref="${k}" ${M.prefs[k]?"checked":""}><span><b>${n}</b><span class="mut">${d}</span></span></label>`).join("")}</section>
     <section class="box asec"><h2>Notifications</h2><div id="pushbox"><p class="mut">Checking this device…</p></div>

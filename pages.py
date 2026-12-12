@@ -55,9 +55,17 @@ def pct(v, d=2):
 def signed(n): return f"+{n}" if n > 0 else (f"{MINUS}{-n}" if n < 0 else "0")
 def score_txt(v): return (str(v) if float(v).is_integer() else f"{v:.1f}").replace("-", MINUS)
 def ordinal(n): return f"{n}{'th' if 10 <= n % 100 <= 20 else {1:'st',2:'nd',3:'rd'}.get(n % 10, 'th')}"
-SUF = re.compile(r",?\s+(Inc\.?|Incorporated|Corporation|Corp\.?|Company|Co\.?|plc|PLC|Ltd\.?|Limited|Holdings|Group|N\.V\.|S\.A\.|SE|AG|ASA|A/S|L\.P\.|LP)$", re.I)
+SUF = re.compile(r",?\s+(Inc\.?|Incorporated|Corporation|Corp\.?|Company|Co\.?|plc|PLC|Ltd\.?|Limited|Holdings|Group|N\.V\.|NV|S\.A\.|SA|SE|AG|ASA|A/S|L\.P\.|LP)$", re.I)
+SHARECLASS = re.compile(r"\s+(common stock|common shares|ordinary shares|class [a-c] (common|ordinary) (stock|shares)|american depositary shares?( \(.*\))?|new york registry shares|sponsored adr( \([^)]*\))?|adrs?|ads)$", re.I)
+def clean_name(n):   # "Anheuser-Busch Inbev SA Sponsored ADR (Belgium)" -> "Anheuser-Busch Inbev SA"
+    s = re.sub(r",?\s+each represent.*$", "", re.sub(r"\s+", " ", n or "").strip(), flags=re.I)
+    while True:
+        c = SHARECLASS.sub("", s).rstrip(" ,")
+        if c == s or len(c) < 3: return s
+        s = c
+
 def short(n):
-    s = re.sub(r"^The\s+", "", n or "")
+    s = re.sub(r"^The\s+", "", clean_name(n))
     while True:
         c = re.sub(r"\s+(&|and)$", "", SUF.sub("", s))
         if c == s or len(c) < 3: return s
@@ -137,6 +145,13 @@ def update_feed_store(D, rows):
     write("feeds.json", json.dumps(store, separators=(",", ":")))
     return store["items"]
 
+FOOTER_COLS = [("Stocks", [("app", "All stocks"), ("stocks/", "Every stock, A to Z"), ("lists/", "Stock lists"), ("sectors/", "Sectors")]),
+               ("Explore", [("etfs/", "ETFs"), ("compare/", "Comparisons"), ("weekly/", "Weekly changes"), ("analysis/", "Keel by the numbers")]),
+               ("Learn", [("methodology", "How the score works"), ("help", "Help and FAQ"), ("rss/", "Rating changes (RSS)"), ("pricing", "Pricing")]),
+               ("Company", [("contact", "Contact"), ("terms", "Terms of Service"), ("privacy", "Privacy Policy"), ("disclaimer", "Disclaimer")])]
+def footer_links(up):   # the same footer on stock pages and every generated page: four equal columns, like the main site's
+    return '<div class="fcols">' + "".join(f'<div><h2>{h}</h2>' + "".join(f'<a href="{up}{u}">{n}</a>' for u, n in links) + "</div>" for h, links in FOOTER_COLS) + "</div>"
+
 def rfc822(iso):
     try: return format_datetime(datetime.fromisoformat(iso))
     except (TypeError, ValueError): return format_datetime(datetime.now(timezone.utc))
@@ -152,7 +167,7 @@ def rss(title, link, desc, items, self_url):
         out.append(f"<item><title>{e(it['t'])} {verb} to {e(it['to'])} ({e(short(it['n']))})</title>"
                    f"<link>{e(page)}</link><guid isPermaLink=\"false\">{e(it['t'])}-{e(it['since'])}-{e(it['to'])}</guid>"
                    f"<pubDate>{rfc822(it['at'])}</pubDate>"
-                   f"<description>{e(it['n'])} moved from {e(it['from'])} to {e(it['to'])}: Keel Score "
+                   f"<description>{e(clean_name(it['n']))} moved from {e(it['from'])} to {e(it['to'])}: Keel Score "
                    f"{e(score_txt(it['s0']))} to {e(score_txt(it['s1']))}. Ratings rank every US-listed stock each day; "
                    f"this is not investment advice.</description></item>")
     out.append("</channel></rss>")
@@ -295,7 +310,7 @@ ul.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:
 .btn2{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid var(--line2);border-radius:10px;color:var(--soft);text-decoration:none;font-weight:500;line-height:1}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
 footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mut);font-size:13px}footer a{color:var(--soft);text-decoration:none}footer a:hover{color:var(--ink)}
-footer .fl{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:14px}footer .fl a{min-height:32px;display:inline-flex;align-items:center}
+footer .fl{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:14px}footer .fl a{min-height:32px;display:inline-flex;align-items:center}footer .fcols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 24px;margin-bottom:22px}footer .fcols h2{margin:0 0 6px;font-size:12px;font-weight:600;line-height:1.4;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}footer .fcols a{display:flex;align-items:center;min-height:32px;font-size:14px;color:var(--soft);text-decoration:none}footer .fcols a:hover{color:var(--ink)}@media (max-width:640px){footer .fcols{grid-template-columns:repeat(2,minmax(0,1fr))}}
 footer .fb{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 18px;border-top:1px solid var(--line);margin-top:16px;padding-top:12px}footer .fb a{color:var(--brand-ink);font-weight:600}
 .cols{display:grid;grid-template-columns:minmax(0,1fr);column-gap:28px;align-items:start}
 @media(min-width:1000px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;align-items:end}.top .grades{margin-top:0}}
@@ -411,7 +426,7 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 {EXTRA["seo"].stock_extras(r, url) if EXTRA.get("seo") else ""}
 <p class="mut" style="margin-top:26px;font-size:13px">The Keel Score adds up seven company checks from SEC filings and fourteen chart checks. Ratings come from where the score falls among all US-listed stocks each day. <a href="../../app#how">How the score works</a>.</p>
 </main>
-<footer><div class="wrap"><p class="fl"><a href="../../app">All {total:,} stocks</a><a href="../../app#today">What changed today</a><a href="../../app#map">Market map</a><a href="../../feed.xml">Rating alerts (RSS)</a><a href="../../app#how">How the score works</a><a href="../../app#sources">Data sources</a><a href="../../pricing">Pricing</a><a href="../../terms">Terms</a><a href="../../privacy">Privacy</a><a href="../../disclaimer">Disclaimer</a><a href="../../contact">Contact</a></p>
+<footer><div class="wrap">{footer_links("../../")}
 <p>Keel is published by Gizlen Global LLC, which is not a registered investment adviser or broker-dealer. Keel publishes general research from public data, the same for every reader; it is not personalized investment advice, and nothing here is a recommendation to buy or sell any security. Investing involves risk, including loss of principal. Past performance does not guarantee future results. Prices can be delayed.</p>
 <p class="fb"><span>© {datetime.now().year} Gizlen Global LLC</span><span>Powered by <a href="https://www.gizlenglobal.com/" target="_blank" rel="noopener">Gizlen Global</a></span></p></div></footer>
 </body></html>"""
