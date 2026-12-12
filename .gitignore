@@ -28,3 +28,10 @@ site/etf_holdings.json
 site/social_state.json
 site/stats.json
 site/analysis/
+
+# Pro modules live in the private repository sgberlin/keel-pro (copied in during builds); never commit them here
+prox.py
+redflags.py
+lenses.py
+insider_hist.py
+.pro/
