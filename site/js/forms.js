@@ -73,7 +73,14 @@
   async function submit(path, data) {
     const proof = await prepare();
     pending = null;                     // a challenge is good for one submission
-    return api(path, Object.assign({}, data, proof));
+    try { return await api(path, Object.assign({}, data, proof)); }
+    catch (e) {
+      // The server refuses a form sent within a second of its challenge (bots are that fast; so is autofill).
+      // It hasn't used the challenge yet, so wait a moment and send the same form again.
+      if (e.code !== "fast") throw e;
+      await new Promise(r => setTimeout(r, 1300));
+      return api(path, Object.assign({}, data, proof));
+    }
   }
   const validEmail = v => /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/i.test(v) && v.length <= 254;
   const ref = () => { const r = window.KeelStore?.get("ref", null); return r && Date.now() - r.t < 30 * 864e5 ? r.c : ""; };
