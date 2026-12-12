@@ -57,9 +57,12 @@ def signed(n): return f"+{n}" if n > 0 else (f"{MINUS}{-n}" if n < 0 else "0")
 def score_txt(v): return (str(v) if float(v).is_integer() else f"{v:.1f}").replace("-", MINUS)
 def ordinal(n): return f"{n}{'th' if 10 <= n % 100 <= 20 else {1:'st',2:'nd',3:'rd'}.get(n % 10, 'th')}"
 SUF = re.compile(r",?\s+(Inc\.?|Incorporated|Corporation|Corp\.?|Company|Co\.?|plc|PLC|Ltd\.?|Limited|Holdings|Group|N\.V\.|NV|S\.A\.|SA|SE|AG|ASA|A/S|L\.P\.|LP)$", re.I)
-SHARECLASS = re.compile(r"\s+(common stock|common shares|ordinary shares|class [a-c] (common|ordinary) (stock|shares)|american depositary shares?( \(.*\))?|new york registry shares|sponsored adr( \([^)]*\))?|adrs?|ads)$", re.I)
+SHARECLASS = re.compile(r"\s+(common stock|common shares|(subordinate |multiple |restricted )?voting shares|ordinary shares|class [a-c] (common|ordinary) (stock|shares)|american depositary shares?( \(.*\))?|new york registry shares|sponsored adr( \([^)]*\))?|adrs?|ads)$", re.I)
 def clean_name(n):   # "Anheuser-Busch Inbev SA Sponsored ADR (Belgium)" -> "Anheuser-Busch Inbev SA"
-    s = re.sub(r",?\s+each represent.*$", "", re.sub(r"\s+", " ", n or "").strip(), flags=re.I)
+    s = re.sub(r",?\s+\(?each represent.*$|\s+(sponsored\s+)?ad[rs]s?\s+represent.*$", "", re.sub(r"\s+", " ", n or "").strip(), flags=re.I)
+    w = s.split()   # some filings repeat the name ("Grupo Aeroportuario ... S.A. B. de C.V. Grupo Aeroportuario ..."): keep the first
+    for i in range(3, len(w) - 2):
+        if w[i:i + 3] == w[:3]: s = " ".join(w[:i]); break
     while True:
         c = SHARECLASS.sub("", s).rstrip(" ,")
         if c == s or len(c) < 3: return s
@@ -68,7 +71,7 @@ def clean_name(n):   # "Anheuser-Busch Inbev SA Sponsored ADR (Belgium)" -> "Anh
 def short(n):
     s = re.sub(r"^The\s+", "", clean_name(n))
     while True:
-        c = re.sub(r"\s+(&|and)$", "", SUF.sub("", s))
+        c = re.sub(r"\s+(&|and)$", "", SUF.sub("", re.sub(r"\s*\((Holding Company|The)\)$", "", s)))
         if c == s or len(c) < 3: return s
         s = c
 
@@ -381,12 +384,26 @@ def valuation_section(t):
         li.append(f'<li><span><b>Free-cash-flow yield {v["fy"]:.1f}%.</b> Higher than {v["c"][2]}% of {grp} and {v["m"][2]}% of all stocks.</span></li>')
     return head + f'<ul class="list">{"".join(li)}</ul><p class="mut" style="font-size:13px;margin:8px 0 0">Compared with {v["n"]:,} {grp}. Cheap isn\'t automatically good: a low price often reflects real problems.</p>'
 
+def fit(*parts, limit=160):
+    """A search-result description: the first part, then each further part that still fits within the limit."""
+    out = parts[0]
+    for p in parts[1:]:
+        if len(out) + 1 + len(p) <= limit: out += " " + p
+    return out
+
+def stock_title(t, nm, r):
+    """Under about 65 characters, so search results show it whole: the short company name, then without it."""
+    s = f"{t} Keel Score: {score_txt(r['score'])} ({r['rating']})"
+    for cand in (f"{s} · {nm} stock rating", f"{s} · {nm} stock", f"{s} · {t} stock rating"):
+        if len(cand) <= 65: return cand
+    return f"{s} · {t} stock rating"
+
 def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
     t, nm = r["t"], short(r["n"])
     url = f"{BASE}/stocks/{t}/"
-    desc = (f"{nm} ({t}) has a Keel Score of {score_txt(r['score'])}, rated {r['rating']} and ranked {ordinal(r['rank'])} "
-            f"of {total:,} US-listed stocks. Grades: " + ", ".join(f"{g} {x if x != '-' else 'n/a'}" for g, x in zip(GRADES, r["g"] or "-----"))
-            + ". Free, with every point shown.")
+    grades = ", ".join(f"{g} {x if x != '-' else 'n/a'}" for g, x in zip(GRADES, r["g"] or "-----"))
+    desc = fit(f"{nm} ({t}): Keel Score {score_txt(r['score'])}, rated {r['rating']}, {ordinal(r['rank'])} of {total:,} US stocks.",
+               f"Grades: {grades}.", "Every point shown.")
     img = og_url(f"{t}.png") if has_og else og_url("keel.png")
     comp = []
     for i, x in enumerate(r["f"]):
@@ -442,7 +459,7 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
           "about": {"@type": "Corporation", "name": r["n"], "tickerSymbol": t}, "dateModified": D.get("asOf")}
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{e(t)} Keel Score: {e(score_txt(r['score']))} ({e(r['rating'])}) · {e(nm)} stock rating</title>
+<title>{e(stock_title(t, nm, r))}</title>
 <meta name="description" content="{e(desc)}">
 <link rel="canonical" href="{e(url)}">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Keel"><meta property="og:url" content="{e(url)}">
@@ -480,9 +497,9 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 ORG = {"@type": "Organization", "@id": "https://www.gizlenglobal.com/#org", "name": "Gizlen Global LLC", "url": "https://www.gizlenglobal.com/",
        "email": "info@keelratings.com", "address": {"@type": "PostalAddress", "addressLocality": "Ridgefield", "addressRegion": "NJ", "addressCountry": "US"}}
 STATIC_PAGES = {
-    "index.html": ("/", "Keel · every US stock, scored in the open", "Keel rates every US-listed stock every day from SEC filings, the price chart and insider buying, and shows every point behind each score. Free to start; Pro is $9 a month."),
+    "index.html": ("/", "Keel · every US stock, scored in the open", "Keel rates every US-listed stock every day from SEC filings, the price chart and insider buying, and shows every point behind each score. Free to use."),
     "app.html": ("/app", "Keel · stock rankings, live", "Rankings of every US-listed stock by the Keel Score: filters, plain-English screens, market map, fund ownership, short selling, dividends and more."),
-    "pricing.html": ("/pricing", "Keel pricing · free, or Pro for $15 a month", "Keel is free without signing up. A free account syncs your watchlist and sends alerts; Pro adds unlimited alerts, CSV export and the weekly Pro briefing for $9 a month or $79 a year."),
+    "pricing.html": ("/pricing", "Keel pricing · free, or Pro for $15 a month", "Keel is free without signing up. Pro, $15 a month or $129 a year, adds unlimited alerts, the portfolio X-ray, earnings surprises and CSV export."),
     "methodology.html": ("/methodology", "How the Keel Score works · methodology", "The Keel Score adds up company checks from SEC filings and fourteen chart checks. Every point, every threshold and every data source, explained."),
     "terms.html": ("/terms", "Terms of Service · Keel", "The terms for using Keel and Keel Pro, published by Gizlen Global LLC."),
     "privacy.html": ("/privacy", "Privacy Policy · Keel", "What Keel collects, why, and your choices. No ads, and we never sell your data."),
