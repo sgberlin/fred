@@ -83,7 +83,7 @@ c, me = call(A, "/api/prefs", {"news": True, "digest": False}); ok(me["prefs"] =
 c, j = call(A, "/api/trial", {}); ok(c == 400 and j.get("code") == "trial", "second trial refused")
 c, j = call(A, "/api/checkout", {"bill": "year"}); ok(c == 200 and j["url"].startswith("https://checkout.stripe.com"), "checkout session created")
 log = open("/tmp/stripemock/log").read()
-ok("trial_end" in log and "price_y" in log and "client_reference_id" in log and "customer_email" in log, "checkout carries trial end, yearly price, user id")
+ok("trial_end" in log and "price_f" in log and "client_reference_id" in log and "customer_email" in log, "checkout carries trial end, founding yearly price, user id")
 c, j = call(A, "/api/portal", {}); ok(c == 400 and j.get("code") == "nocustomer", "portal needs a customer first")
 # Stripe webhooks
 c, j = webhook(A, {"id": "evt_1", "type": "checkout.session.completed", "data": {"object": {"customer": "cus_1", "subscription": "sub_1", "client_reference_id": "1"}}})

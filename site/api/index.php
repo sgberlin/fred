@@ -178,7 +178,7 @@ try {
         same_origin(); $u = require_user(); $b = body();
         if (!payments_open()) fail(503, 'Keel Pro is coming soon.', 'nobilling');
         if (in_array($u['sub_status'] ?? '', ['active', 'trialing', 'past_due'], true)) fail(400, 'You already have Pro. Use Manage billing to change it.', 'dup');
-        $price = ($b['bill'] ?? 'year') === 'month' ? cfg('stripe.price_month') : (founding_open() ? cfg('stripe.price_founding') : cfg('stripe.price_year'));
+        $price = ($b['bill'] ?? 'year') === 'month' ? cfg('stripe.price_month') : (founding_for($u) ? cfg('stripe.price_founding') : cfg('stripe.price_year'));
         if (!$price) fail(503, 'Billing is not set up yet.', 'nobilling');
         $p = ['mode' => 'subscription', 'line_items' => [['price' => $price, 'quantity' => 1]], 'client_reference_id' => (string)$u['id'],
               'success_url' => site() . '/app#account?paid=1', 'cancel_url' => site() . '/app#account?cancelled=1',

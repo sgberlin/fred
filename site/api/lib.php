@@ -17,6 +17,8 @@ const PRO_OPEN = false;
 // before founding_until if that is set); Stripe renews each subscription at its own price, so they keep it while subscribed.
 const PRO_MONTH = 15; const PRO_YEAR = 129; const PRO_FOUNDING = 79;
 function founding_open(): bool { if (!cfg('stripe.price_founding', '')) return false; $u = (string)cfg('founding_until', ''); return $u === '' || date('Y-m-d') <= $u; }
+// The founding price is for a member's first subscription only: anyone who has ever had one (even if cancelled) resubscribes at the regular price.
+function founding_for(array $u): bool { return founding_open() && !$u['stripe_sub'] && !kv_get('subbed|' . (int)$u['id']); }
 function payments_open(): bool { return (PRO_OPEN || cfg('pro_open', false) === true) && (bool)cfg('stripe.secret'); }   // pro_open: tests only
 const GIFT_DAYS = 30;
 
@@ -199,7 +201,7 @@ function me(array $u): array {
         'prefs' => ['digest' => (bool)$u['digest'], 'alerts' => (bool)$u['alerts'], 'news' => (bool)$u['news']],
         'limits' => ['alerts' => $pro ? null : FREE_ALERTS, 'compare' => $pro ? 10 : 4],
         'data' => $u['data'] ? json_decode((string)$u['data'], true) : null, 'dataUpdated' => (int)$u['data_updated'] ?: null,
-        'billing' => payments_open(), 'prices' => ['month' => PRO_MONTH, 'year' => PRO_YEAR, 'founding' => founding_open() ? PRO_FOUNDING : null],
+        'billing' => payments_open(), 'prices' => ['month' => PRO_MONTH, 'year' => PRO_YEAR, 'founding' => founding_for($u) ? PRO_FOUNDING : null],
         'pushDevices' => (int)(one('SELECT COUNT(*) n FROM push_subs WHERE user_id=?', [(int)$u['id']])['n'] ?? 0),
     ];
 }
