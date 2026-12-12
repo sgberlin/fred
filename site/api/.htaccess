@@ -1,6 +1,6 @@
 # Keel accounts API: every request goes to index.php; the helper files can't be opened directly.
 Options -Indexes
-<FilesMatch "^(lib|billing|cron|push|notify|mcp)\.php$">
+<FilesMatch "^(lib|billing|cron|push|notify|mcp|tick)\.php$">
   Require all denied
 </FilesMatch>
 <IfModule mod_headers.c>

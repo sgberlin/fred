@@ -377,3 +377,31 @@ function stripe_verify(string $payload, string $header): bool {
     foreach ($sigs as $s) if (hash_equals($exp, $s)) return true;
     return false;
 }
+
+// ---------- starting the data refresh on GitHub ----------
+// GitHub's own schedule starts runs late or skips them when it's busy. If config.php has a GitHub token
+// ('github' => ['token' => ..., 'repo' => 'sgberlin/fred']; fine-grained, Actions read and write on that repository
+// only), the site's cron starts the workflow itself: at most every 14 minutes, never while a run is queued or
+// running. The workflow picks the job by the clock (mode "auto"). Without a token nothing happens.
+function gh_api(string $method, string $path, ?array $body = null): array {
+    $ch = curl_init('https://api.github.com' . $path);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20, CURLOPT_CUSTOMREQUEST => $method,
+        CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . cfg('github.token'), 'Accept: application/vnd.github+json', 'X-GitHub-Api-Version: 2022-11-28',
+                               'User-Agent: keelratings.com', 'Content-Type: application/json'],
+        CURLOPT_POSTFIELDS => $body === null ? null : json_encode($body)]);
+    $res = curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+    return [$code, json_decode((string)$res, true) ?: []];
+}
+function gh_tick(): string {
+    if (!cfg('github.token', '')) return 'no token';
+    $repo = (string)cfg('github.repo', 'sgberlin/fred'); $wf = (string)cfg('github.workflow', 'nightly.yml');
+    if (now() - (int)kv_get('gh_tick_at', 0) < 14 * 60) return 'too soon';
+    foreach (['in_progress', 'queued'] as $st) {
+        [$c, $j] = gh_api('GET', "/repos/$repo/actions/workflows/$wf/runs?status=$st&per_page=1");
+        if ($c === 200 && ($j['total_count'] ?? 0) > 0) return "a run is $st";
+    }
+    [$c] = gh_api('POST', "/repos/$repo/actions/workflows/$wf/dispatches", ['ref' => 'main', 'inputs' => ['mode' => 'auto']]);
+    if ($c === 204) { kv_set('gh_tick_at', now()); return 'started'; }
+    error_log("keel github dispatch: HTTP $c");
+    return "HTTP $c";
+}

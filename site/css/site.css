@@ -304,3 +304,5 @@ kbd{display:inline-block;min-width:1.6em;padding:1px 6px;border:1px solid var(--
 @media (max-width:640px){.doc ul.tries{grid-template-columns:1fr}}
 .doc table.views td:first-child{white-space:nowrap}
 .doc .faqs{margin:18px 0 0;max-width:none}
+.late{color:var(--coral)}
+.doc b.ok{color:var(--teal)}.doc b.late{color:var(--coral)}
