@@ -52,8 +52,8 @@ function reward_inviter(array $u): void {
         $how = 'We\'ve added a month of free Pro to your account.';
     }
     $html = email_html('You earned a month of Keel Pro', '<p style="margin:0">Someone you invited just subscribed to Keel Pro. Thank you for spreading the word!</p><p>' . esc($how) . '</p>'
-        . button(site() . '/app#account', 'See your invites'));
-    send_mail($r['email'], 'You earned a month of Keel Pro', $html, "Someone you invited just subscribed to Keel Pro. $how\n\n" . site() . "/app#account\n\n" . cfg('mail.address', ''));
+        . button(site() . '/app#account', 'See your invites'), null, ['address' => false]);
+    send_mail($r['email'], 'You earned a month of Keel Pro', $html, "Someone you invited just subscribed to Keel Pro. $how\n\n" . site() . "/app#account");
 }
 
 function handle_stripe_event(array $ev): void {

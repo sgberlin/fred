@@ -237,7 +237,7 @@ def og_images(rows, D):
     return made
 
 # ---------- stock pages ----------
-CSS = """:root{color-scheme:dark;--bg:light-dark(#f5f6f9,#0b1020);--card:light-dark(#fff,#121a2e);--card2:light-dark(#eef1f6,#182238);--ink:light-dark(#121826,#e8ecf4);--soft:light-dark(#3a4356,#c3cbdb);--mut:light-dark(#5f6b82,#8f9bb3);--line:light-dark(#dfe3ec,#24304a);--line2:light-dark(#cfd5e2,#2f3d5a);--brand:light-dark(#b7862b,#dcae4f);--brand-ink:light-dark(#8a5f0e,#e2b75c);--brandbg:light-dark(#f6ecd6,#2a2513);--brand2:light-dark(#7a5410,#efcd84);--on-brand:#151004;--teal:light-dark(#12805f,#45c48e);--teal2:light-dark(#0b5e46,#7fd9ae);--tealbg:light-dark(#e1f3ea,#12291f);--coral:light-dark(#b8432a,#ff7b72);--coralbg:light-dark(#fbe8e2,#35191a);--amb:light-dark(#a8551a,#f2a46b);--slate:light-dark(#4c5d7d,#9fb0d0);--slatebg:light-dark(#e6ebf4,#1c2540);--on-solid:light-dark(#fff,#0b1020)}
+CSS = """:root{color-scheme:dark;--bg:light-dark(#f5f6f9,#0b1020);--card:light-dark(#fff,#121a2e);--card2:light-dark(#eef1f6,#182238);--ink:light-dark(#121826,#e8ecf4);--soft:light-dark(#3a4356,#c3cbdb);--mut:light-dark(#5f6b82,#8f9bb3);--line:light-dark(#dfe3ec,#24304a);--line2:light-dark(#cfd5e2,#2f3d5a);--brand:light-dark(#b7862b,#dcae4f);--brand-fill:#dcae4f;--brand-fill-hi:#e8bf66;--brand-ink:light-dark(#8a5f0e,#e2b75c);--brandbg:light-dark(#f6ecd6,#2a2513);--brand2:light-dark(#7a5410,#efcd84);--on-brand:#151004;--teal:light-dark(#12805f,#45c48e);--teal2:light-dark(#0b5e46,#7fd9ae);--tealbg:light-dark(#e1f3ea,#12291f);--coral:light-dark(#b8432a,#ff7b72);--coralbg:light-dark(#fbe8e2,#35191a);--amb:light-dark(#a8551a,#f2a46b);--slate:light-dark(#4c5d7d,#9fb0d0);--slatebg:light-dark(#e6ebf4,#1c2540);--on-solid:light-dark(#fff,#0b1020)}
 :root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Instrument Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:var(--brand-ink)}.wrap{margin:0 auto;padding:0 clamp(14px,2.5vw,40px)}
@@ -250,7 +250,7 @@ h1 .lg{width:44px;height:44px;border-radius:11px;background:#fff;object-fit:cont
 .ring{position:relative;width:96px;height:96px;flex:none}.ring svg{position:absolute;inset:0}
 .ring span{position:absolute;inset:0;display:grid;place-items:center;font:400 44px/1 "Instrument Serif",Georgia,serif}
 .rt{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 14px;border-radius:999px;font-size:15px;font-weight:600;line-height:1}
-.r-flag{background:var(--brand);color:var(--on-brand)}.r-steady{background:var(--card2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}.r-sound{background:var(--card2);color:var(--soft)}.r-fair{background:transparent;color:var(--mut);box-shadow:inset 0 0 0 1px var(--line2)}.r-choppy{background:var(--coralbg);color:var(--coral)}.r-rough{background:var(--coral);color:var(--on-solid)}
+.r-flag{background:var(--brand-fill);color:var(--on-brand)}.r-steady{background:var(--card2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}.r-sound{background:var(--card2);color:var(--soft)}.r-fair{background:transparent;color:var(--mut);box-shadow:inset 0 0 0 1px var(--line2)}.r-choppy{background:var(--coralbg);color:var(--coral)}.r-rough{background:var(--coral);color:var(--on-solid)}
 .grades{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:22px}
 .grades div{background:var(--card);padding:12px;text-align:center}.grades b{display:block;font-size:26px;line-height:1.1}.grades span{font-size:12px;color:var(--mut);font-weight:600}
 .gA{color:var(--ink)}.gB{color:var(--ink)}.gC{color:var(--mut)}.gD,.gF{color:var(--coral)}.g-{color:var(--mut)}
@@ -260,7 +260,7 @@ ul.list .pt{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600}
 ul.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px}ul.checks li:nth-child(2){border-top:0}
 @media(min-width:1000px) and (max-width:1400px){ul.checks{grid-template-columns:minmax(0,1fr)}ul.checks li:nth-child(2){border-top:1px solid var(--line)}}ul.checks li>span:first-child{font-weight:700;width:14px;flex:none}
 @media(max-width:560px){ul.checks{grid-template-columns:minmax(0,1fr)}ul.checks li:nth-child(2){border-top:1px solid var(--line)}}
-.cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:10px;background:var(--brand);color:var(--on-brand);font-weight:600;text-decoration:none;line-height:1}
+.cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:10px;background:var(--brand-fill);color:var(--on-brand);font-weight:600;text-decoration:none;line-height:1}
 .btn2{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid var(--line2);border-radius:10px;color:var(--soft);text-decoration:none;font-weight:500;line-height:1}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
 footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mut);font-size:13px}footer a{color:var(--soft);text-decoration:none}footer a:hover{text-decoration:underline}

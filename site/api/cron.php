@@ -235,8 +235,8 @@ if ($only === 'all' || $only === 'reminders') {
     }
     foreach (q("SELECT * FROM users WHERE sub_interval='year' AND sub_status='active' AND cancel_at_end=0 AND period_end BETWEEN ? AND ? AND reminded <> period_end", [now() + 6 * 86400, now() + 7 * 86400])->fetchAll() as $u) {
         $d = et((int)$u['period_end'])->format('F j, Y');
-        $html = email_html('Your Keel Pro renews soon', "<p style=\"margin:0\">Your yearly Keel Pro subscription renews on <b>$d</b> at your current price. Nothing to do if you'd like to keep it. To cancel or switch to monthly, use Manage billing in your account before then.</p>" . button(site() . '/app#account', 'Manage billing'));
-        if (send_mail($u['email'], 'Keel Pro renews on ' . $d, $html, "Your yearly Keel Pro subscription renews on $d. Manage or cancel: " . site() . "/app#account\n\n" . cfg('mail.address', ''))) { q('UPDATE users SET reminded=? WHERE id=?', [(int)$u['period_end'], (int)$u['id']]); $n++; }
+        $html = email_html('Your Keel Pro renews soon', "<p style=\"margin:0\">Your yearly Keel Pro subscription renews on <b>$d</b> at your current price. Nothing to do if you'd like to keep it. To cancel or switch to monthly, use Manage billing in your account before then.</p>" . button(site() . '/app#account', 'Manage billing'), null, ['address' => false]);
+        if (send_mail($u['email'], 'Keel Pro renews on ' . $d, $html, "Your yearly Keel Pro subscription renews on $d. Manage or cancel: " . site() . "/app#account")) { q('UPDATE users SET reminded=? WHERE id=?', [(int)$u['period_end'], (int)$u['id']]); $n++; }
     }
     if ($n) log_line("reminders: $n emails");
 }

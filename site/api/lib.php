@@ -216,7 +216,10 @@ function unsub_link(int $uid, string $kind): string {
 const EMAIL_SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const EMAIL_SERIF = "Georgia,'Times New Roman',serif";
 function email_html(string $title, string $bodyHtml, ?string $unsub = null, array $o = []): string {
-    $addr = esc((string)cfg('mail.address', 'Gizlen Global LLC, Ridgefield, NJ, USA'));
+    // The postal address is required in marketing email (CAN-SPAM): the Monday email, alerts and the trial reminder.
+    // Account emails (sign-in codes, renewal notices, invite rewards) show only the company name.
+    $full = (string)cfg('mail.address', 'Gizlen Global LLC, Ridgefield, NJ, USA');
+    $addr = esc(($o['address'] ?? true) ? $full : trim(explode(',', $full)[0]));
     $site = esc(site());
     $pre = isset($o['pre']) ? '<div style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:#f5f6f9">'
         . esc((string)$o['pre']) . str_repeat('&#847;&zwnj;&nbsp;', 60) . '</div>' : '';
@@ -255,7 +258,7 @@ function email_html(string $title, string $bodyHtml, ?string $unsub = null, arra
         . '</td></tr></table></body></html>';
 }
 function button(string $href, string $label): string {
-    return '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 4px"><tr><td class="btn" style="background:#b7862b;border-radius:10px">'
+    return '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 4px"><tr><td class="btn" style="background:#dcae4f;border-radius:10px">'
         . '<a href="' . esc($href) . '" class="btn" style="display:inline-block;padding:13px 24px;color:#151004;font-weight:600;font-size:16px;text-decoration:none;border-radius:10px">' . esc($label) . '</a></td></tr></table>';
 }
 // email building blocks: a section heading, rows of [left html, right html], a small note, a summary of key numbers
