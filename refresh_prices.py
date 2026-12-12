@@ -242,6 +242,7 @@ def main(site, fund_src=None):
         return r(pick(-5)), r(pick(-21)), r(pick(y0) if y0 is not None and y0 < len(c) else None)
 
     rows = []
+    pctx = {}   # what prox.py needs to re-score a stock at another price
     fxr = F.get("fx", {})
     for row in F["rows"]:
         t, name, sec, fy, f, eps, px0, cap0 = row[:8]
@@ -254,6 +255,7 @@ def main(site, fund_src=None):
         bits, passed, r6 = T.checks(b, px, spy_ratio)
         mom = (passed - 7) if passed is not None else 0
         total = sum(x[0] for x in f if x) + mom
+        pctx[t] = (b, eps, cap, ni, 1.0 if ccy == "USD" else fxr.get(ccy))
         volx = round((p["vol"] / frac) / (b["av"] * 1000), 1) if p and p.get("live") and b and b.get("av") else None
         rows.append({"cik": row[9] if len(row) > 9 else None, "ccy": ccy, "ins": ins.get(t),
                      "t": t, "n": name, "s": (p or {}).get("sec") or sec, "i": short_industry((p or {}).get("ind")),
@@ -268,6 +270,11 @@ def main(site, fund_src=None):
     for r in rows:
         r["under"] = bisect.bisect_left(scores, r["score"])
     cut = [[lab, scores[max(0, min(n - 1, int(n * (1 - share))))]] for lab, share in LABELS]
+    try:   # how close each stock is to its next rating (prox.py)
+        import prox
+        prox.write(site, now.isoformat(timespec="seconds"), prox.compute(rows, pctx, cut, "Rough", T, valuation, spy_ratio))
+    except Exception as ex:
+        print("rating distances skipped:", ex, flush=True)
     by_ind = {}
     for r in rows:
         by_ind.setdefault(r["i"] or r["s"] or "Other", []).append(r)

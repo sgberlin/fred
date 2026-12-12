@@ -211,7 +211,7 @@ function me(array $u): array {
         'prefs' => ['digest' => (bool)$u['digest'], 'alerts' => (bool)$u['alerts'], 'news' => (bool)$u['news']],
         'limits' => ['alerts' => $pro ? null : FREE_ALERTS, 'compare' => $pro ? 10 : 4],
         'data' => $u['data'] ? json_decode((string)$u['data'], true) : null, 'dataUpdated' => (int)$u['data_updated'] ?: null,
-        'billing' => payments_open(), 'prices' => ['month' => PRO_MONTH, 'year' => PRO_YEAR, 'founding' => founding_for($u) ? PRO_FOUNDING : null],
+        'billing' => payments_open(), 'waiting' => (bool)kv_get('prowait|' . (int)$u['id']), 'prices' => ['month' => PRO_MONTH, 'year' => PRO_YEAR, 'founding' => founding_for($u) ? PRO_FOUNDING : null],
         'pushDevices' => (int)(one('SELECT COUNT(*) n FROM push_subs WHERE user_id=?', [(int)$u['id']])['n'] ?? 0),
     ];
 }
@@ -405,3 +405,6 @@ function gh_tick(): string {
     error_log("keel github dispatch: HTTP $c");
     return "HTTP $c";
 }
+
+// "Tell me when Pro opens": kv prowait|<user id> = when they asked; cron.php emails them once the day Pro opens.
+function pro_wait(int $uid): void { if (!kv_get("prowait|$uid")) kv_set("prowait|$uid", now()); }
