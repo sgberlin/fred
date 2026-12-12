@@ -58,8 +58,8 @@ try {
         $html = email_html($subj, '<p style="margin:0">' . esc($lead) . '</p>'
               . '<p style="margin:18px 0 4px;color:#5f6b82;font-size:14px">Type this code where you signed up:</p><p style="margin:0;font:700 34px/1.2 ui-monospace,Menlo,monospace;letter-spacing:6px;color:#121826">' . $codeShow . '</p>'
               . '<p style="margin:18px 0 0;color:#5f6b82;font-size:14px">Or open Keel with this button:</p>' . button($link, $exists ? 'Sign in to Keel' : 'Confirm and continue')
-              . '<p style="color:#5f6b82;font-size:14px;margin:0">The code and button work once, for ' . TOKEN_MINUTES . ' minutes. Keel will never ask you for this code by phone or chat. If you didn\'t ask for it, ignore this email and nothing will happen.</p>');
-        $text = "$lead\n\nYour code: $codeShow\n\nOr open: $link\n\nThe code and link work once, for " . TOKEN_MINUTES . " minutes. Keel will never ask you for this code by phone or chat. If you didn't ask for it, ignore this email.\n\n" . cfg('mail.address', 'Gizlen Global LLC, Ridgefield, NJ');
+              . '<p style="color:#5f6b82;font-size:14px;margin:0">The code and button work once, for ' . TOKEN_MINUTES . ' minutes. Keel will never ask you for this code by phone or chat. If you didn\'t ask for it, ignore this email and nothing will happen.</p>', null, ['address' => false]);
+        $text = "$lead\n\nYour code: $codeShow\n\nOr open: $link\n\nThe code and link work once, for " . TOKEN_MINUTES . " minutes. Keel will never ask you for this code by phone or chat. If you didn't ask for it, ignore this email.\n\nKeel · " . trim(explode(',', (string)cfg('mail.address', 'Gizlen Global LLC'))[0]);
         if (!send_mail($email, $subj, $html, $text)) fail(502, 'We couldn\'t send the email just now. Please try again in a minute.', 'mail');
         out(['ok' => true]);
     }
@@ -212,7 +212,7 @@ try {
         if (limited('ct|' . ip_key(), 5, 3600) || limited('ce|' . h($email), 5, 86400)) fail(429, 'Thanks, we have your messages. Please wait a bit before sending more.', 'rate');
         $sub = "Keel contact: $topic" . ($name ? " from $name" : '');
         $text = "From: " . ($name ?: '(no name)') . " <$email>\nTopic: $topic\n\n$msg\n";
-        $ok = send_mail((string)cfg('contact_to'), $sub, email_html($sub, '<pre style="white-space:pre-wrap;font:15px/1.5 inherit">' . esc($text) . '</pre>'), $text, ['Reply-To' => $email]);
+        $ok = send_mail((string)cfg('contact_to'), $sub, email_html($sub, '<pre style="white-space:pre-wrap;font:15px/1.5 inherit">' . esc($text) . '</pre>', null, ['address' => false]), $text, ['Reply-To' => $email]);
         if (!$ok) fail(502, 'We couldn\'t send that just now. Please email info@keelratings.com.', 'mail');
         out(['ok' => true]);
     }
