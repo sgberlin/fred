@@ -46,7 +46,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 
 <style>
 header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-header .wrap{display:flex;align-items:center;gap:12px;min-height:64px;flex-wrap:wrap}
+header .wrap{display:flex;align-items:center;gap:6px 20px;min-height:64px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none}
 .brand b{font-size:20px;font-weight:700;letter-spacing:-.01em}
 .brand small{display:block;color:var(--mut);font-size:12px;line-height:1.2}
@@ -79,7 +79,7 @@ header nav a{flex:none}
 </style>
 <header><div class="wrap">
   <a class="brand" href="#rankings" aria-label="Keel home"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="var(--brand)"/><path d="M6 13h22l-3.5 7.5a3 3 0 0 1-2.7 1.7H12.2a3 3 0 0 1-2.7-1.7Z" fill="var(--on-brand)"/><path d="M17 22.2v6.3" stroke="var(--on-brand)" stroke-width="2.6" stroke-linecap="round"/><path d="M17 6v6.2M17 6l5.5 6.2H17" fill="var(--on-brand)" stroke="var(--on-brand)" stroke-width="1.4" stroke-linejoin="round"/></svg>
-    <span><b>Keel</b><small id="ranked">The open stock score</small></span></a>
+    <b>Keel</b></a>
   <nav aria-label="Views"><a href="#rankings">Rankings</a><a href="#today">Today</a><a href="#economy">Economy</a><a href="#record">Track record</a><a href="#portfolio">Portfolio</a><a href="#map">Map</a><a href="#etfs">ETFs</a><a href="#crypto">Crypto</a><a href="#earnings">Earnings</a></nav>
   <div class="jump"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M11 11l4 4" stroke="currentColor" stroke-width="1.6"/></svg>
     <input id="jq" role="combobox" aria-expanded="false" aria-controls="jopts" aria-autocomplete="list" autocomplete="off" placeholder="Search, or try “cheap profitable tech”" aria-label="Search stocks and coins, or describe a screen" aria-keyshortcuts="Control+K Meta+K /">
@@ -340,7 +340,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:24px
 footer{margin-top:20px}
 footer a{color:var(--soft);text-decoration:none}footer a:hover{color:var(--ink)}
 .fstat{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;margin:0 0 18px;font-size:14px}
-.fstat b{font-weight:600;color:var(--soft)}.fstat a{color:var(--brand-ink)}.fstat a:hover{color:var(--ink)}
+.fstat b{font-weight:600;color:var(--soft)}.clk{display:inline-block;min-width:11.5ch;font-variant-numeric:tabular-nums}.fstat a{color:var(--brand-ink)}.fstat a:hover{color:var(--ink)}
 .fstat .dot{width:9px;height:9px;border-radius:50%;background:var(--mut);flex:none}
 .fstat.open .dot{background:var(--teal);box-shadow:0 0 0 3px color-mix(in srgb,var(--teal) 25%,transparent)}.fstat.ext .dot{background:var(--amb)}
 .fcols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 40px;margin:0 0 18px}
@@ -638,11 +638,11 @@ function renderWeather(){
 function clockTick(){
   if(!D) return; const ses=session(), b=$("mktbox");
   if(b){ b.className="mkt "+ses.k; b.innerHTML=`<b>${ses.a}</b><span class="mut num">${ses.now} ET</span><span class="mut num">${ses.b}</span>`; }
-  const fs=$("fses"); if(fs) fs.textContent=`${ses.a} · ${ses.now} ET`;
+  const fs=$("fses"); if(fs) fs.innerHTML=`${ses.a} · <span class="clk">${ses.now} ET</span>`;
 }
 function tick(){
   if(!D) return;
-  $("ranked").textContent = `${fmt(D.count)} stocks scored · ${ago(D.asOf)}`;
+  const rk=$("ranked"); if(rk) rk.textContent = `${fmt(D.count)} stocks scored · ${ago(D.asOf)}`;
   clockTick();
   const ses=session(), fs=$("fstat"); if(fs){ fs.className="fstat "+ses.k;
     const at=new Date(D.asOf), et=at.toLocaleTimeString("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"});
