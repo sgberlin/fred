@@ -121,10 +121,10 @@ jobs:
           fi
           # ETFs: holdings from SEC N-PORT weekly, scores and prices every run
           if [ "${{ steps.mode.outputs.mode }}" != "crypto" ]; then python etfs.py site || echo "ETFs skipped this run"; fi
-          # analysts' estimates rotate through the stocks: a longer turn in the morning rebuild
-          if [ "${{ steps.mode.outputs.mode }}" != "crypto" ]; then
-            OUTLOOK_SECONDS=$([ "${{ steps.mode.outputs.mode }}" = "full" ] && echo 480 || echo 75) python outlook.py site || echo "analyst estimates skipped this run"
-          fi
+          # analysts' estimates rotate through the stocks: a short turn every 15 minutes in market hours, longer turns in
+          # the morning rebuild and the two-hourly crypto runs (which also run on weekends), so every stock is checked daily
+          case "${{ steps.mode.outputs.mode }}" in full) OS=480;; crypto) OS=600;; *) OS=75;; esac
+          OUTLOOK_SECONDS=$OS python outlook.py site || echo "analyst estimates skipped this run"
           python stats.py site || echo "statistics skipped this run"
           python logos.py site || echo "icons skipped this run"
           python pages.py site
