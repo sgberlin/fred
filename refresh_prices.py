@@ -329,7 +329,8 @@ def main(site, fund_src=None):
     fil = latest_filings(cik2t, (os.environ.get("SEC_USER_AGENT") or "Keel stock scanner contact@example.com"))
     recent = [b for b in ins_all.get("buys", []) if b[1] >= (now.date() - dt.timedelta(days=7)).isoformat()]
     agg = {}
-    for t, d, nm, title, sh, px in recent:
+    for b in recent:
+        t, d, nm, title, sh, px = b[:6]
         a = agg.setdefault(t, {"t": t, "n": 0, "usd": 0, "who": set(), "last": d})
         a["usd"] += sh * px; a["who"].add(f"{nm} ({title})"); a["last"] = max(a["last"], d)
     ins_week = sorted(({"t": a["t"], "usd": round(a["usd"]), "who": sorted(a["who"])[:4], "n": len(a["who"]), "last": a["last"]}

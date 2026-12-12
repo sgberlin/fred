@@ -63,7 +63,7 @@ jobs:
           base="${{ steps.pages.outputs.base_url }}"
           [ -n "$base" ] && for f in fundamentals.json spark.json history.json insiders.json foreign.json track.json scorehist.json \
                    fx.json crypto.json scores.json live.json today.json economy.json attention.json wikimap.json feeds.json \
-                   funds.json dividends.json shorts.json shorts_raw.json etfs.json etf_holdings.json social_state.json outlook.json redflags.json macro.json; do
+                   funds.json dividends.json shorts.json shorts_raw.json etfs.json etf_holdings.json social_state.json outlook.json redflags.json macro.json insider_hist.json; do
             # keep the copy in the repo if the live site doesn't have one yet
             curl -fsS "$base/$f" -o "site/$f.new" && mv "site/$f.new" "site/$f" || rm -f "site/$f.new"
           done
@@ -151,6 +151,9 @@ jobs:
           # Treasury yields, credit spreads, dollar, oil (FRED) each morning; the finance lenses every run
           if [ "${{ steps.mode.outputs.mode }}" = "full" ] || [ ! -f site/macro.json ]; then python macro.py site || echo "market data skipped this run"; fi
           python lenses.py site || echo "finance lenses skipped this run"
+          # insider signals: each insider's Form 4 history, a few minutes at a time (morning rebuild and crypto runs)
+          case "${{ steps.mode.outputs.mode }}" in full) IS=240;; crypto) IS=300;; *) IS=0;; esac
+          SEC_USER_AGENT="${{ vars.SEC_USER_AGENT }}" INSIDER_SECONDS=$IS python insider_hist.py site || echo "insider signals skipped this run"
           python logos.py site || echo "icons skipped this run"
           python pages.py site
 
