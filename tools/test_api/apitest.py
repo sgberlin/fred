@@ -99,12 +99,19 @@ B_cj, Bo = client()
 c, j, m, c2, hd = signin(Bo, "ben@example.com", ref=code)
 c, meb = call(Bo, "/api/me"); ok(meb["plan"] == "pro" and meb["proUntil"] and meb["proUntil"] - time.time() > 29 * 86400, "invited friend gets a month of Pro")
 c, mea = call(A, "/api/me"); ok(mea["invited"] == 1 and mea["rewarded"] == 0, "inviter sees one invite")
+import json as _json, os as _os
+_os.makedirs("/tmp/stripemock", exist_ok=True)
+_subb = {"id": "sub_b", "customer": "cus_b", "status": "active", "current_period_end": int(time.time()) + 30 * 86400, "items": {"data": [{"price": {"recurring": {"interval": "month"}}}]}, "metadata": {"user": str(meb and 2)}}
+open("/tmp/stripemock/sub_sub_b.json", "w").write(_json.dumps(_subb))
 c, j = webhook(Bo, {"id": "evt_3", "type": "customer.subscription.created", "data": {"object": {"id": "sub_b", "customer": "cus_b", "status": "active", "current_period_end": int(time.time()) + 30 * 86400, "items": {"data": [{"price": {"recurring": {"interval": "month"}}}]}, "metadata": {"user": str(meb and 2)}}}})
 c, j = webhook(Bo, {"id": "evt_4", "type": "invoice.paid", "data": {"object": {"customer": "cus_b", "amount_paid": 900}}})
 c, mea = call(A, "/api/me"); ok(mea["rewarded"] == 1, "inviter rewarded when friend pays")
 ok("balance_transactions" in open("/tmp/stripemock/log").read(), "reward credited on the inviter's Stripe balance")
 ok(any("earned a month" in x["subject"] for x in mails()), "inviter told by email")
 c, j = webhook(Bo, {"id": "evt_5", "type": "invoice.paid", "data": {"object": {"customer": "cus_b", "amount_paid": 900}}})
+# Stripe may deliver "created" (status incomplete) after "updated" (active): Keel re-reads the subscription, so it stays Pro
+c, j = webhook(Bo, {"id": "evt_6", "type": "customer.subscription.created", "data": {"object": dict(_subb, status="incomplete")}})
+c, meo = call(Bo, "/api/me"); ok(meo.get("plan") == "pro" and meo.get("status") == "active", "out-of-order created event doesn't undo Pro")
 c, mea = call(A, "/api/me"); ok(mea["rewarded"] == 1, "reward paid only once")
 # unsubscribe
 import hashlib as hl

@@ -25,6 +25,15 @@ function apply_subscription(array $sub): void {
       [$sub['id'], $status, $interval, $end, (!empty($sub['cancel_at_period_end']) || !empty($sub['cancel_at'])) ? 1 : 0, (int)$u['id']]);
 }
 
+// Stripe can deliver a subscription's events out of order (all within the same second at checkout), so an event's copy
+// may be older than what Keel already recorded: "created" says incomplete after "updated" said active. Ask Stripe for the
+// subscription as it is now, and fall back to the event's copy only if Stripe can't be reached.
+function current_subscription(array $sub): array {
+    if (empty($sub['id'])) return $sub;
+    try { $cur = stripe('GET', '/v1/subscriptions/' . rawurlencode((string)$sub['id'])); if (!empty($cur['id'])) return $cur; } catch (Throwable $e) {}
+    return $sub;
+}
+
 function reward_inviter(array $u): void {
     if (!$u['referred_by'] || (int)$u['ref_rewarded']) return;
     if (q('UPDATE users SET ref_rewarded=1 WHERE id=? AND ref_rewarded=0', [(int)$u['id']])->rowCount() !== 1) return;
@@ -62,7 +71,7 @@ function handle_stripe_event(array $ev): void {
         case 'customer.subscription.deleted':
         case 'customer.subscription.paused':
         case 'customer.subscription.resumed':
-            apply_subscription($o);
+            apply_subscription(current_subscription($o));
             break;
         case 'invoice.paid':
             if ((int)($o['amount_paid'] ?? 0) > 0) { $u = user_for_customer($o['customer'] ?? null); if ($u) reward_inviter($u); }
