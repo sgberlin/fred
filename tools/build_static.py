@@ -17,7 +17,7 @@ def layout(meta, body):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(meta["title"])}</title>
-<meta name="description" content="{html.escape(meta["desc"])}">{'<base href="/" data-keelbase>' if meta.get("base") else ""}{'<meta name="robots" content="noindex">' if meta.get("base") else ""}
+<meta name="description" content="{html.escape(meta["desc"])}">{'<base href="/" data-keelbase>' if meta.get("base") else ""}{'<meta name="robots" content="noindex">' if meta.get("base") else ""}{('\n<meta name="google-site-verification" content="' + html.escape(meta["google"]) + '">') if meta.get("google") else ""}
 <!--meta--><!--/meta-->
 <meta name="theme-color" content="#0b1020">
 <script>try{{if(localStorage.getItem("keel-theme")==="\\"light\\"")document.documentElement.dataset.theme="light"}}catch(e){{}}</script>
