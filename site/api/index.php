@@ -169,7 +169,9 @@ try {
         $site = dirname(__DIR__);
         $rd = function (string $f) use ($site, $t) { $j = is_file("$site/$f") ? json_decode((string)file_get_contents("$site/$f"), true) : null; return $j['v'][$t] ?? null; };
         $p = $rd('prox.json'); $o = $rd('outlook.json');
-        out(['ok' => true, 't' => $t, 'checks' => $p[6] ?? [], 'flags' => $rd('redflags.json'), 'surprises' => $o['s'] ?? []]);
+        $L = is_file("$site/lenses.json") ? json_decode((string)file_get_contents("$site/lenses.json"), true) : null;
+        out(['ok' => true, 't' => $t, 'checks' => $p[6] ?? [], 'flags' => $rd('redflags.json'), 'surprises' => $o['s'] ?? [],
+             'lens' => $L['v'][$t] ?? null, 'lensMarket' => $L['m'] ?? null]);
     }
 
     // "Tell me when Pro opens" for someone already signed in

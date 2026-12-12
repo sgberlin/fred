@@ -498,6 +498,27 @@ def flags_section(t):
             '<p class="mut" style="font-size:13px;margin:8px 0 0">Which tests flag, the numbers behind each and what they mean are part of <a href="../../pricing">Keel Pro</a>, coming soon. '
             'A flag is a reason to look closer, not a verdict.</p>')
 
+LENS_X = {"demanding": "more than", "in line": "about the same as", "modest": "less than"}
+LENS_R = {"high": "its value leans on profits far in the future, so rising interest rates weigh on it more than on most stocks",
+          "medium": "about average among stocks",
+          "low": "more of its value comes from profits in the next few years, so interest rates move it less than most stocks"}
+def lens_lines(ln):
+    li = []
+    if ln.get("x"):
+        li.append(f'What the price assumes: <b>{e(ln["x"])}</b> growth, {LENS_X[ln["x"]]} the company\'s recent sales growth.')
+    li.append(f'Interest-rate sensitivity: <b>{e(ln["rl"])}</b>; {LENS_R[ln["rl"]]}.')
+    return li
+
+def lens_section(t):
+    ln = ((EXTRA.get("lenses") or {}).get("v") or {}).get(t)
+    if not ln: return ""
+    m = (EXTRA.get("lenses") or {}).get("m") or {}
+    head = f'<h2>What the price assumes <span class="mut" style="font-weight:400;font-size:13px">at today\'s interest rates (10-year Treasury {m.get("rf", "")}%) · not part of the score</span></h2>'
+    li = "".join(f"<li><span>{x}</span></li>" for x in lens_lines(ln))
+    return (head + f'<ul class="list">{li}</ul><p class="mut" style="font-size:13px;margin:8px 0 0">From a reverse discounted-cash-flow model and the cash flows\' duration, explained in the '
+            '<a href="../../methodology#extra">methodology</a>. The growth rate the price implies, the discount rate behind it and how much the value moves with each point of interest rates are part of '
+            '<a href="../../pricing">Keel Pro</a>, coming soon.</p>')
+
 def prox_section(t, px):
     p = ((EXTRA.get("prox") or {}).get("v") or {}).get(t)
     if not p: return ""
@@ -625,6 +646,7 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 <div class="row"><a class="cta" href="../../app?s={e(t)}">Open live in Keel</a>{share_row(url, f"{t}: Keel Score {score_txt(r['score'])}, rated {r['rating']}. Every point of the score shown:")}{'<a class="btn2" href="feed.xml">Rating alerts (RSS)</a>' if has_feed else '<a class="btn2" href="../../feed.xml">All rating alerts (RSS)</a>'}</div>
 {f'<section class="proxs">{prox_section(t, r["px"])}</section>' if ((EXTRA.get("prox") or {}).get("v") or {}).get(t) else ""}
 {f'<section class="proxs">{flags_section(t)}</section>' if ((EXTRA.get("flags") or {}).get("v") or {}).get(t) else ""}
+{f'<section class="proxs">{lens_section(t)}</section>' if ((EXTRA.get("lenses") or {}).get("v") or {}).get(t) else ""}
 <div class="cols"><section><h2>Company checks <span class="mut" style="font-weight:400;font-size:13px">from SEC filings{(', fiscal year ended ' + fy.strftime('%b %Y')) if fy else ''}</span></h2>
 <ul class="list">{''.join(comp) or '<li class="mut">No filing data yet.</li>'}{f'<li class="mut">Not enough data for: {e(", ".join(missing))}.</li>' if missing and comp else ''}</ul>
 </section><section><h2>Chart checks <span class="mut" style="font-weight:400;font-size:13px">{f'{chk} of 14 pass, {signed(chart_pts)} points' if chk is not None else 'not enough price history'}</span></h2>
@@ -882,7 +904,7 @@ def main():
                           "Every upgrade and downgrade in the Keel stock ratings, newest first.", items[:200], BASE + "/feed.xml"))
     og = og_images(rows, D)
     logos = set(load("logos/index.json", []) or [])
-    EXTRA.update(div=load("dividends.json"), funds=load("funds.json"), shorts=load("shorts.json"), outlook=load("outlook.json"), stats=load("stats.json"), prox=load("prox.json"), flags=load("redflags.json"))
+    EXTRA.update(div=load("dividends.json"), funds=load("funds.json"), shorts=load("shorts.json"), outlook=load("outlook.json"), stats=load("stats.json"), prox=load("prox.json"), flags=load("redflags.json"), lenses=load("lenses.json"))
     import seo_pages
     write("stocks/page.css", CSS + seo_pages.EXTRA_CSS)
     try:
@@ -905,8 +927,9 @@ def main():
         px_ = ((EXTRA.get("prox") or {}).get("v") or {}).get(r["t"])
         fl_ = ((EXTRA.get("flags") or {}).get("v") or {}).get(r["t"])
         # public part only: the check-by-check distances and the flag details come from the API, for Pro
+        ln_ = ((EXTRA.get("lenses") or {}).get("v") or {}).get(r["t"])
         fl_pub = {"fy": fl_["fy"], "cik": fl_["cik"], "src": fl_["src"], "n": len(fl_["flags"]), "z": "z" in fl_, "fs": fl_.get("fs") if fl_.get("fn") == 9 else None} if fl_ else None
-        if px_ or fl_: write(f"stocks/{r['t']}/near.json", json.dumps({"asOf": (EXTRA.get("prox") or {}).get("asOf"), "p": px_[:6] if px_ else None, "f": fl_pub}, separators=(",", ":")))
+        if px_ or fl_ or ln_: write(f"stocks/{r['t']}/near.json", json.dumps({"asOf": (EXTRA.get("prox") or {}).get("asOf"), "p": px_[:6] if px_ else None, "f": fl_pub, "x": [ln_["x"], ln_["rl"]] if ln_ else None}, separators=(",", ":")))
         keep.add(r["t"])
     # drop pages for stocks no longer scored
     sdir = os.path.join(SITE, "stocks")
