@@ -314,7 +314,13 @@ def stock_extras(r, url):
     dates = SH.get("dates") or []
     if hs:
         dates = dates[-len(hs):]
+        k = next((i for i, x in enumerate(hs) if x is not None), None)   # a stock new to Keel starts with gaps
+        hs, dates = (hs[k:], dates[k:]) if k is not None else ([], [])
+    if hs:
         P.write(f"stocks/{t}/score.json", json.dumps({"d": dates, "s": hs}, separators=(",", ":")))
+        ff = []
+        for x in hs: ff.append(x if x is not None else ff[-1])
+        hs = ff   # a missing day shows the day before's score
         cut = CTX.get("flagcut", 18)
         first = datetime.fromisoformat(dates[0]).strftime("%b %-d, %Y") if dates else ""
         marks = []
