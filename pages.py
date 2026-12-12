@@ -211,7 +211,7 @@ def og_images(rows, D):
         d.line([P(17, 22.2), P(17, 28.5)], fill="#151004", width=4)
         d.line([P(17, 6), P(17, 12.2)], fill="#151004", width=3)
         d.polygon([P(17, 6), P(22.5, 12.2), P(17, 12.2)], fill="#151004")
-        d.text((128, 78), "Keel", font=F["brand"], fill=INK, anchor="lm")
+        d.text((128, 78), "Keel Ratings", font=F["brand"], fill=INK, anchor="lm")
         d.text((1140, 78), "the open stock score", font=F["small"], fill=MUT, anchor="rm")
         return im, d
 
@@ -625,7 +625,7 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 <title>{e(stock_title(t, nm, r))}</title>
 <meta name="description" content="{e(desc)}">
 <link rel="canonical" href="{e(url)}">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Keel"><meta property="og:url" content="{e(url)}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Keel Ratings"><meta property="og:url" content="{e(url)}">
 <meta property="og:title" content="{e(t)}: Keel Score {e(score_txt(r['score']))}, {e(r['rating'])}"><meta property="og:description" content="{e(desc)}">
 <meta property="og:image" content="{e(img)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -663,19 +663,19 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 ORG = {"@type": "Organization", "@id": "https://www.gizlenglobal.com/#org", "name": "Gizlen Global LLC", "url": "https://www.gizlenglobal.com/",
        "email": "info@keelratings.com", "address": {"@type": "PostalAddress", "addressLocality": "Ridgefield", "addressRegion": "NJ", "addressCountry": "US"}}
 STATIC_PAGES = {
-    "index.html": ("/", "Keel · every US stock, scored in the open", "Keel rates every US-listed stock every day from SEC filings, the price chart and insider buying, and shows every point behind each score. Free to use."),
-    "app.html": ("/app", "Keel · stock rankings, live", "Rankings of every US-listed stock by the Keel Score: filters, plain-English screens, market map, fund ownership, short selling, dividends and more."),
-    "pricing.html": ("/pricing", "Keel pricing · free, or Pro for $15 a month", "Keel is free without signing up. Pro, $15 a month or $129 a year, adds unlimited alerts, the portfolio X-ray, earnings surprises and CSV export."),
-    "methodology.html": ("/methodology", "How the Keel Score works · methodology", "The Keel Score adds up company checks from SEC filings and fourteen chart checks. Every point, every threshold and every data source, explained."),
-    "terms.html": ("/terms", "Terms of Service · Keel", "The terms for using Keel and Keel Pro, published by Gizlen Global LLC."),
-    "privacy.html": ("/privacy", "Privacy Policy · Keel", "What Keel collects, why, and your choices. No ads, and we never sell your data."),
-    "disclaimer.html": ("/disclaimer", "Disclaimer · Keel", "Keel publishes general, impersonal research. It is not investment advice, and Gizlen Global LLC is not an investment adviser or broker-dealer."),
-    "404.html": ("/404", "Page not found · Keel", "That page isn't on Keel."),
-    "developers.html": ("/developers", "Keel for developers and AI assistants", "Connect Claude, ChatGPT or any MCP client to Keel's free MCP server, or use Keel's open JSON files and score badges."),
+    "index.html": ("/", "Keel Ratings · every US stock, scored in the open", "Keel rates every US-listed stock every day from SEC filings, the price chart and insider buying, and shows every point behind each score. Free to use."),
+    "app.html": ("/app", "Keel Ratings · stock rankings, live", "Rankings of every US-listed stock by the Keel Score: filters, plain-English screens, market map, fund ownership, short selling, dividends and more."),
+    "pricing.html": ("/pricing", "Keel Ratings pricing · free, or Pro for $15 a month", "Keel is free without signing up. Pro, $15 a month or $129 a year, adds unlimited alerts, the portfolio X-ray, earnings surprises and CSV export."),
+    "methodology.html": ("/methodology", "How the Keel Score works · Keel Ratings methodology", "The Keel Score adds up company checks from SEC filings and fourteen chart checks. Every point, every threshold and every data source, explained."),
+    "terms.html": ("/terms", "Terms of Service · Keel Ratings", "The terms for using Keel and Keel Pro, published by Gizlen Global LLC."),
+    "privacy.html": ("/privacy", "Privacy Policy · Keel Ratings", "What Keel collects, why, and your choices. No ads, and we never sell your data."),
+    "disclaimer.html": ("/disclaimer", "Disclaimer · Keel Ratings", "Keel publishes general, impersonal research. It is not investment advice, and Gizlen Global LLC is not an investment adviser or broker-dealer."),
+    "404.html": ("/404", "Page not found · Keel Ratings", "That page isn't on Keel."),
+    "developers.html": ("/developers", "Keel Ratings for developers and AI", "Connect Claude, ChatGPT or any MCP client to Keel's free MCP server, or use Keel's open JSON files and score badges."),
     "about.html": ("/about", "About Keel Ratings · what it is and why it exists", "Keel Ratings scores every US stock every day with one published formula and shows every point, so you can see where a stock stands, why, and what would change it."),
-    "status.html": ("/status", "Keel data status · every source, when it last updated", "Where Keel's data comes from, when each source last updated, how often it should, and whether it is on time. Checked on every update."),
-    "help.html": ("/help", "Keel help · user guide, tips and FAQ", "How to use Keel: read a stock's score, find stocks in plain English, follow a watchlist with alerts, check your portfolio, and answers to common questions."),
-    "contact.html": ("/contact", "Contact Keel", "Questions, corrections or press: write to info@keelratings.com or use the contact form."),
+    "status.html": ("/status", "Keel Ratings data status · every source, when it last updated", "Where Keel's data comes from, when each source last updated, how often it should, and whether it is on time. Checked on every update."),
+    "help.html": ("/help", "Keel Ratings help · user guide, tips and FAQ", "How to use Keel: read a stock's score, find stocks in plain English, follow a watchlist with alerts, check your portfolio, and answers to common questions."),
+    "contact.html": ("/contact", "Contact Keel Ratings", "Questions, corrections or press: write to info@keelratings.com or use the contact form."),
 }
 STATIC_URLS = [("/", "hourly", "1.0"), ("/app", "hourly", "0.9"), ("/pricing", "weekly", "0.8"), ("/methodology", "monthly", "0.8"), ("/help", "monthly", "0.7"),
                ("/developers", "monthly", "0.5"), ("/status", "hourly", "0.3"), ("/about", "monthly", "0.6"), ("/contact", "yearly", "0.3"), ("/terms", "yearly", "0.2"), ("/privacy", "yearly", "0.2"), ("/disclaimer", "yearly", "0.2")]
@@ -737,9 +737,9 @@ def home_data(D, rows, logos):
 def llms_txt(D, rows, total):
     flag = sorted((r for r in rows if r["rating"] == "Flagship"), key=lambda r: -(r["cap"] or 0))[:15]
     day = (D.get("asOf") or "")[:10]
-    return f"""# Keel
+    return f"""# Keel Ratings
 
-> Keel (keelratings.com) is a free stock-rating website. Every day it scores {total:,} US-listed stocks with one public formula, the Keel Score, built from SEC filings (seven company checks: value, growth, profitability, financial health), the price chart (fourteen chart checks) and insider buying, and it shows every point behind every score. Ratings come from where a score falls among all stocks that day: Flagship (top 2%), Steady (next 8%), Sound (to the top 35%), Fair (middle 30%), Choppy (next 20%), Rough (bottom 15%).
+> Keel Ratings (keelratings.com) is a free stock-rating website. Every day it scores {total:,} US-listed stocks with one public formula, the Keel Score, built from SEC filings (seven company checks: value, growth, profitability, financial health), the price chart (fourteen chart checks) and insider buying, and it shows every point behind every score. Ratings come from where a score falls among all stocks that day: Flagship (top 2%), Steady (next 8%), Sound (to the top 35%), Fair (middle 30%), Choppy (next 20%), Rough (bottom 15%).
 
 Keel is published by Gizlen Global LLC (Ridgefield, New Jersey). It sells information only: it is not a broker-dealer or investment adviser, never handles money or trades, and gives the same impersonal research to every reader. Prices refresh every 15 minutes in market hours; company data every weekday morning.
 
@@ -785,13 +785,13 @@ def inject_meta(total):
         url = BASE + path
         ld = [dict(ORG, **{"@context": "https://schema.org"}),
               {"@context": "https://schema.org", "@type": "WebPage", "name": title, "url": url, "description": desc,
-               "publisher": {"@id": ORG["@id"]}, "isPartOf": {"@type": "WebSite", "name": "Keel", "url": BASE + "/"}}]
+               "publisher": {"@id": ORG["@id"]}, "isPartOf": {"@type": "WebSite", "name": "Keel Ratings", "url": BASE + "/"}}]
         if fname == "index.html":
-            ld.append({"@context": "https://schema.org", "@type": "WebSite", "name": "Keel", "alternateName": "Keel Ratings", "url": BASE + "/",
+            ld.append({"@context": "https://schema.org", "@type": "WebSite", "name": "Keel Ratings", "alternateName": "Keel", "url": BASE + "/",
                        "publisher": {"@id": ORG["@id"]},
                        "potentialAction": {"@type": "SearchAction", "target": BASE + "/app?q={search_term_string}", "query-input": "required name=search_term_string"}})
         if fname in ("index.html", "pricing.html"):
-            ld.append({"@context": "https://schema.org", "@type": "WebApplication", "name": "Keel", "url": BASE + "/app",
+            ld.append({"@context": "https://schema.org", "@type": "WebApplication", "name": "Keel Ratings", "url": BASE + "/app",
                        "applicationCategory": "FinanceApplication", "operatingSystem": "Any (web browser)", "publisher": {"@id": ORG["@id"]},
                        "description": STATIC_PAGES["index.html"][2],
                        "offers": [{"@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "USD"},
@@ -804,7 +804,7 @@ def inject_meta(total):
                        "mainEntity": [{"@type": "Question", "name": strip(q), "acceptedAnswer": {"@type": "Answer", "text": strip(a)}} for q, a in faq]})
         img = og_url("keel.png")
         meta = (f'<!--meta--><link rel="canonical" href="{e(url)}"><meta property="og:type" content="website">'
-                f'<meta property="og:site_name" content="Keel"><meta property="og:url" content="{e(url)}">'
+                f'<meta property="og:site_name" content="Keel Ratings"><meta property="og:url" content="{e(url)}">'
                 f'<meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}">'
                 f'<meta property="og:image" content="{e(img)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'
                 f'<meta name="twitter:card" content="summary_large_image">'
