@@ -250,3 +250,6 @@ if ($only === 'all' || $only === 'clean') {
     q('DELETE FROM used_ch WHERE exp < ?', [$t]);
     q('DELETE FROM events WHERE at < ?', [$t - 90 * 86400]);
 }
+
+// heartbeat for /api/status: when the last full hourly run finished
+if ($only === 'all') kv_set('cron_at', now());
