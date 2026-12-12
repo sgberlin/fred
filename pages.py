@@ -194,10 +194,40 @@ def og_images(rows, D):
         d.text((1140, 78), "the open stock score", font=F["small"], fill=MUT, anchor="rm")
         return im, d
 
+    # the site-wide preview: the promise on the left, today's top-rated stocks on the right (fresh every run),
+    # the six ratings along the bottom, and the address
     im, d = canvas()
-    d.text((60, 250), "Every stock,", font=font(serif, 110), fill=INK, anchor="ls")
-    d.text((60, 370), "scored in the open.", font=font(serif, 110), fill=INK, anchor="ls")
-    d.text((60, 450), f"{total:,} US-listed stocks rated on 7 company checks and 14 chart checks. Free.", font=F["small"], fill=MUT, anchor="ls")
+    hl = font(serif, 84)
+    d.text((60, 232), "Every stock,", font=hl, fill=INK, anchor="ls")
+    d.text((60, 322), "scored in the open.", font=hl, fill=INK, anchor="ls")
+    d.text((60, 384), f"{total:,} US stocks rated daily on 7 company", font=F["small"], fill=MUT, anchor="ls")
+    d.text((60, 420), "checks and 14 chart checks. Free to use.", font=F["small"], fill=MUT, anchor="ls")
+    cx0, cy0, cx1, cy1 = 690, 150, 1140, 458
+    d.rounded_rectangle((cx0, cy0, cx1, cy1), 22, fill=CARD, outline=LINE, width=2)
+    d.text((cx0 + 28, cy0 + 44), "Top rated today", font=F["lab"], fill=INK, anchor="ls")
+    top = sorted(rows, key=lambda r: (r["rank"], -(r["cap"] or 0)))[:3]
+    tkf, nmf, scf = font(sans, 34, 700), font(sans, 22, 500), font(serif, 52)
+    for i, r in enumerate(top):
+        y = cy0 + 104 + i * 82
+        if i: d.line([(cx0 + 28, y - 44), (cx1 - 28, y - 44)], fill=LINE, width=1)
+        rr = 27; sx = cx0 + 28 + rr
+        d.ellipse((sx - rr, y - rr, sx + rr, y + rr), outline=BRASS, width=5)
+        d.text((sx, y + 2), score_txt(r["score"]), font=font(serif, 34), fill=INK, anchor="mm")
+        d.text((sx + 46, y - 4), r["t"], font=tkf, fill=INK, anchor="ls")
+        nm = short(r["n"])
+        while d.textlength(nm, font=nmf) > 200 and len(nm) > 4: nm = nm[:-2].rstrip() + "…" if not nm.endswith("…") else nm[:-2].rstrip() + "…"
+        d.text((sx + 46, y + 24), nm, font=nmf, fill=MUT, anchor="ls")
+        pf = font(sans, 22, 600); tw = d.textlength(r["rating"], font=pf); bg, fg = PILL[r["rating"]]
+        d.rounded_rectangle((cx1 - 28 - tw - 30, y - 17, cx1 - 28, y + 17), 17, fill=bg)
+        d.text((cx1 - 28 - (tw + 30) / 2, y), r["rating"], font=pf, fill=fg, anchor="mm")
+    # the six ratings by share of all stocks
+    segs = [(2, BRASS, "Flagship"), (8, "#a88a4a", "Steady"), (25, SLATE, "Sound"), (30, "#6f7f9e", "Fair"), (20, "#46506a", "Choppy"), (15, CORAL, "Rough")]
+    bx0, bx1, by = 60, 1140, 512; x = bx0
+    for share, col, _ in segs:
+        w = (bx1 - bx0) * share / 100
+        d.rectangle((x, by, x + w - 3, by + 12), fill=col); x += w
+    d.text((60, 586), "keelratings.com", font=font(sans, 30, 700), fill=BRASS, anchor="ls")
+    d.text((1140, 586), "Flagship · Steady · Sound · Fair · Choppy · Rough", font=F["small"], fill=MUT, anchor="rs")
     im.save(os.path.join(SITE, "og", "keel.png"))
 
     made = set()
