@@ -47,6 +47,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .cta{background:var(--brand-fill);color:var(--on-brand)}
 .cta:hover{background:var(--brand-fill-hi)}
 .cta:active{transform:translateY(1px)}
+.cta.soon,.cta.soon:hover{background:var(--card2);color:var(--soft);border-color:var(--line2);cursor:default;transform:none}
 .ghost{color:var(--ink);border-color:var(--line2);background:transparent}
 .ghost:hover{background:var(--card2)}
 .btn2{min-height:var(--h-ctl);padding:0 14px;font-weight:500;color:var(--soft);border-color:var(--line2);background:var(--card)}

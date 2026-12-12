@@ -1,4 +1,5 @@
 {
   "relay": "",
-  "cfBeacon": ""
+  "cfBeacon": "",
+  "proOpen": false
 }

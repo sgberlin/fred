@@ -228,7 +228,7 @@ if ($only === 'digest' || ($only === 'all' && et()->format('N') === '1' && (int)
 // ---------- trial-ending and yearly-renewal reminders ----------
 if ($only === 'all' || $only === 'reminders') {
     $n = 0;
-    foreach (q("SELECT * FROM users WHERE pro_until BETWEEN ? AND ? AND reminded <> pro_until AND (sub_status IS NULL OR sub_status NOT IN ('active','trialing','past_due'))", [now() + 2 * 86400, now() + 3 * 86400])->fetchAll() as $u) {
+    if (payments_open()) foreach (q("SELECT * FROM users WHERE pro_until BETWEEN ? AND ? AND reminded <> pro_until AND (sub_status IS NULL OR sub_status NOT IN ('active','trialing','past_due'))", [now() + 2 * 86400, now() + 3 * 86400])->fetchAll() as $u) {
         $d = et((int)$u['pro_until'])->format('F j');
         $html = email_html('Your Keel Pro trial ends soon', "<p style=\"margin:0\">Your free Keel Pro ends on <b>$d</b>. To keep Pro, subscribe for \$9 a month or \$79 a year; billing starts only when your free time ends. If you do nothing, your account simply goes back to free and keeps your watchlist.</p>" . button(site() . '/app#account', 'Keep Pro'));
         if (send_mail($u['email'], 'Your Keel Pro trial ends ' . $d, $html, "Your free Keel Pro ends on $d. Keep Pro: " . site() . "/app#account\nIf you do nothing, your account goes back to free.\n\n" . cfg('mail.address', ''))) { q('UPDATE users SET reminded=? WHERE id=?', [(int)$u['pro_until'], (int)$u['id']]); $n++; }

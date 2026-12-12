@@ -165,6 +165,7 @@ try {
     }
     case 'POST trial': {
         same_origin(); $u = require_user();
+        if (!payments_open()) fail(503, 'Keel Pro is coming soon.', 'nobilling');
         if ((int)$u['trial_used'] || is_pro($u)) fail(400, 'Your free trial has already been used.', 'trial');
         q('UPDATE users SET pro_until=?, trial_used=1 WHERE id=?', [now() + TRIAL_DAYS * 86400, (int)$u['id']]);
         out(me(one('SELECT * FROM users WHERE id=?', [(int)$u['id']])));
@@ -173,6 +174,7 @@ try {
     // Stripe Checkout: card details go straight to Stripe. Any free Pro time left carries over: billing starts when it ends.
     case 'POST checkout': {
         same_origin(); $u = require_user(); $b = body();
+        if (!payments_open()) fail(503, 'Keel Pro is coming soon.', 'nobilling');
         if (in_array($u['sub_status'] ?? '', ['active', 'trialing', 'past_due'], true)) fail(400, 'You already have Pro. Use Manage billing to change it.', 'dup');
         $price = ($b['bill'] ?? 'year') === 'month' ? cfg('stripe.price_month') : cfg('stripe.price_year');
         if (!$price) fail(503, 'Billing is not set up yet.', 'nobilling');
