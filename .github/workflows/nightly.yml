@@ -161,7 +161,8 @@ jobs:
           PORT: ${{ vars.HOSTINGER_PORT || '65002' }}
           USERNAME: ${{ vars.HOSTINGER_USER }}
           DEST: ${{ vars.HOSTINGER_PATH || 'domains/keelratings.com/public_html' }}
-          HOSTKEY: ${{ vars.HOSTINGER_HOSTKEY }}
+          # Hostinger's SSH host key (public), pinned so no scan is needed; read from a successful run on Dec 12, 2026
+          HOSTKEY: ${{ vars.HOSTINGER_HOSTKEY || 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKb7zBrxz1td8ZpdVbLs5sqwiW5Ywej10/Kw1C+T7kk2' }}
           SITE_URL: ${{ vars.SITE_URL || 'https://keelratings.com' }}
           KEEL_SECRET: ${{ secrets.KEEL_SECRET }}
           KEEL_DB_DSN: ${{ secrets.KEEL_DB_DSN }}
