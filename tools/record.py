@@ -22,7 +22,12 @@ def rating(score, labels):
 
 def main(site, rec):
     S = json.load(open(os.path.join(site, "scores.json")))
-    day = dt.datetime.now(ZoneInfo("America/New_York")).date().isoformat()
+    today = dt.datetime.now(ZoneInfo("America/New_York")).date()
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    import status
+    if not status.trading(today):
+        print(f"record: {today} is not a trading day, nothing recorded"); return None
+    day = today.isoformat()
     os.makedirs(rec, exist_ok=True)
     path = os.path.join(rec, f"{day}.json")
     if os.path.exists(path):
