@@ -221,7 +221,9 @@ def og_images(rows, D):
         d.rounded_rectangle((cx1 - 28 - tw - 30, y - 17, cx1 - 28, y + 17), 17, fill=bg)
         d.text((cx1 - 28 - (tw + 30) / 2, y), r["rating"], font=pf, fill=fg, anchor="mm")
     # the six ratings by share of all stocks
-    segs = [(2, BRASS, "Flagship"), (8, "#a88a4a", "Steady"), (25, SLATE, "Sound"), (30, "#6f7f9e", "Fair"), (20, "#46506a", "Choppy"), (15, CORAL, "Rough")]
+    cnt = {k: sum(1 for r in rows if r["rating"] == k) for k in PILL}
+    segs = [(100 * cnt[k] / max(1, total), c, k) for k, c in
+            [("Flagship", BRASS), ("Steady", "#a88a4a"), ("Sound", SLATE), ("Fair", "#6f7f9e"), ("Choppy", "#46506a"), ("Rough", CORAL)] if cnt[k]]
     bx0, bx1, by = 60, 1140, 512; x = bx0
     for share, col, _ in segs:
         w = (bx1 - bx0) * share / 100
