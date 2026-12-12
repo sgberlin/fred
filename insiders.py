@@ -6,9 +6,10 @@ only the ones filed for companies we score (about 400 a day), keep the open-mark
 (transaction code "P") and drop everything else (grants, option exercises, sales).
 
 Kept in site/insiders.json for 90 days:
-  {"days": ["2026-12-04", ...], "buys": [[ticker, date, name, title, shares, price], ...]}
+  {"days": ["2026-12-04", ...], "buys": [[ticker, date, name, title, shares, price, owner CIK], ...]}
+  (rows before Dec 12, 2026 have no owner CIK)
 """
-import concurrent.futures as cf, datetime as dt, json, os, re, time, urllib.request
+import concurrent.futures as cf, datetime as dt, html, json, os, re, time, urllib.request
 
 KEEP_DAYS = 90
 
@@ -27,15 +28,16 @@ def _get(url, ua, tries=3):
 
 def _tag(x, name):
     m = re.search(rf"<{name}>\s*(?:<value>)?\s*(.*?)\s*(?:</value>)?\s*</{name}>", x, re.S)
-    return m.group(1).strip() if m else None
+    return html.unescape(m.group(1).strip()) if m else None
 
 def parse(txt):
-    """Open-market purchases in one Form 4: [(name, title, shares, price, date)]."""
+    """Open-market purchases in one Form 4: [(name, title, shares, price, date, owner CIK)]."""
     m = re.search(r"<XML>(.*?)</XML>", txt or "", re.S)
     if not m:
         return []
     x = m.group(1)
     name = _tag(x, "rptOwnerName") or ""
+    ocik = _tag(x, "rptOwnerCik") or ""
     title = _tag(x, "officerTitle") or ("Director" if _tag(x, "isDirector") in ("1", "true") else
                                         "10% owner" if _tag(x, "isTenPercentOwner") in ("1", "true") else "Insider")
     out = []
@@ -49,7 +51,7 @@ def parse(txt):
             continue
         d = _tag(tr, "transactionDate") or ""
         if sh > 0 and px > 0:
-            out.append((name.title() if name.isupper() else name, title, round(sh), round(px, 4), d[:10]))
+            out.append((name.title() if name.isupper() else name, title, round(sh), round(px, 4), d[:10], ocik.lstrip("0")))
     return out
 
 def day_index(day, ua):
@@ -101,9 +103,9 @@ def update(path_or_obj, cik2t, ua, upto=None, max_days=5, workers=4, log=print):
         n = 0
         with cf.ThreadPoolExecutor(workers) as ex:
             for t, buys in ex.map(one, files):
-                for name, title, sh, px, td in buys:
+                for name, title, sh, px, td, ocik in buys:
                     # a transaction date after the filing day is a typo in the filing: use the filing day
-                    I["buys"].append([t, td if td and td <= day.isoformat() else day.isoformat(), name, title, sh, px])
+                    I["buys"].append([t, td if td and td <= day.isoformat() else day.isoformat(), name, title, sh, px, ocik])
                     n += 1
         I["days"].append(day.isoformat())
         log(f"  insiders {day}: {len(files)} filings, {n} purchases ({time.time() - t0:.0f}s)")
@@ -128,7 +130,8 @@ def summary(I, tickers, today, window=30):
     """Per stock over the last `window` days: [buyers, dollars, last date]."""
     cutoff = (today - dt.timedelta(days=window)).isoformat()
     out = {}
-    for t, d, name, title, sh, px in I["buys"]:
+    for b in I["buys"]:
+        t, d, name, title, sh, px = b[:6]
         if d >= cutoff and t in tickers:
             s = out.setdefault(t, [set(), 0.0, d])
             s[0].add(name); s[1] += sh * px; s[2] = max(s[2], d)

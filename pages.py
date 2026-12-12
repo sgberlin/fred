@@ -509,6 +509,18 @@ def lens_lines(ln):
     li.append(f'Interest-rate sensitivity: <b>{e(ln["rl"])}</b>; {LENS_R[ln["rl"]]}.')
     return li
 
+def insider_section(t):
+    s = ((EXTRA.get("isig") or {}).get("v") or {}).get(t)
+    if not s: return ""
+    head = '<h2>Insider signals <span class="mut" style="font-weight:400;font-size:13px">open-market purchases, last 90 days (SEC Form 4) · not part of the score</span></h2>'
+    li = [f'{"<b>Cluster buying:</b> " if s["cluster"] else ""}{s["buyers30"]} insider{"s" if s["buyers30"] != 1 else ""} bought in the last 30 days; {len(s["buys"])} purchase{"s" if len(s["buys"]) != 1 else ""} in 90 days.']
+    if s["opp"] or s["routine"]:
+        li.append(f'{s["opp"]} opportunistic and {s["routine"]} routine purchase{"s" if s["opp"] + s["routine"] != 1 else ""}, judged by each buyer\'s own trading pattern.')
+    body = "".join(f"<li><span>{x}</span></li>" for x in li)
+    return (head + f'<ul class="list">{body}</ul><p class="mut" style="font-size:13px;margin:8px 0 0">Routine buyers trade in the same month every year and carry little information; '
+            'purchases that break a buyer\'s pattern have historically carried more (Cohen, Malloy and Pomorski, 2012). Who bought, how much and which kind each purchase was are part of '
+            '<a href="../../pricing">Keel Pro</a>, coming soon.</p>')
+
 def lens_section(t):
     ln = ((EXTRA.get("lenses") or {}).get("v") or {}).get(t)
     if not ln: return ""
@@ -647,6 +659,7 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 {f'<section class="proxs">{prox_section(t, r["px"])}</section>' if ((EXTRA.get("prox") or {}).get("v") or {}).get(t) else ""}
 {f'<section class="proxs">{flags_section(t)}</section>' if ((EXTRA.get("flags") or {}).get("v") or {}).get(t) else ""}
 {f'<section class="proxs">{lens_section(t)}</section>' if ((EXTRA.get("lenses") or {}).get("v") or {}).get(t) else ""}
+{f'<section class="proxs">{insider_section(t)}</section>' if ((EXTRA.get("isig") or {}).get("v") or {}).get(t) else ""}
 <div class="cols"><section><h2>Company checks <span class="mut" style="font-weight:400;font-size:13px">from SEC filings{(', fiscal year ended ' + fy.strftime('%b %Y')) if fy else ''}</span></h2>
 <ul class="list">{''.join(comp) or '<li class="mut">No filing data yet.</li>'}{f'<li class="mut">Not enough data for: {e(", ".join(missing))}.</li>' if missing and comp else ''}</ul>
 </section><section><h2>Chart checks <span class="mut" style="font-weight:400;font-size:13px">{f'{chk} of 14 pass, {signed(chart_pts)} points' if chk is not None else 'not enough price history'}</span></h2>
@@ -904,7 +917,7 @@ def main():
                           "Every upgrade and downgrade in the Keel stock ratings, newest first.", items[:200], BASE + "/feed.xml"))
     og = og_images(rows, D)
     logos = set(load("logos/index.json", []) or [])
-    EXTRA.update(div=load("dividends.json"), funds=load("funds.json"), shorts=load("shorts.json"), outlook=load("outlook.json"), stats=load("stats.json"), prox=load("prox.json"), flags=load("redflags.json"), lenses=load("lenses.json"))
+    EXTRA.update(div=load("dividends.json"), funds=load("funds.json"), shorts=load("shorts.json"), outlook=load("outlook.json"), stats=load("stats.json"), prox=load("prox.json"), flags=load("redflags.json"), lenses=load("lenses.json"), isig=load("insider_sig.json"))
     import seo_pages
     write("stocks/page.css", CSS + seo_pages.EXTRA_CSS)
     try:
@@ -928,8 +941,9 @@ def main():
         fl_ = ((EXTRA.get("flags") or {}).get("v") or {}).get(r["t"])
         # public part only: the check-by-check distances and the flag details come from the API, for Pro
         ln_ = ((EXTRA.get("lenses") or {}).get("v") or {}).get(r["t"])
+        is_ = ((EXTRA.get("isig") or {}).get("v") or {}).get(r["t"])
         fl_pub = {"fy": fl_["fy"], "cik": fl_["cik"], "src": fl_["src"], "n": len(fl_["flags"]), "z": "z" in fl_, "fs": fl_.get("fs") if fl_.get("fn") == 9 else None} if fl_ else None
-        if px_ or fl_ or ln_: write(f"stocks/{r['t']}/near.json", json.dumps({"asOf": (EXTRA.get("prox") or {}).get("asOf"), "p": px_[:6] if px_ else None, "f": fl_pub, "x": [ln_["x"], ln_["rl"]] if ln_ else None}, separators=(",", ":")))
+        if px_ or fl_ or ln_ or is_: write(f"stocks/{r['t']}/near.json", json.dumps({"asOf": (EXTRA.get("prox") or {}).get("asOf"), "p": px_[:6] if px_ else None, "f": fl_pub, "x": [ln_["x"], ln_["rl"]] if ln_ else None, "i": [is_["cluster"], is_["buyers30"], is_["opp"], is_["routine"], len(is_["buys"])] if is_ else None}, separators=(",", ":")))
         keep.add(r["t"])
     # drop pages for stocks no longer scored
     sdir = os.path.join(SITE, "stocks")

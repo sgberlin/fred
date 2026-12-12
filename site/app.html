@@ -783,6 +783,7 @@ async function openStock(t){
    <div class="dsec" id="dprox"></div>
    <div class="dsec" id="dflags"></div>
    <div class="dsec" id="dlens"></div>
+   <div class="dsec" id="disig"></div>
    <div class="dsec" id="dstyle">${styleSection(t)}</div>
    <div class="dsec" id="dout"><h3>What analysts expect</h3><p class="empty">Loading…</p></div>
    <div class="dsec" id="dval"><h3>Valuation</h3><p class="empty">Loading…</p></div>
@@ -897,6 +898,18 @@ async function fillProx(t){
       : proLink("The growth rate the price implies, the discount rate behind it and how much the value moves with each point of interest rates");
     ln.innerHTML=`<h3>What the price assumes <small>at today's interest rates · not part of the score</small></h3><div class="box boxlist"><ul class="list">${li.map(x=>`<li><span>${x}</span></li>`).join("")}</ul></div>${pro}`;
   } else ln?.remove();
+  // insider signals (insider_hist.py): clusters, and opportunistic vs routine buyers (Cohen, Malloy & Pomorski 2012)
+  const si=$("disig");
+  if(si&&j.i){
+    const [cl,b30,opp,rout,n]=j.i, D=P&&P.insider, pl=(x,w)=>`${x} ${w}${x===1?"":"s"}`;
+    const li=[`${cl?"<b>Cluster buying:</b> ":""}${pl(b30,"insider")} bought in the last 30 days; ${pl(n,"purchase")} in 90 days.`];
+    if(opp||rout) li.push(`${opp} opportunistic and ${rout} routine, judged by each buyer's own trading pattern.`);
+    const CL={opportunistic:["up","Opportunistic"],routine:["mut","Routine"],unclassified:["mut","Under 3 years of trading"],pending:["mut","History being read"]};
+    const pro = D ? `<div class="box boxlist" style="margin-top:8px"><ul class="list">${D.buys.map(([d,nm,title,usd,c])=>`<li><span style="flex:1"><b>${esc(nm)}</b> <span class="mut">${esc(title)}</span><br><span class="mut" style="font-size:13px">${new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})} · $${fmt(usd)}</span></span><span class="${CL[c][0]}" style="font-size:13px;font-weight:600;text-align:right">${CL[c][1]}</span></li>`).join("")}</ul></div>`
+      : proLink("Which purchases break the buyer's own pattern and which are routine");
+    si.innerHTML=`<h3>Insider signals <small>open-market purchases, last 90 days · not part of the score</small></h3><div class="box boxlist"><ul class="list">${li.map(x=>`<li><span>${x}</span></li>`).join("")}</ul></div>${pro}
+      <p class="mut" style="font-size:12px;margin:6px 0 0">Routine buyers trade in the same month every year; purchases that break a buyer's pattern have historically carried more information (Cohen, Malloy and Pomorski, 2012).</p>`;
+  } else si?.remove();
 }
 async function fillValuation(t){
   await needStats(); const el=$("dval"); if(!el||OPEN!==t) return;
