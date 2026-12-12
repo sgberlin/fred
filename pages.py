@@ -429,9 +429,10 @@ STATIC_PAGES = {
     "disclaimer.html": ("/disclaimer", "Disclaimer · Keel", "Keel publishes general, impersonal research. It is not investment advice, and Gizlen Global LLC is not an investment adviser or broker-dealer."),
     "404.html": ("/404", "Page not found · Keel", "That page isn't on Keel."),
     "developers.html": ("/developers", "Keel for developers and AI assistants", "Connect Claude, ChatGPT or any MCP client to Keel's free MCP server, or use Keel's open JSON files and score badges."),
+    "help.html": ("/help", "Keel help · user guide, tips and FAQ", "How to use Keel: read a stock's score, find stocks in plain English, follow a watchlist with alerts, check your portfolio, and answers to common questions."),
     "contact.html": ("/contact", "Contact Keel", "Questions, corrections or press: write to info@keelratings.com or use the contact form."),
 }
-STATIC_URLS = [("/", "hourly", "1.0"), ("/app", "hourly", "0.9"), ("/pricing", "weekly", "0.8"), ("/methodology", "monthly", "0.8"),
+STATIC_URLS = [("/", "hourly", "1.0"), ("/app", "hourly", "0.9"), ("/pricing", "weekly", "0.8"), ("/methodology", "monthly", "0.8"), ("/help", "monthly", "0.7"),
                ("/developers", "monthly", "0.5"), ("/contact", "yearly", "0.3"), ("/terms", "yearly", "0.2"), ("/privacy", "yearly", "0.2"), ("/disclaimer", "yearly", "0.2")]
 AI_BOTS = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-User", "Claude-SearchBot", "PerplexityBot", "Perplexity-User",
            "Google-Extended", "Applebot-Extended", "Applebot", "Bingbot", "DuckAssistBot", "Meta-ExternalAgent", "MistralAI-User", "CCBot"]
@@ -499,6 +500,7 @@ Keel is published by Gizlen Global LLC (Ridgefield, New Jersey). It sells inform
 
 ## Key pages
 - [How the Keel Score works]({BASE}/methodology): every check, threshold, weight and data source
+- [Help]({BASE}/help): user guide, plain-English search words, tips, keyboard shortcuts and FAQ
 - [Live rankings]({BASE}/app): all stocks with filters, plain-English screens, market map, fund ownership, short selling and dividends
 - [Stock pages]({BASE}/stocks/AAPL/): one page per stock at {BASE}/stocks/TICKER/ with score, rating, grades and the checks in plain words
 - [Pricing]({BASE}/pricing): free without signup; free account; Pro $9 a month or $79 a year
