@@ -7,7 +7,7 @@
     const y = which === "year";
     document.querySelectorAll("[data-price]").forEach(e => { e.textContent = y ? "$79" : "$15"; });
     document.querySelectorAll("[data-per]").forEach(e => { e.textContent = y ? "a year" : "a month"; });
-    document.querySelectorAll("[data-pnote]").forEach(e => { e.textContent = y ? "Founding price, kept as long as you stay subscribed. Regular price $129 a year." : "Billed monthly; switch to yearly anytime"; });
+    document.querySelectorAll("[data-pnote]").forEach(e => { e.textContent = y ? "Founding price for first-time members, kept while you stay subscribed. Regular price $129 a year." : "Billed monthly; switch to yearly anytime"; });
     try { sessionStorage.setItem("keel-bill", which); } catch (e) {}
   }
   document.addEventListener("click", e => {
