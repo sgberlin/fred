@@ -11,7 +11,11 @@
 html{scroll-behavior:smooth;scroll-padding-top:84px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3{margin:0;font-weight:600;line-height:1.12;text-wrap:balance;letter-spacing:-.01em}
+/* line breaks: headings, intros and captions balanced; paragraphs never end on one word */
+p,li,dd,td,figcaption,blockquote{text-wrap:pretty}.lede,.eyebrow,.sub,caption,h4,h5,h6{text-wrap:balance}
 p{margin:0}
+/* links: no underlines anywhere; text links change color on hover */
+a{text-decoration:none}a:not([class]):hover{color:var(--ink)}
 a{color:var(--brand-ink)}
 .serif{font-family:"Instrument Serif",Georgia,serif;font-weight:400;letter-spacing:0}
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}

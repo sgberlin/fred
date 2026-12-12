@@ -265,7 +265,7 @@ CSS = """:root{color-scheme:dark;--bg:light-dark(#f5f6f9,#0b1020);--card:light-d
 a{color:var(--brand-ink)}.wrap{margin:0 auto;padding:0 clamp(14px,2.5vw,40px)}
 header{border-bottom:1px solid var(--line)}header .wrap{display:flex;align-items:center;gap:10px;min-height:62px}
 .brand{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;font-weight:700;font-size:19px}
-main{padding:26px 0 50px}h1{font:400 clamp(30px,5vw,42px)/1.1 "Instrument Serif",Georgia,serif;margin:0 0 6px;text-wrap:balance}
+main{padding:26px 0 50px}h1{font:400 clamp(30px,5vw,42px)/1.1 "Instrument Serif",Georgia,serif;margin:0 0 6px;text-wrap:balance}h2,h3{text-wrap:balance}p,li,dd,td{text-wrap:pretty}a{text-decoration:none}a:not([class]):hover{color:var(--ink)}
 h2{font-size:18px;margin:28px 0 10px}
 h1 .lg{width:44px;height:44px;border-radius:11px;background:#fff;object-fit:contain;vertical-align:-6px;margin-right:12px;box-shadow:inset 0 0 0 1px var(--line)}.mut{color:var(--mut)}.up{color:var(--teal)}.dn{color:var(--coral)}.num{font-variant-numeric:tabular-nums}
 .hero{display:flex;gap:22px;align-items:center;flex-wrap:wrap;margin-top:18px}
@@ -285,7 +285,7 @@ ul.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:
 .cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:10px;background:var(--brand-fill);color:var(--on-brand);font-weight:600;text-decoration:none;line-height:1}
 .btn2{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid var(--line2);border-radius:10px;color:var(--soft);text-decoration:none;font-weight:500;line-height:1}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
-footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mut);font-size:13px}footer a{color:var(--soft);text-decoration:none}footer a:hover{text-decoration:underline}
+footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mut);font-size:13px}footer a{color:var(--soft);text-decoration:none}footer a:hover{color:var(--ink)}
 footer .fl{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:14px}footer .fl a{min-height:32px;display:inline-flex;align-items:center}
 footer .fb{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 18px;border-top:1px solid var(--line);margin-top:16px;padding-top:12px}footer .fb a{color:var(--brand-ink);font-weight:600}
 .cols{display:grid;grid-template-columns:minmax(0,1fr);column-gap:28px;align-items:start}
