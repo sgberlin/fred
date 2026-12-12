@@ -20,47 +20,57 @@ require __DIR__ . '/push.php';
 $S = jload('scores.json') ?: [];
 $SX = []; if ($S) { $ix = array_flip($S['fields']); foreach ($S['rows'] as $r) $SX[$r[$ix['t']]] = ['px' => $r[$ix['px']], 'n' => $r[$ix['n']], 'e' => $r[$ix['e']] ?? null, 'sc' => $r[$ix['score']]]; }
 function rating_of($sc): string { global $S; foreach ($S['labels'] ?? [] as [$r, $c]) if ($sc >= $c) return $r; return 'Rough'; }
-// the Monday section on someone's own holdings (saved from the portfolio check-up)
-function holdings_section(array $d, array $recent): array {
+// the Monday section on someone's own holdings (saved from the portfolio check-up):
+// weighted Keel Score now, a week ago and next to the S&P 500's, the rating mix, and changes in the holdings
+function holdings_section(array $d, array $recent, array $ctx): array {
     global $SX, $stockUrl;
     $rows = []; $tot = 0;
     foreach ((array)($d['holdings'] ?? []) as $h) { $t = $h['t'] ?? ''; if (!isset($SX[$t])) continue;
         $v = isset($h['q']) ? $h['q'] * $SX[$t]['px'] : ($h['w'] ?? 1); if ($v <= 0) continue; $rows[] = [$t, $v]; $tot += $v; }
-    if (!$rows || $tot <= 0) return ['', ''];
+    if (!$rows || $tot <= 0) return ['', '', null];
     usort($rows, fn($a, $b) => $b[1] <=> $a[1]);
-    $avg = 0; $good = 0; $weak = 0;
+    $avg = 0; $good = 0; $weak = 0; $prev = 0; $prevW = 0;
     foreach ($rows as [$t, $v]) { $sc = $SX[$t]['sc']; $r = rating_of($sc); $avg += $sc * $v / $tot;
-        if (in_array($r, ['Flagship', 'Steady', 'Sound'], true)) $good += $v / $tot; if (in_array($r, ['Choppy', 'Rough'], true)) $weak += $v / $tot; }
+        if (in_array($r, ['Flagship', 'Steady', 'Sound'], true)) $good += $v / $tot; if (in_array($r, ['Choppy', 'Rough'], true)) $weak += $v / $tot;
+        $old = $ctx['scoreAgo']($t); if ($old !== null) { $prev += $old * $v; $prevW += $v; } }
+    $avg = round($avg, 1); $before = $prevW > 0 && $prevW >= 0.8 * $tot ? round($prev / $prevW, 1) : null;
+    $spy = $ctx['spyScore'];
     $chg = []; foreach ($recent as $i) foreach ($rows as [$t]) if ($i['t'] === $t) $chg[] = $i;
-    $html = '<h3 style="font-size:16px;margin:22px 0 6px">Your portfolio</h3><p style="margin:0;color:#3a4356">Weighted Keel Score <b>' . round($avg, 1) . '</b> · <b>' . round($good * 100) . '%</b> in Sound or better · <b>' . round($weak * 100) . '%</b> in Choppy or Rough.</p>';
-    $text = "
-Your portfolio
-Weighted Keel Score " . round($avg, 1) . ", " . round($good * 100) . "% in Sound or better, " . round($weak * 100) . "% in Choppy or Rough.
-";
-    if ($chg) { $html .= '<ul style="margin:8px 0 0;padding-left:18px;color:#3a4356">'; foreach ($chg as $i) { $html .= '<li><a href="' . esc($stockUrl($i['t'])) . '" style="color:#121826;font-weight:600">' . esc($i['t']) . '</a> ' . esc($i['from']) . ' → <b>' . esc($i['to']) . '</b></li>'; $text .= "- {$i['t']}: {$i['from']} -> {$i['to']}
-"; } $html .= '</ul>'; }
-    else { $html .= '<p style="margin:6px 0 0;color:#5f6b82;font-size:14px">No rating changes in your holdings this week.</p>'; $text .= "No rating changes in your holdings this week.
-"; }
-    return [$html, $text];
+    $cells = [['' . $avg, 'Your weighted Keel Score']];
+    if ($before !== null) { $dd = round($avg - $before, 1); $cells[] = [($dd > 0 ? '+' : ($dd < 0 ? '−' : '')) . abs($dd), 'Change since ' . $ctx['agoDate'] . ' (was ' . $before . ')']; }
+    if ($spy !== null) $cells[] = ['' . $spy, 'S&P 500 for comparison'];
+    $html = email_h2('Your portfolio', count($rows) . ' holdings saved in your portfolio check-up') . email_summary($cells)
+        . '<p class="soft" style="margin:10px 0 0;color:#3a4356"><b class="num">' . round($good * 100) . '%</b> of it is rated Sound or better and <b class="num">' . round($weak * 100) . '%</b> Choppy or Rough.</p>';
+    $text = "\nYOUR PORTFOLIO\nWeighted Keel Score $avg" . ($before !== null ? " (" . $ctx['agoDate'] . ": $before)" : '') . ($spy !== null ? "; S&P 500: $spy" : '')
+        . "\n" . round($good * 100) . "% rated Sound or better, " . round($weak * 100) . "% Choppy or Rough.\n";
+    if ($chg) {
+        $html .= email_rows(array_map(fn($i) => [email_stock($i['t'], (string)$SX[$i['t']]['n'], $stockUrl($i['t'])), esc($i['from']) . ' → <b class="' . ($i['kind'] === 'up' ? 'up' : 'down') . '" style="color:' . ($i['kind'] === 'up' ? '#12805f' : '#b8432a') . '">' . esc($i['to']) . '</b>'], $chg));
+        foreach ($chg as $i) $text .= "- {$i['t']}: {$i['from']} -> {$i['to']}\n";
+    } else { $html .= '<p class="mut" style="margin:8px 0 0;font-size:14px;color:#5f6b82">No rating changes in your holdings this week.</p>'; $text .= "No rating changes in your holdings this week.\n"; }
+    return [$html, $text, $avg];
 }
 function notify_user(array $u, array $hits): bool {
     // $hits: [ticker, name, line, color] ; one email and one push per person per run
     global $stockUrl;
     if (!$hits) return false;
-    $rows = ''; $text = '';
+    $rows = []; $text = '';
     foreach ($hits as [$t, $n, $line, $col]) {
-        $rows .= '<tr><td style="padding:8px 0;border-bottom:1px solid #eef1f6"><a href="' . esc($stockUrl($t)) . '" style="color:#121826;font-weight:600;text-decoration:none">' . esc($t) . '</a> <span style="color:#5f6b82">' . esc((string)$n) . '</span></td>'
-               . '<td style="padding:8px 0;border-bottom:1px solid #eef1f6;text-align:right;color:' . $col . '">' . $line . '</td></tr>';
-        $text .= "$t ($n): " . strip_tags($line) . "  " . $stockUrl($t) . "\n";
+        $cls = $col === '#12805f' ? 'up' : ($col === '#b8432a' ? 'down' : ($col === '#8a5f0e' ? 'brand' : 'soft'));
+        $rows[] = [email_stock($t, (string)$n, $stockUrl($t)), '<span class="' . $cls . '" style="color:' . $col . '">' . $line . '</span>'];
+        $text .= "$t ($n): " . strip_tags($line) . "\n  " . $stockUrl($t) . "\n";
     }
     $first = strip_tags($hits[0][2]);
     $subj = count($hits) === 1 ? "{$hits[0][0]}: $first" : count($hits) . ' updates on stocks you follow';
     $sent = false;
     if ((int)$u['alerts']) {
         $unsub = unsub_link((int)$u['id'], 'alerts');
-        $more = is_pro($u) ? '' : '<p style="color:#5f6b82;font-size:13px">Free accounts get rating alerts on the first ' . FREE_ALERTS . ' stocks in their watchlist. <a href="' . esc(site()) . '/pricing" style="color:#8a5f0e">Pro</a> adds every stock, price targets, insider buying and earnings reminders.</p>';
-        $html = email_html($subj, '<p style="margin:0 0 6px">News on stocks you follow:</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:15px">' . $rows . '</table>' . $more, $unsub);
-        $sent = send_mail($u['email'], $subj, $html, "News on stocks you follow:\n\n$text\nUnsubscribe: $unsub\n" . cfg('mail.address', ''),
+        $more = is_pro($u) ? '' : email_note('Free accounts get rating alerts on the first ' . FREE_ALERTS . ' stocks in their watchlist. <a href="' . esc(site()) . '/pricing" class="brand" style="color:#8a5f0e">Keel Pro</a> covers every stock and adds price targets, insider buying and earnings reminders.');
+        $when = et()->format('D, M j, g:i A') . ' ET';
+        $html = email_html($subj, email_rows($rows) . button(site() . '/app#watchlist', 'Open your watchlist') . $more, $unsub,
+            ['pre' => count($hits) === 1 ? $hits[0][0] . ' ' . $first : implode(' · ', array_map(fn($h) => $h[0] . ' ' . strip_tags($h[2]), array_slice($hits, 0, 4))),
+             'kicker' => $when, 'h1' => count($hits) === 1 ? 'An update on ' . $hits[0][0] : count($hits) . ' updates on stocks you follow',
+             'why' => 'You get these because you follow these stocks on Keel and rating alerts are on.', 'settings' => true]);
+        $sent = send_mail($u['email'], $subj, $html, "KEEL · $when\n\n$text\nYour watchlist: " . site() . "/app#watchlist\nEmail settings: " . site() . "/app#account\nUnsubscribe: $unsub\n\n" . cfg('mail.address', ''),
             ['List-Unsubscribe' => "<$unsub>", 'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click']);
     }
     $body = count($hits) === 1 ? $first : implode(' · ', array_map(fn($h) => $h[0] . ' ' . strip_tags($h[2]), array_slice($hits, 0, 4)));
@@ -120,49 +130,95 @@ if ($only === 'all' || $only === 'alerts') {
 }
 
 // ---------- Monday digest (free) and Pro briefing ----------
-if ($only === 'digest' || ($only === 'all' && et()->format('N') === '1' && (int)et()->format('G') === 8)) {
+// 9am New York on Mondays, after the 8:07 rebuild has added Friday's close. Every number says which dates it covers.
+if ($only === 'digest' || ($only === 'all' && et()->format('N') === '1' && (int)et()->format('G') === 9)) {
     $week = et()->format('o-W');
     if ($only === 'digest' || kv_get('digest_week') !== $week) {
         kv_set('digest_week', $week);
+        $pct = fn(?float $x, int $dp = 1) => $x === null ? '–' : ($x > 0 ? '+' : ($x < 0 ? '−' : '')) . number_format(abs($x), $dp) . '%';
+        $fmtD = fn(string $d, string $f) => (new DateTime($d . 'T12:00:00Z'))->format($f);
+        // the week: the last 5 sessions in the price history
+        $Hs = jload('history.json') ?: []; $dates = $Hs['dates'] ?? []; $spyC = $Hs['c']['SPY'] ?? [];
+        $n = count($dates); $i1 = $n - 1; $i0 = max(0, $n - 6);
+        $wkFrom = $dates[$i0 + 1] ?? ($dates[$i0] ?? null); $wkTo = $dates[$i1] ?? null;
+        $weekLabel = $wkFrom && $wkTo ? ($fmtD($wkFrom, 'M') === $fmtD($wkTo, 'M') ? $fmtD($wkFrom, 'M j') . '–' . $fmtD($wkTo, 'j, Y') : $fmtD($wkFrom, 'M j') . ' – ' . $fmtD($wkTo, 'M j, Y')) : et()->format('M j, Y');
+        $spyWeek = ($n > 1 && !empty($spyC[$i1]) && !empty($spyC[$i0])) ? ($spyC[$i1] / $spyC[$i0] - 1) * 100 : null;
+        // track record: Keel's top 10% against the S&P 500 over the same week (cumulative series since the start)
+        $TR = jload('track.json') ?: []; $ser = $TR['series'] ?? []; $trWeek = null;
+        if (count($ser) > 1) { $end = end($ser); $start = $ser[0];
+            foreach ($ser as $row) if ($wkFrom && $row[0] < $wkFrom) $start = $row;
+            $top = ((1 + $end[1] / 100) / (1 + $start[1] / 100) - 1) * 100; $sp = ((1 + $end[4] / 100) / (1 + $start[4] / 100) - 1) * 100;
+            $trWeek = [$top - $sp, $start[0], $end[0], $start[0] === $ser[0][0] && $wkFrom && $ser[0][0] >= $wkFrom]; }
+        // score a week ago, for the portfolio comparison; the S&P 500's score from its holdings
+        $SHs = jload('scorehist.json') ?: []; $shD = $SHs['dates'] ?? []; $j0 = max(0, count($shD) - 6);
+        $ctx = ['scoreAgo' => fn($t) => count($shD) > 1 ? ($SHs['s'][$t][$j0] ?? null) : null, 'agoDate' => count($shD) > 1 ? $fmtD($shD[$j0], 'M j') : null,
+                'spyScore' => (jload('etfs.json')['v']['SPY']['score'] ?? null)];
+        // rating changes over the last 7 days
         $F = jload('feeds.json') ?: ['items' => []];
         $from = gmdate('c', now() - 7 * 86400);
-        $recent = array_filter($F['items'] ?? [], fn($i) => ($i['at'] ?? '') >= $from);
+        $recent = array_values(array_filter($F['items'] ?? [], fn($i) => ($i['at'] ?? '') >= $from));
+        $nUp = count(array_filter($recent, fn($i) => $i['kind'] === 'up')); $nDown = count($recent) - $nUp;
         $ups = array_values(array_filter($recent, fn($i) => $i['kind'] === 'up' && in_array($i['to'], ['Flagship', 'Steady'], true)));
         $downs = array_values(array_filter($recent, fn($i) => $i['kind'] === 'down' && in_array($i['from'], ['Flagship', 'Steady'], true)));
-        usort($ups, fn($a, $b) => $cap($b['t']) <=> $cap($a['t'])); usort($downs, fn($a, $b) => $cap($b['t']) <=> $cap($a['t']));
-        $list = function (array $xs, string $title) use ($stockUrl) {
+        usort($ups, fn($a, $b) => (($b['to'] === 'Flagship') <=> ($a['to'] === 'Flagship')) ?: ($cap($b['t']) <=> $cap($a['t'])));
+        usort($downs, fn($a, $b) => (($b['from'] === 'Flagship') <=> ($a['from'] === 'Flagship')) ?: ($cap($b['t']) <=> $cap($a['t'])));
+        $list = function (array $xs, string $title, string $sub) use ($stockUrl, $name) {
             if (!$xs) return ['', ''];
-            $h = '<h3 style="font-size:16px;margin:22px 0 6px">' . esc($title) . '</h3><table role="presentation" width="100%" style="font-size:15px">'; $t = "\n$title\n";
-            foreach (array_slice($xs, 0, 8) as $i) {
-                $h .= '<tr><td style="padding:6px 0;border-bottom:1px solid #eef1f6"><a href="' . esc($stockUrl($i['t'])) . '" style="color:#121826;font-weight:600;text-decoration:none">' . esc($i['t']) . '</a> <span style="color:#5f6b82">' . esc((string)$i['n']) . '</span></td><td style="padding:6px 0;border-bottom:1px solid #eef1f6;text-align:right">' . esc($i['from']) . ' → <b>' . esc($i['to']) . '</b></td></tr>';
-                $t .= "- {$i['t']} ({$i['n']}): {$i['from']} -> {$i['to']}\n";
-            }
-            return [$h . '</table>', $t];
+            $xs = array_slice($xs, 0, 8); $t = "\n" . strtoupper($title) . "\n";
+            $rows = array_map(function ($i) use ($stockUrl, $name) {
+                $up = $i['kind'] === 'up';
+                return [email_stock($i['t'], (string)($i['n'] ?? $name($i['t'])), $stockUrl($i['t'])), esc($i['from']) . ' → <b class="' . ($up ? 'up' : 'down') . '" style="color:' . ($up ? '#12805f' : '#b8432a') . '">' . esc($i['to']) . '</b>'];
+            }, $xs);
+            foreach ($xs as $i) $t .= "- {$i['t']} (" . trim(preg_replace('/\s+/', ' ', (string)$i['n'])) . "): {$i['from']} -> {$i['to']}\n";
+            return [email_h2($title, $sub) . email_rows($rows), $t];
         };
-        [$hu, $tu] = $list($ups, 'Upgraded to Flagship or Steady');
-        [$hd, $td] = $list($downs, 'Lost a top rating');
-        // Pro extras: funds piling in, and the largest insider purchases
-        $FU = jload('funds.json'); $T = jload('today.json') ?: [];
+        [$hu, $tu] = $list($ups, 'Upgraded to Flagship or Steady', 'Flagship is the top 2% of US stocks by Keel Score, Steady the next 8%. Largest companies first.');
+        [$hd, $td] = $list($downs, 'Lost a top rating', 'Stocks that fell out of Flagship or Steady.');
+        // Pro: funds piling in (quarterly SEC 13F filings) and the largest insider purchases of the last two weeks
+        $FU = jload('funds.json'); $proH = ''; $proT = '';
         $fb = [];
-        if ($FU) foreach ($FU['v'] as $t => $v) { if ($cap($t) < 2e9 || $v[0] < 100 || $v[1] < 20 || !$v[3]) continue; $c = ($v[2] / $v[3] - 1) * 100; if ($c >= 10 && $c <= 300 && $v[0] > $v[1]) $fb[] = [$t, $c, $v[0], $v[1]]; }
+        if ($FU) foreach ($FU['v'] as $t => $v) { if ($cap($t) < 2e9 || $v[0] < 100 || $v[1] < 20 || !$v[3]) continue; $c = ($v[2] / $v[3] - 1) * 100; if ($c >= 10 && $c <= 300 && $v[0] > $v[1]) $fb[] = [$t, $c, $v[0]]; }
         usort($fb, fn($a, $b) => $cap($b[0]) <=> $cap($a[0]));
-        $proH = ''; $proT = '';
-        if ($fb) { $proH .= '<h3 style="font-size:16px;margin:22px 0 6px">Funds piling in</h3><table role="presentation" width="100%" style="font-size:15px">'; $proT .= "\nFunds piling in\n";
-            foreach (array_slice($fb, 0, 8) as [$t, $c, $n, $n0]) { $proH .= '<tr><td style="padding:6px 0;border-bottom:1px solid #eef1f6"><a href="' . esc($stockUrl($t)) . '" style="color:#121826;font-weight:600;text-decoration:none">' . esc($t) . '</a> <span style="color:#5f6b82">' . esc($name($t)) . '</span></td><td style="padding:6px 0;border-bottom:1px solid #eef1f6;text-align:right">+' . round($c) . '% shares · ' . number_format($n) . ' funds</td></tr>'; $proT .= "- $t: +" . round($c) . "% shares held, $n funds\n"; }
-            $proH .= '</table>'; }
-        $ins = $T['insiders'] ?? []; usort($ins, fn($a, $b) => ($b['usd'] ?? 0) <=> ($a['usd'] ?? 0));
-        if ($ins) { $proH .= '<h3 style="font-size:16px;margin:22px 0 6px">Biggest insider buys</h3><table role="presentation" width="100%" style="font-size:15px">'; $proT .= "\nBiggest insider buys\n";
-            foreach (array_slice($ins, 0, 6) as $i) { $proH .= '<tr><td style="padding:6px 0;border-bottom:1px solid #eef1f6"><a href="' . esc($stockUrl($i['t'])) . '" style="color:#121826;font-weight:600;text-decoration:none">' . esc($i['t']) . '</a> <span style="color:#5f6b82">' . esc(implode(', ', array_slice($i['who'] ?? [], 0, 2))) . '</span></td><td style="padding:6px 0;border-bottom:1px solid #eef1f6;text-align:right">$' . number_format((float)$i['usd']) . '</td></tr>'; $proT .= "- {$i['t']}: $" . number_format((float)$i['usd']) . "\n"; }
-            $proH .= '</table>'; }
+        if ($fb) { $q = !empty($FU['asOf']) ? $fmtD($FU['asOf'], 'F j, Y') : '';
+            $proH .= email_h2('Funds piling in', 'Large companies whose shares held by funds rose at least 10% in the quarter ended ' . $q . ' (SEC 13F filings).')
+                . email_rows(array_map(fn($x) => [email_stock($x[0], $name($x[0]), $stockUrl($x[0])), '<span class="up" style="color:#12805f">' . $pct($x[1], 0) . '</span> <span class="mut" style="color:#5f6b82">· ' . number_format($x[2]) . ' funds</span>'], array_slice($fb, 0, 6)));
+            $proT .= "\nFUNDS PILING IN (quarter ended $q)\n"; foreach (array_slice($fb, 0, 6) as $x) $proT .= "- {$x[0]}: " . $pct($x[1], 0) . " shares held by funds, {$x[2]} funds\n"; }
+        $IN = jload('insiders.json') ?: []; $today = et()->format('Y-m-d'); $cut = et(now() - 14 * 86400)->format('Y-m-d'); $agg = [];
+        foreach ($IN['buys'] ?? [] as $x) { [$t, $d, , $role, $sh, $px] = $x + [null, null, null, '', 0, 0];
+            if (!$t || !isset($SX[$t]) || $d < $cut || $d > $today) continue;   // only stocks Keel rates; a date in the future is a filing typo
+            $agg[$t]['usd'] = ($agg[$t]['usd'] ?? 0) + $sh * $px; $agg[$t]['n'] = ($agg[$t]['n'] ?? 0) + 1;
+            $role = trim(preg_replace('/\bSEE REMARKS\b/i', '', (string)$role)); if ($role !== '') $agg[$t]['roles'][$role] = true; }
+        $agg = array_filter($agg, fn($a) => $a['usd'] >= 100000); uasort($agg, fn($a, $b) => $b['usd'] <=> $a['usd']);
+        if ($agg) { $span = $fmtD($cut, 'M j') . ' – ' . et()->format('M j');
+            $proH .= email_h2('Largest insider purchases', "Officers, directors and major owners buying their company's shares on the open market, $span. Purchases of \$100,000 or more.")
+                . email_rows(array_map(fn($t, $a) => [email_stock($t, (string)($SX[$t]['n'] ?? $name($t)), $stockUrl($t)) . '<br><span class="mut" style="font-size:13px;color:#5f6b82">' . esc(implode(', ', array_slice(array_keys($a['roles'] ?? []), 0, 2)) ?: 'Insider') . ($a['n'] > 1 ? ' · ' . $a['n'] . ' purchases' : '') . '</span>', '$' . number_format($a['usd'])], array_keys(array_slice($agg, 0, 6, true)), array_slice($agg, 0, 6, true)));
+            $proT .= "\nLARGEST INSIDER PURCHASES ($span)\n"; foreach (array_slice($agg, 0, 6, true) as $t => $a) $proT .= "- $t: $" . number_format($a['usd']) . "\n"; }
+        // headline numbers, the same for everyone
+        $cells = [[$pct($spyWeek), 'S&P 500 this week'], [$nUp . ' / ' . $nDown, 'Rating upgrades / downgrades']];
+        if ($trWeek) $cells[] = [($trWeek[0] >= 0 ? '+' : '−') . number_format(abs($trWeek[0]), 1) . ' pts', 'Keel top 10% vs the S&P 500' . ($trWeek[3] ? ', since ' . $fmtD($trWeek[1], 'M j') : '')];
+        $lastClose = $wkTo ? $fmtD($wkTo, 'l, F j, Y') : et()->format('l, F j, Y');
+        $sources = email_note('Prices and ratings as of the close on ' . esc($lastClose) . '. Prices from Nasdaq; company results, insider trades and fund holdings from SEC filings.'
+            . ($trWeek ? ' The top-10% comparison is an equal-weighted basket of the highest-rated tenth of stocks, ' . esc($fmtD($trWeek[1], 'M j')) . ' to ' . esc($fmtD($trWeek[2], 'M j')) . '.' : '')
+            . ' Past results don\'t predict future returns. <a href="' . esc(site()) . '/methodology" class="mut" style="color:#5f6b82">How the Keel Score works</a>.');
+        $flag = array_values(array_filter($ups, fn($i) => $i['to'] === 'Flagship'));
+        $names = array_map(fn($i) => $i['t'], array_slice($flag ?: $ups, 0, 2));
+        $headline = $names ? implode(' and ', $names) . ' ' . ($flag ? (count($names) > 1 ? 'reach' : 'reaches') . ' Flagship' : (count($names) > 1 ? 'move' : 'moves') . ' up to Steady') : "$nUp upgrades, $nDown downgrades";
         $sent = 0;
         foreach (q('SELECT * FROM users WHERE digest=1')->fetchAll() as $u) {
             $pro = is_pro($u);
-            $subj = $pro ? 'Your Keel Pro briefing' : 'This week on Keel';
             $unsub = unsub_link((int)$u['id'], 'digest');
-            $up = $pro ? '' : '<p style="margin:22px 0 0;color:#5f6b82;font-size:14px">Pro briefings add where funds are buying and the biggest insider purchases each week. <a href="' . esc(site()) . '/pricing" style="color:#8a5f0e">Try Pro free for 14 days</a>.</p>';
-            [$ph, $pt] = holdings_section(json_decode((string)$u['data'], true) ?: [], array_values($recent));
-            $html = email_html($subj, '<p style="margin:0">The week\'s biggest rating changes among US stocks.</p>' . $ph . $hu . $hd . ($pro ? $proH : '') . $up . button(site() . '/app#today', 'Open Keel'), $unsub);
-            $text = "The week's biggest rating changes among US stocks.\n$pt$tu$td" . ($pro ? $proT : '') . "\n" . site() . "/app#today\n\nUnsubscribe: $unsub\n" . cfg('mail.address', '');
+            [$ph, $pt, $myScore] = holdings_section(json_decode((string)$u['data'], true) ?: [], $recent, $ctx);
+            $subj = ($pro ? 'Keel Pro briefing: ' : 'This week on Keel: ') . $headline;
+            $pre = 'S&P 500 ' . $pct($spyWeek) . " this week · $nUp upgrades, $nDown downgrades" . ($myScore !== null ? ' · your portfolio scores ' . $myScore . ($ctx['spyScore'] !== null ? ' (S&P 500: ' . $ctx['spyScore'] . ')' : '') : '');
+            $up = $pro ? '' : email_note('Keel Pro briefings add where funds are buying and the largest insider purchases each week. <a href="' . esc(site()) . '/pricing" class="brand" style="color:#8a5f0e">Try Pro free for 14 days</a>.');
+            $intro = '<p class="soft" style="margin:0;color:#3a4356">The week\'s biggest rating changes among US stocks' . ($ph !== '' ? ', and how your portfolio stands' : '') . '.</p>';
+            $html = email_html($subj, $intro . email_summary($cells) . $ph . $hu . $hd . ($pro ? $proH : '') . button(site() . '/app#today', 'See all of this week\'s changes') . $up . $sources, $unsub,
+                ['pre' => $pre, 'kicker' => 'Week of ' . $weekLabel, 'h1' => $pro ? 'Your Keel Pro briefing' : 'This week on Keel',
+                 'why' => 'You get this because the Monday email is on in your Keel account.', 'settings' => true]);
+            $text = "KEEL · " . ($pro ? 'Pro briefing' : 'This week on Keel') . " · Week of $weekLabel\n\n"
+                . 'S&P 500 this week: ' . $pct($spyWeek) . "\nRating upgrades / downgrades: $nUp / $nDown\n" . ($trWeek ? 'Keel top 10% vs the S&P 500: ' . ($trWeek[0] >= 0 ? '+' : '−') . number_format(abs($trWeek[0]), 1) . " pts" . ($trWeek[3] ? ' (since ' . $fmtD($trWeek[1], 'M j') . ')' : '') . "\n" : '')
+                . "$pt$tu$td" . ($pro ? $proT : '') . "\nAll of this week's changes: " . site() . "/app#today\n\n"
+                . strip_tags(str_replace(['&#39;', '&amp;'], ["'", '&'], $sources)) . "\n\nEmail settings: " . site() . "/app#account\nUnsubscribe: $unsub\n" . cfg('mail.address', '');
             if (send_mail($u['email'], $subj, $html, $text, ['List-Unsubscribe' => "<$unsub>", 'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click'])) $sent++;
         }
         log_line("digest: $sent emails");

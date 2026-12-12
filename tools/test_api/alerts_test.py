@@ -42,5 +42,5 @@ T.ok(len([x for x in T.mails()[n0:] if x["to"] == "pro@example.com"]) == 1, "not
 n1 = len(T.mails())
 subprocess.run(["php", "/tmp/e2e/api/cron.php", "digest"], env={**os.environ, "KEEL_CONFIG": "/tmp/keelpriv/config.php", "KEEL_SITE_DIR": "/tmp/e2e"}, capture_output=True, text=True)
 d = [x for x in T.mails()[n1:] if x["to"] == "pro@example.com"]
-T.ok(d and "Your portfolio" in d[0]["text"] and "Weighted Keel Score" in d[0]["text"], "Monday email reports on the saved portfolio")
+T.ok(d and "YOUR PORTFOLIO" in d[0]["text"] and "Weighted Keel Score" in d[0]["text"], "Monday email reports on the saved portfolio")
 print(f"\n{len(T.FAILS)} failures"); sys.exit(1 if T.FAILS else 0)
