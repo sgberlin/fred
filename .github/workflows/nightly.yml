@@ -34,12 +34,27 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      HAS_PRO: ${{ secrets.KEEL_PRO_TOKEN != '' }}
     # The very first full run downloads a year of prices for every stock and a month of insider
     # filings (about 40 minutes). After that a full run takes about 20 minutes (the Wikipedia steps are
     # time-boxed; Nasdaq's earnings calendar is read 6 days at a time), a price refresh 3.
     timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
+
+      # The Pro modules (what would change each rating, red flags, finance lenses, insider signals) live in a private
+      # repository. Their results go only to keelratings.com, where they're served to Pro members.
+      - name: Pro modules (private repository)
+        if: env.HAS_PRO == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: sgberlin/keel-pro
+          token: ${{ secrets.KEEL_PRO_TOKEN }}
+          path: .pro
+      - name: Use the Pro modules
+        if: env.HAS_PRO == 'true'
+        run: cp .pro/*.py . && rm -rf .pro
 
       - uses: actions/setup-python@v5
         with:
@@ -64,7 +79,7 @@ jobs:
             printf '%s\n' fundamentals.json spark.json history.json insiders.json foreign.json track.json scorehist.json \
               fx.json crypto.json scores.json live.json today.json economy.json attention.json wikimap.json feeds.json \
               funds.json dividends.json shorts.json shorts_raw.json etfs.json etf_holdings.json social_state.json outlook.json \
-              redflags.json macro.json insider_hist.json logos.tar > /tmp/keep.txt
+              redflags.json macro.json insider_hist.json lenses.json prox.json insider_sig.json logos.tar > /tmp/keep.txt
             ok=0; for n in 1 2 3 4; do timeout 600 rsync -az --timeout=120 --ignore-missing-args --files-from=/tmp/keep.txt -e "$SSH" "$USERNAME@$HOST:$DEST/" site/ && { ok=1; break; }; echo "attempt $n failed"; sleep 20; done
             [ $ok = 1 ] || { echo "Couldn't read the live data from Hostinger: stopping without publishing"; exit 1; }
             [ -f site/logos.tar ] && python -c "import tarfile; tarfile.open('site/logos.tar').extractall('site', filter='data')" || true
