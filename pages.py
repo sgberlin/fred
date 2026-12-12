@@ -516,7 +516,7 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
     extra = []
     if r.get("ins"):
         n, usd = r["ins"][0], r["ins"][1]
-        extra.append(f"<li><span><b>Insider buying.</b> {n} insider{'s' if n != 1 else ''} bought {e(capf(usd))} of stock on the open market in the last 90 days (SEC Form 4).</span></li>")
+        extra.append(f"<li><span><b>Insider buying.</b> {n} insider{'s' if n != 1 else ''} bought {e(capf(usd))} of stock on the open market in the last 90 days (SEC Form 4).{EXTRA.get('ins_late', '')}</span></li>")
     if r.get("e"):
         d = datetime.fromisoformat(r["e"][0])
         extra.append(f"<li><span><b>Next earnings.</b> {d.strftime('%B')} {d.day}, {d.year}{(', ' + e(r['e'][1])) if r['e'][1] else ''} (Nasdaq; dates can move).</span></li>")
@@ -603,11 +603,12 @@ STATIC_PAGES = {
     "disclaimer.html": ("/disclaimer", "Disclaimer · Keel", "Keel publishes general, impersonal research. It is not investment advice, and Gizlen Global LLC is not an investment adviser or broker-dealer."),
     "404.html": ("/404", "Page not found · Keel", "That page isn't on Keel."),
     "developers.html": ("/developers", "Keel for developers and AI assistants", "Connect Claude, ChatGPT or any MCP client to Keel's free MCP server, or use Keel's open JSON files and score badges."),
+    "status.html": ("/status", "Keel data status · every source, when it last updated", "Where Keel's data comes from, when each source last updated, how often it should, and whether it is on time. Checked on every update."),
     "help.html": ("/help", "Keel help · user guide, tips and FAQ", "How to use Keel: read a stock's score, find stocks in plain English, follow a watchlist with alerts, check your portfolio, and answers to common questions."),
     "contact.html": ("/contact", "Contact Keel", "Questions, corrections or press: write to info@keelratings.com or use the contact form."),
 }
 STATIC_URLS = [("/", "hourly", "1.0"), ("/app", "hourly", "0.9"), ("/pricing", "weekly", "0.8"), ("/methodology", "monthly", "0.8"), ("/help", "monthly", "0.7"),
-               ("/developers", "monthly", "0.5"), ("/contact", "yearly", "0.3"), ("/terms", "yearly", "0.2"), ("/privacy", "yearly", "0.2"), ("/disclaimer", "yearly", "0.2")]
+               ("/developers", "monthly", "0.5"), ("/status", "hourly", "0.3"), ("/contact", "yearly", "0.3"), ("/terms", "yearly", "0.2"), ("/privacy", "yearly", "0.2"), ("/disclaimer", "yearly", "0.2")]
 AI_BOTS = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-User", "Claude-SearchBot", "PerplexityBot", "Perplexity-User",
            "Google-Extended", "Applebot-Extended", "Applebot", "Bingbot", "DuckAssistBot", "Meta-ExternalAgent", "MistralAI-User", "CCBot"]
 
@@ -820,6 +821,12 @@ def main():
     t0 = time.time()
     D, rows = stocks()
     total = len(rows)
+    try:   # a late source says so where its data appears
+        import status
+        ins = next(r for r in status.build(SITE)["sources"] if r["k"] == "insiders")
+        if not ins["ok"] and ins["last"]:
+            EXTRA["ins_late"] = f" Filings read through {datetime.fromisoformat(ins['last']).strftime('%b %-d')}; newer ones are late (see <a href=\"../../status\">data status</a>)."
+    except Exception as ex: print("status check skipped:", ex, flush=True)
     items = update_feed_store(D, rows)
     by_t = {}
     for it in items: by_t.setdefault(it["t"], []).append(it)
@@ -866,6 +873,10 @@ def main():
     write("robots.txt", robots())
     write("home.json", json.dumps(home_data(D, rows, logos), separators=(",", ":")))
     write("llms.txt", llms_txt(D, rows, total))
+    try:
+        import status
+        status.write(SITE)
+    except Exception as ex: print("status skipped:", ex, flush=True)
     inject_meta(total)
     version_assets()
     write_htaccess()

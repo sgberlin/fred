@@ -293,7 +293,7 @@ if ($only === 'all' || $only === 'clean') {
 
 // heartbeat for /api/status: when the last full hourly run finished
 mark_pro_opened();
-if ($only === 'all') kv_set('cron_at', now());
+if ($only === 'all') { kv_set('cron_at', now()); log_line('github: ' . gh_tick()); }   // hourly at least, even without the 15-minute tick
 
 // The Keel Pro section of the Monday email, for free accounts: a "coming soon" teaser while Pro is closed, the offer once
 // it opens. Pictures come from this week's build (og/email-pro.json, real data); every claim matches the pricing page.

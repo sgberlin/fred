@@ -53,8 +53,29 @@ def parse(txt):
     return out
 
 def day_index(day, ua):
+    """The day's Form 4 filings as [(cik, file name)], or None if the SEC hasn't published the day (holiday, or not yet).
+    The SEC stopped publishing form.YYYYMMDD.idx after Dec 4, 2026; index.YYYYMMDD.json and company.YYYYMMDD.idx
+    carry the same rows. Try the JSON first, then the two text indexes."""
     q = (day.month - 1) // 3 + 1
-    return _get(f"https://www.sec.gov/Archives/edgar/daily-index/{day.year}/QTR{q}/form.{day:%Y%m%d}.idx", ua)
+    base = f"https://www.sec.gov/Archives/edgar/daily-index/{day.year}/QTR{q}/"
+    txt = _get(base + f"index.{day:%Y%m%d}.json", ua)
+    if txt:
+        try:
+            return [(int(r["cik"]), r["fileName"]) for r in json.loads(txt) if r.get("formType") == "4" and r.get("fileName")]
+        except (ValueError, KeyError, TypeError):
+            pass
+    for name in (f"form.{day:%Y%m%d}.idx", f"company.{day:%Y%m%d}.idx"):
+        txt = _get(base + name, ua)
+        if not txt:
+            continue
+        out = []
+        for line in txt.splitlines():
+            f = re.split(r"\s{2,}", line.strip())
+            # form.idx: form, company, cik, date, file; company.idx: company, form, cik, date, file
+            if len(f) >= 5 and f[-1].startswith("edgar/") and "4" in (f[0], f[1]) and f[-3].isdigit():
+                out.append((int(f[-3]), f[-1]))
+        return out
+    return None
 
 def update(path_or_obj, cik2t, ua, upto=None, max_days=5, workers=4, log=print):
     """Add any trading days not yet read (up to max_days back), then trim to KEEP_DAYS."""
@@ -71,16 +92,7 @@ def update(path_or_obj, cik2t, ua, upto=None, max_days=5, workers=4, log=print):
         idx = day_index(day, ua)
         if idx is None:
             continue  # holiday or not published yet
-        files = []
-        for line in idx.splitlines():
-            if line.startswith("4 "):
-                p = line.split()
-                try:
-                    cik = int(p[-3])
-                except ValueError:
-                    continue
-                if cik in cik2t:
-                    files.append((cik2t[cik], p[-1]))
+        files = [(cik2t[cik], fn) for cik, fn in idx if cik in cik2t]
         t0 = time.time()
         def one(item):
             t, fn = item
@@ -90,13 +102,15 @@ def update(path_or_obj, cik2t, ua, upto=None, max_days=5, workers=4, log=print):
         with cf.ThreadPoolExecutor(workers) as ex:
             for t, buys in ex.map(one, files):
                 for name, title, sh, px, td in buys:
-                    I["buys"].append([t, td or day.isoformat(), name, title, sh, px])
+                    # a transaction date after the filing day is a typo in the filing: use the filing day
+                    I["buys"].append([t, td if td and td <= day.isoformat() else day.isoformat(), name, title, sh, px])
                     n += 1
         I["days"].append(day.isoformat())
         log(f"  insiders {day}: {len(files)} filings, {n} purchases ({time.time() - t0:.0f}s)")
     cutoff = (upto - dt.timedelta(days=KEEP_DAYS)).isoformat()
     I["days"] = sorted(x for x in set(I["days"]) if x >= cutoff)
-    uniq = {tuple(b) for b in I["buys"] if b[1] >= cutoff}
+    today = dt.date.today().isoformat()
+    uniq = {tuple(b) for b in I["buys"] if cutoff <= b[1] <= today}   # drop filing typos dated in the future
     I["buys"] = sorted(uniq, key=lambda b: (b[1], b[0]), reverse=True)
     return I
 

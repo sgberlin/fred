@@ -14,17 +14,17 @@ on:
   # A push of code to main republishes the site with fresh prices.
   push:
     branches: [main]
-    paths-ignore: ["README.md", "tools/**"]
+    paths-ignore: ["README.md", "tools/**", "record/**"]
   workflow_dispatch:
     inputs:
       mode:
-        description: "full = everything, prices = 15-minute refresh, crypto = crypto only"
+        description: "auto = by the clock (what the site's hourly job sends), full = everything, prices = 15-minute refresh, crypto = crypto only"
         type: choice
-        options: [full, prices, crypto]
-        default: full
+        options: [auto, full, prices, crypto]
+        default: auto
 
 permissions:
-  contents: read
+  contents: write   # to commit the daily public record (record/), and nothing else
   actions: read
   pages: write
   id-token: write
@@ -76,11 +76,24 @@ jobs:
               gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > /tmp/keel-site.zip && unzip -oq /tmp/keel-site.zip -d site && echo "Restored saved data (artifact $id)"
             fi
           fi
-          mode="prices"
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then mode="${{ inputs.mode }}"; fi
-          if [ "${{ github.event.schedule }}" = "7 13 * * 1-5" ]; then mode="full"; fi
-          if [ "${{ github.event.schedule }}" = "41 */2 * * *" ]; then mode="crypto"; fi
+          # GitHub starts scheduled runs late or skips them when it's busy, so the job is chosen by the clock and the
+          # data, not by which schedule fired: the first run of a weekday from 8am New York does the full rebuild if
+          # today's hasn't happened; outside market hours a scheduled run refreshes crypto.
+          mode=$(python - <<'PY'
+          import json, datetime as dt, zoneinfo
+          now = dt.datetime.now(zoneinfo.ZoneInfo("America/New_York"))
+          try: done = json.load(open("site/scores.json")).get("fundamentalsAsOf") or ""
+          except Exception: done = ""
+          wk = now.weekday() < 5
+          if wk and now.hour >= 8 and done < now.date().isoformat(): print("full")
+          elif wk and (9, 15) <= (now.hour, now.minute) <= (16, 30): print("prices")
+          else: print("crypto")
+          PY
+          )
+          [ "${{ github.event_name }}" = "push" ] && [ "$mode" = "crypto" ] && mode="prices"   # a code push republishes everything
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.mode }}" != "auto" ]; then mode="${{ inputs.mode }}"; fi
           if [ ! -f site/history.json ]; then mode="full"; fi   # first run
+          echo "chosen job: $mode"
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
 
       - name: Full rebuild (SEC EDGAR, Nasdaq, ECB, CoinGecko; no API keys)
@@ -111,6 +124,13 @@ jobs:
           SITE_URL: ${{ vars.SITE_URL || steps.pages.outputs.base_url }}
         run: |
           pip install --quiet pillow
+          # the day's public record: the morning ratings frozen, fingerprinted and chained (tools/record.py)
+          if [ "${{ steps.mode.outputs.mode }}" = "full" ]; then
+            pip install --quiet opentimestamps-client || true
+            python tools/record.py site record || echo "record skipped this run"
+            for f in record/*.ots; do [ -f "$f" ] && ots upgrade "$f" >/dev/null 2>&1 || true; done   # completes earlier days' Bitcoin proofs
+          fi
+          [ -d record ] && mkdir -p site/record && cp record/* site/record/
           if [ "${{ steps.mode.outputs.mode }}" != "crypto" ]; then
             python shorts.py site || echo "short volume skipped this run"
             python dividends.py site || echo "dividends skipped this run"
@@ -128,6 +148,20 @@ jobs:
           python stats.py site || echo "statistics skipped this run"
           python logos.py site || echo "icons skipped this run"
           python pages.py site
+
+      # The public record lives in the repository too: its commit history is a dated, public copy
+      - name: Commit the day's public record
+        if: steps.mode.outputs.mode == 'full'
+        run: |
+          [ -d record ] || exit 0
+          # commit from a clean copy of main: the build has changed other files that must not be committed
+          git config --global user.name "Keel record"; git config --global user.email "info@keelratings.com"
+          for n in 1 2 3; do
+            git fetch -q origin main && rm -rf /tmp/rec && git worktree add -q --detach /tmp/rec origin/main
+            mkdir -p /tmp/rec/record && cp record/* /tmp/rec/record/
+            if (cd /tmp/rec && git add record && { git diff --cached --quiet && echo "record unchanged" || { git commit -qm "Public record $(date -u +%Y-%m-%d)" && git push -q origin HEAD:main; }; }); then break; fi
+            git worktree remove --force /tmp/rec; sleep 10
+          done
 
       # The day's top rating changes, once after the close, to whichever channels have keys (all optional)
       - name: Post the day's rating changes

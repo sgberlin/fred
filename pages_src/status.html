@@ -1,0 +1,27 @@
+title: Keel data status · every source, when it last updated
+desc: Where Keel's data comes from, when each source last updated, how often it should, and whether it is on time. Checked on every update.
+scripts: status
+
+<main id="main" class="wrap doc">
+<nav class="toc" aria-label="On this page"><a href="#sources">Sources</a><a href="#jobs">Alerts and emails</a><a href="#how">How "late" is decided</a><a href="record/">The public record</a></nav>
+<article>
+<span class="eyebrow">Status</span>
+<h1 class="serif">Data status</h1>
+<p class="upd">Every number on Keel comes from a public source. This page shows when each source last updated and whether it is on time. When a source is late, Keel says so where its data appears instead of presenting old numbers as new.</p>
+<div id="stsum" class="callout" aria-live="polite">Checking…</div>
+<h2 id="sources">Sources</h2>
+<div class="tw"><table id="sttab">
+<thead><tr><th>Source</th><th>Last update</th><th>State</th></tr></thead>
+<tbody><tr><td colspan="3" class="mut">Loading…</td></tr></tbody>
+</table></div>
+<h2 id="jobs">Alerts and emails</h2>
+<p id="stcron" class="mut">Checking the hourly job…</p>
+<h2 id="how">How "late" is decided</h2>
+<ul>
+<li><b>Prices:</b> late if more than 45 minutes old while the market is open, or older than the last close when it is shut.</li>
+<li><b>Company results and insider buying:</b> read from SEC filings each trading morning; late if they miss that, allowing for weekends and market holidays.</li>
+<li><b>Quarterly data</b> (fund ownership, ETF holdings) follows the SEC's filing calendar, so it is only late when a quarter is clearly overdue.</li>
+</ul>
+<p>Something look wrong? Write to <a href="mailto:info@keelratings.com">info@keelratings.com</a>.</p>
+</article>
+</main>

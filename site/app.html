@@ -154,7 +154,7 @@ main{padding:18px 0 60px}
 @keyframes fu{0%{background:color-mix(in srgb,var(--teal) 30%,transparent)}100%{background:transparent}}
 @keyframes fd{0%{background:color-mix(in srgb,var(--coral) 30%,transparent)}100%{background:transparent}}
 </style>
-<main><div class="wrap" id="view"></div></main>
+<main><div class="wrap"><div class="latebar" id="latebar" role="status" hidden></div></div><div class="wrap" id="view"></div></main>
 
 <style>
 .intro{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:0 0 14px}
@@ -269,6 +269,7 @@ ul.cols2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1
 .preset b{font-size:14px;display:flex;gap:6px;align-items:center;white-space:nowrap}.preset b i{font-style:normal;color:var(--brand);width:14px;text-align:center}
 .preset span{font-size:12px;color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .preset:hover{background:var(--card2)}.preset.on{border-color:var(--brand);background:var(--brandbg)}.preset.on span{color:var(--brand2)}
+.latebar{margin-top:14px;padding:10px 14px;border:1px solid var(--line2);border-left:3px solid var(--amb);border-radius:10px;background:var(--card);font-size:14px;color:var(--soft)}.latebar b{color:var(--ink)}.latebar a{color:var(--brand-ink);text-decoration:none}.latebar a:hover{color:var(--ink)}
 .preset.warn b i{color:var(--coral)}
 /* more to scroll: the hidden side fades out; on mouse devices round arrows appear on that side */
 .prow{position:relative}
@@ -421,7 +422,7 @@ html{-webkit-tap-highlight-color:transparent}
     <p>Investing involves risk, including the possible loss of principal. Past performance, including Keel's published track record, does not guarantee future results. Data comes from public sources such as SEC EDGAR, FINRA and Nasdaq, may be delayed, incomplete or wrong, and is provided "as is." Check important information at the source and consider consulting a licensed professional before investing. See the full <a href="disclaimer">Disclaimer</a>.</p>
     <p>Company names, tickers and logos belong to their owners and appear only to identify each company; Keel is not affiliated with or endorsed by them.</p>
   </div>
-  <div class="fbase"><span>© <span id="fyear">2026</span> Gizlen Global LLC · Ridgefield, New Jersey · <a href="mailto:info@keelratings.com">info@keelratings.com</a></span><span>Powered by <a href="https://www.gizlenglobal.com/" target="_blank" rel="noopener">Gizlen Global</a></span></div>
+  <div class="fbase"><span>© <span id="fyear">2026</span> Gizlen Global LLC · Ridgefield, New Jersey · <a href="mailto:info@keelratings.com">info@keelratings.com</a></span><span><a href="status">Data status</a> · Powered by <a href="https://www.gizlenglobal.com/" target="_blank" rel="noopener">Gizlen Global</a></span></div>
 </div></footer><!--/chrome-footer-->
 <dialog id="keys" aria-labelledby="keysh"><h2 id="keysh">Keyboard shortcuts</h2>
   <dl><dt><kbd>⌘</kbd> <kbd>K</kbd> or <kbd>/</kbd></dt><dd>Search stocks, or describe a screen: “small caps trending up with insider buying”</dd>
@@ -1872,6 +1873,10 @@ window.keelApplyLive=applyLive;
 
 // ===================== site settings, analytics, installable app =====================
 // config.json (optional): {"relay": "https://keel-relay.<you>.workers.dev", "cfBeacon": "<Cloudflare Web Analytics token>"}
+// a core data source is late (prices, company filings, insider buying): say so above every view, with a link to /status
+getJSON("status.json",true).then(S=>{ if(!S||!S.sources) return; const late=S.sources.filter(r=>!r.ok&&["prices","filings","insiders"].includes(r.k)); if(!late.length) return;
+  const b=$("latebar"), d=r=>r.last?new Date(r.last).toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"America/New_York"}):"never";
+  b.innerHTML=`<b>Some data is late.</b> ${late.map(r=>`${esc(r.name)}: last updated ${d(r)}`).join("; ")}. <a href="status">Data status</a>`; b.hidden=false; });
 getJSON("config.json",true).then(c=>{ if(!c) return; PROOPEN = c.proOpen===true;
   if(typeof c.relay==="string"&&/^https:\/\//.test(c.relay)) RELAY=c.relay.replace(/\/$/,"");
   if(STANDALONE&&typeof c.cfBeacon==="string"&&/^[a-f0-9]{32}$/.test(c.cfBeacon)){ ANALYTICS=true; const sc=document.createElement("script"); sc.defer=true; sc.src="https://static.cloudflareinsights.com/beacon.min.js"; sc.setAttribute("data-cf-beacon",JSON.stringify({token:c.cfBeacon})); document.head.appendChild(sc); }
