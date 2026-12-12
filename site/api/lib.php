@@ -370,6 +370,54 @@ function stripe(string $method, string $path, array $params = []): array {
     if ($code >= 400 || !$j) { error_log('keel stripe ' . $path . ': ' . substr((string)$res, 0, 400)); throw new RuntimeException($j['error']['message'] ?? 'Stripe error'); }
     return $j;
 }
+// Billing readiness, for the owner and for opening day: only yes/no answers, never keys. Cached 10 minutes.
+function billing_check(bool $fresh = false): array {
+    $c = kv_get('billing_check');
+    if (!$fresh && is_array($c) && now() - (int)($c['at'] ?? 0) < 600) return $c;
+    $r = ['at' => now(), 'key' => (string)cfg('stripe.secret') !== '', 'webhookSecret' => (string)cfg('stripe.webhook') !== '', 'live' => null, 'prices' => [], 'webhook' => null, 'portal' => null];
+    if ($r['key']) {
+        $want = ['month' => [PRO_MONTH, 'month'], 'year' => [PRO_YEAR, 'year'], 'founding' => [PRO_FOUNDING, 'year']];
+        foreach ($want as $k => [$amt, $iv]) {
+            $id = (string)cfg('stripe.price_' . $k);
+            if ($id === '') { $r['prices'][$k] = 'missing'; continue; }
+            try {
+                $pr = stripe('GET', '/v1/prices/' . rawurlencode($id));
+                $r['live'] = (bool)($pr['livemode'] ?? false);
+                $ok = ($pr['active'] ?? false) && (int)($pr['unit_amount'] ?? 0) === $amt * 100 && ($pr['currency'] ?? '') === 'usd' && ($pr['recurring']['interval'] ?? '') === $iv;
+                $r['prices'][$k] = $ok ? 'ok' : 'wrong amount or interval';
+            } catch (Throwable $e) { $r['prices'][$k] = 'error: ' . substr($e->getMessage(), 0, 120); }
+        }
+        try {
+            $need = ['checkout.session.completed', 'customer.subscription.created', 'customer.subscription.updated', 'customer.subscription.deleted', 'customer.subscription.paused', 'customer.subscription.resumed', 'invoice.paid', 'customer.deleted'];
+            $r['webhook'] = 'no endpoint for ' . site() . '/api/stripe';
+            foreach ((stripe('GET', '/v1/webhook_endpoints', ['limit' => 100])['data'] ?? []) as $w) {
+                if (rtrim((string)($w['url'] ?? ''), '/') !== site() . '/api/stripe') continue;
+                $ev = (array)($w['enabled_events'] ?? []);
+                $miss = in_array('*', $ev, true) ? [] : array_values(array_diff($need, $ev));
+                $r['webhook'] = ($w['status'] ?? '') !== 'enabled' ? 'disabled' : ($miss ? 'missing ' . implode(', ', $miss) : 'ok');
+                if ($r['webhook'] === 'ok') break;
+            }
+        } catch (Throwable $e) { $r['webhook'] = 'error: ' . substr($e->getMessage(), 0, 120); }
+        try {
+            $pc = null;
+            foreach ((stripe('GET', '/v1/billing_portal/configurations', ['limit' => 20])['data'] ?? []) as $c2) if (!empty($c2['is_default'])) $pc = $c2;
+            if (!$pc) $r['portal'] = 'not saved yet';
+            else {
+                $f = $pc['features'] ?? [];
+                $r['portal'] = [
+                    'cancel' => (bool)($f['subscription_cancel']['enabled'] ?? false),
+                    'switch' => (bool)($f['subscription_update']['enabled'] ?? false),
+                    'invoices' => (bool)($f['invoice_history']['enabled'] ?? false),
+                    'card' => (bool)($f['payment_method_update']['enabled'] ?? false),
+                    'terms' => (string)($pc['business_profile']['terms_of_service_url'] ?? ''),
+                    'privacy' => (string)($pc['business_profile']['privacy_policy_url'] ?? ''),
+                ];
+            }
+        } catch (Throwable $e) { $r['portal'] = 'error: ' . substr($e->getMessage(), 0, 120); }
+    }
+    kv_set('billing_check', $r);
+    return $r;
+}
 function stripe_verify(string $payload, string $header): bool {
     $secret = (string)cfg('stripe.webhook'); if ($secret === '') return false;
     $t = 0; $sigs = [];
