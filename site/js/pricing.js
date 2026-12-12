@@ -28,12 +28,20 @@
     if (p) {
       try { sessionStorage.setItem("keel-plan", p.dataset.plan); } catch (err) {}
       const me = window.KeelStore?.get("me", null);
+      if (me && me.email && p.dataset.plan === "wait") {   // signed in: join the list right here
+        e.preventDefault();
+        window.KeelAPI?.api("prowait", {}).then(() => { p.textContent = "You're on the list"; p.classList.add("soon"); p.setAttribute("aria-disabled", "true"); })
+          .catch(() => { location.href = "app#account"; });
+        return;
+      }
       if (me && me.email) { e.preventDefault(); location.href = p.dataset.plan === "pro" ? "app#account?upgrade=1" : "app#account"; return; }
       e.preventDefault();
       const f = $("start"), m = f.nextElementSibling;
       f.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
       setTimeout(() => f.querySelector('input[type="email"]')?.focus({ preventScroll: true }), 350);
-      if (m) { m.className = "fmsg"; m.textContent = p.dataset.plan === "pro" ? "Enter your email to start your 14-day Pro trial. No card needed." : "Enter your email and we'll send a sign-in link."; }
+      if (m) { m.className = "fmsg"; m.textContent = p.dataset.plan === "pro" ? "Enter your email to start your 14-day Pro trial. No card needed."
+        : p.dataset.plan === "wait" ? "Enter your email: a free account, and one email the day Pro opens with the founding price."
+        : "Enter your email and we'll send a sign-in link."; }
     }
   });
   try { const b = sessionStorage.getItem("keel-bill"); if (b) bill(b); } catch (e) {}

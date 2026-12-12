@@ -133,6 +133,7 @@ if ($only === 'all' || $only === 'alerts') {
         if ($earnDay && $earnDay <= $nowEt->format('Y-m-d')) $earnDay = null;
     }
     $sent = 0;
+    $PX = (jload('prox.json') ?: [])['v'] ?? [];
     foreach (q('SELECT * FROM users WHERE data IS NOT NULL OR alerts=1')->fetchAll() as $u) {
         $d = json_decode((string)$u['data'], true) ?: [];
         $pro = is_pro($u); $kinds = (array)($d['kinds'] ?? []);
@@ -156,6 +157,18 @@ if ($only === 'all' || $only === 'alerts') {
                 if ($e && ($e[0] ?? '') === $earnDay) $hits[] = [$t, $SX[$t]['n'], 'reports earnings ' . (et(strtotime($earnDay . 'T12:00:00Z'))->format('l')) . (!empty($e[1]) ? ' ' . esc((string)$e[1]) : ''), '#5f6b82']; }
             if (!empty($kinds['flagship'])) foreach (array_slice($newFlag, 0, 5) as $i) if (!in_array($i['t'], $watchAll, true))
                 $hits[] = [$i['t'], $i['n'], 'became <b>Flagship</b> (top 2%) from ' . esc($i['from']), '#8a5f0e'];
+            // about to change rating (prox.py): newly within 1 point or a 2% price move of a new rating; on unless turned off
+            if (($kinds['near'] ?? true) && $PX) {
+                $key = 'near|' . (int)$u['id']; $base = kv_get($key, null) === null; $was = kv_get($key, []) ?: []; $now = [];
+                foreach ($watchAll as $t) { $p = $PX[$t] ?? null; if (!$p) continue;
+                    [$need, $nxt, $spare, $lower, $upp, $dnp] = $p;
+                    if ($nxt && ($need === 1 || ($upp !== null && $upp <= 2))) { $k = "$t|up|$nxt"; $now[] = $k;
+                        if (!$base && !in_array($k, $was, true)) $hits[] = [$t, $SX[$t]['n'] ?? $t, 'is close to <b>' . esc($nxt) . '</b>: ' . ($need === 1 ? '1 point away' : "$need points away") . ($upp !== null ? ', or a ' . $upp . '% rise' : ''), '#12805f']; }
+                    if ($lower && ($spare === 0 || ($dnp !== null && $dnp <= 2))) { $k = "$t|down|$lower"; $now[] = $k;
+                        if (!$base && !in_array($k, $was, true)) $hits[] = [$t, $SX[$t]['n'] ?? $t, 'is close to dropping to <b>' . esc($lower) . '</b>' . ($dnp !== null ? ': a ' . $dnp . '% fall would do it' : ': losing 1 point would do it'), '#b8432a']; }
+                }
+                if ($base || $now !== $was) kv_set($key, $now);   // the first run only records where things stand
+            }
             foreach ((array)($d['screens'] ?? []) as $scr) if (!empty($scr['a'])) {
                 $new = screen_new((int)$u['id'], (string)$scr['q']);
                 usort($new, fn($a, $b) => $cap($b) <=> $cap($a));
@@ -166,6 +179,23 @@ if ($only === 'all' || $only === 'alerts') {
     }
     if ($items || $newIns || $earnDay) log_line('alerts: ' . count($items) . ' rating changes, ' . count($newIns) . " insider buys, $sent people notified");
     if ($latest !== '') kv_set('alerts_at', $latest);
+}
+
+// ---------- the day Pro opens: one email to everyone who asked to hear (kv prowait|<id>) ----------
+if (($only === 'all' || $only === 'opening') && payments_open() && !kv_get('pro_open_mailed')) {
+    kv_set('pro_open_mailed', now());   // first, so a slow run can never send it twice
+    $pic = jload('og/email-pro.json') ?: []; $n = 0;
+    foreach (q("SELECT k FROM kv WHERE k LIKE 'prowait|%'")->fetchAll() as $row) {
+        $u = one('SELECT * FROM users WHERE id=?', [(int)substr((string)$row['k'], 8)]);
+        if (!$u || in_array($u['sub_status'] ?? '', ['active', 'trialing', 'past_due'], true)) continue;
+        [$h, $t] = pro_pitch($u, $pic, true);
+        $until = founding_for($u) && founding_until() ? ' · founding price until ' . (new DateTime(founding_until()))->format('F j') : '';
+        $subj = 'Keel Pro is open' . $until;
+        $html = email_html($subj, '<p class="soft" style="margin:0;color:#3a4356">You asked to hear the day Keel Pro opened. It\'s open.</p>' . $h, null,
+            ['pre' => 'Keel Pro is open' . $until, 'h1' => 'Keel Pro is open', 'why' => 'You get this one email because you asked to hear when Keel Pro opened.']);
+        if (send_mail($u['email'], $subj, $html, "You asked to hear the day Keel Pro opened. It's open.\n$t\n" . cfg('mail.address', ''))) $n++;
+    }
+    log_line("opening: $n emails");
 }
 
 // ---------- Monday digest (free) and Pro briefing ----------
@@ -297,7 +327,7 @@ if ($only === 'all') { kv_set('cron_at', now()); log_line('github: ' . gh_tick()
 
 // The Keel Pro section of the Monday email, for free accounts: a "coming soon" teaser while Pro is closed, the offer once
 // it opens. Pictures come from this week's build (og/email-pro.json, real data); every claim matches the pricing page.
-function pro_pitch(array $u, array $pic): array {
+function pro_pitch(array $u, array $pic, bool $alone = false): array {
     $site = esc(site()); $open = payments_open(); $until = $open && founding_open() ? founding_until() : null;
     $img = function (string $k, string $href) use ($pic): string {
         if (empty($pic[$k]['url'])) return '';
@@ -306,14 +336,15 @@ function pro_pitch(array $u, array $pic): array {
     };
     $href = $open ? site() . '/app#account?upgrade=1' : site() . '/pricing';
     $li = fn(string $b, string $t) => '<tr><td valign="top" class="brand" style="padding:6px 10px 6px 0;color:#8a5f0e;font-weight:700;width:14px">✓</td><td class="soft" style="padding:6px 0;color:#3a4356"><b class="ink" style="color:#121826">' . esc($b) . '</b> ' . esc($t) . '</td></tr>';
-    $h = '<table role="presentation" class="line" width="100%" cellpadding="0" cellspacing="0" style="margin:36px 0 0"><tr><td style="border-top:1px solid #eef1f6;font-size:1px;line-height:1px">&nbsp;</td></tr></table>'
-        . email_h2($open ? 'Keel Pro is open' : 'Coming soon: Keel Pro')
-        . '<p class="soft" style="margin:4px 0 0;color:#3a4356">Free Keel shows you every score. Pro shows you what the scores mean for your own money, and tells you the moment something changes.</p>'
+    $h = ($alone ? '' : '<table role="presentation" class="line" width="100%" cellpadding="0" cellspacing="0" style="margin:36px 0 0"><tr><td style="border-top:1px solid #eef1f6;font-size:1px;line-height:1px">&nbsp;</td></tr></table>'
+        . email_h2($open ? 'Keel Pro is open' : 'Coming soon: Keel Pro'))
+        . '<p class="soft" style="margin:' . ($alone ? '14px' : '4px') . ' 0 0;color:#3a4356">Free Keel shows you every score. Pro shows you what the scores mean for your own money, and tells you the moment something changes.</p>'
         . $img('xray', $href)
         . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:15px;margin:6px 0 0">'
+        . $li('What would change each rating.', 'Check by check, the values that add or take away a point at the next filing.')
         . $li('Portfolio X-ray.', 'Your yearly dividend income, how much of an index fund you already own, how your holdings move together, and where analysts are raising or cutting forecasts.')
         . $li('Earnings, quarter by quarter.', 'Each company\'s reports against what analysts expected, for the stocks analysts cover.')
-        . $li('Alerts that work for you.', 'Rating changes on all your stocks, price targets, insider buying, earnings dates, and stocks that newly match your saved screens.')
+        . $li('Alerts that work for you.', 'Rating changes on all your stocks, price targets, insider buying, earnings dates, stocks that newly match your saved screens, and stocks about to change rating.')
         . $li('The full Monday briefing.', 'Where funds are buying and the largest insider purchases each week.')
         . '</table>'
         . $img('earnings', $href);

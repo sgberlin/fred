@@ -14,8 +14,9 @@ function sign_in_row(array $row): bool {
         $u = one('SELECT * FROM users WHERE email=?', [$row['email']]); $new = true;
         if ($ref && payments_open()) q('UPDATE users SET pro_until=?, trial_used=1 WHERE id=?', [now() + GIFT_DAYS * 86400, (int)$u['id']]);   // invited: a month of Pro (only while Pro is open)
     }
-    if (($meta['plan'] ?? null) === 'pro' && !(int)$u['trial_used'] && !is_pro($u))
+    if (($meta['plan'] ?? null) === 'pro' && payments_open() && !(int)$u['trial_used'] && !is_pro($u))
         q('UPDATE users SET pro_until=?, trial_used=1 WHERE id=?', [now() + TRIAL_DAYS * 86400, (int)$u['id']]);
+    if (($meta['plan'] ?? null) === 'wait') pro_wait((int)$u['id']);   // "Tell me when Pro opens"
     start_session((int)$u['id']);
     q('DELETE FROM tokens WHERE email=? AND used=0', [$row['email']]);
     return $new;
@@ -53,7 +54,7 @@ try {
         if (limited('su|' . ip_key(), 10, 3600)) fail(429, 'Too many sign-in requests from here. Please try again in an hour.', 'rate');
         if (limited('se|' . h($email), 3, 900) || limited('sd|' . h($email), 8, 86400)) fail(429, 'We just sent a link to that address. Please check your inbox (and spam folder) or try again in 15 minutes.', 'rate');
         $meta = ['ref' => preg_match('/^[a-z0-9]{4,16}$/', (string)($b['ref'] ?? '')) ? $b['ref'] : null,
-                 'plan' => ($b['plan'] ?? '') === 'pro' ? 'pro' : null, 'bill' => ($b['bill'] ?? '') === 'month' ? 'month' : 'year'];
+                 'plan' => in_array($b['plan'] ?? '', ['pro', 'wait'], true) ? $b['plan'] : null, 'bill' => ($b['bill'] ?? '') === 'month' ? 'month' : 'year'];
         $tok = rand_token(); $code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT); $exp = now() + TOKEN_MINUTES * 60;
         q('INSERT INTO tokens (hash, email, exp, meta) VALUES (?, ?, ?, ?)', [h($tok), $email, $exp, json_encode($meta)]);
         q('INSERT INTO tokens (hash, email, exp, meta) VALUES (?, ?, ?, ?)', [h("code|$email|$code"), $email, $exp, json_encode($meta)]);
@@ -61,7 +62,7 @@ try {
         $link = site() . '/api/verify?t=' . $tok;
         $exists = (bool)one('SELECT id FROM users WHERE email=?', [$email]);
         $subj = ($exists ? 'Your Keel sign-in code: ' : 'Your Keel code: ') . $code;
-        $lead = $exists ? 'Here is your link to sign in to Keel.' : ($meta['plan'] === 'pro' ? 'Confirm your email to start your 14-day Keel Pro trial. No card needed.' : 'Confirm your email to create your free Keel account.');
+        $lead = $exists ? 'Here is your link to sign in to Keel.' : ($meta['plan'] === 'pro' && payments_open() ? 'Confirm your email to start your 14-day Keel Pro trial. No card needed.' : ($meta['plan'] === 'wait' ? 'Confirm your email and you\'re on the list: one email the day Keel Pro opens, with the founding price. Your free account also brings the Monday email.' : 'Confirm your email to create your free Keel account.'));
         $html = email_html($subj, '<p style="margin:0">' . esc($lead) . '</p>'
               . '<p style="margin:18px 0 4px;color:#5f6b82;font-size:14px">Type this code where you signed up:</p><p style="margin:0;font:700 34px/1.2 ui-monospace,Menlo,monospace;letter-spacing:6px;color:#121826">' . $codeShow . '</p>'
               . '<p style="margin:18px 0 0;color:#5f6b82;font-size:14px">Or open Keel with this button:</p>' . button($link, $exists ? 'Sign in to Keel' : 'Confirm and continue')
@@ -160,6 +161,12 @@ try {
         q('UPDATE users SET data=?, data_updated=? WHERE id=?', [$j, now(), (int)$u['id']]);
         out(['ok' => true, 'dataUpdated' => now()]);
     }
+    // "Tell me when Pro opens" for someone already signed in
+    case 'POST prowait': {
+        same_origin(); $u = require_user(); pro_wait((int)$u['id']);
+        out(['ok' => true, 'waiting' => true]);
+    }
+
     case 'POST prefs': {
         same_origin(); $u = require_user(); $b = body(); $set = []; $args = [];
         foreach (['digest', 'alerts', 'news'] as $k) if (array_key_exists($k, $b)) { $set[] = "$k=?"; $args[] = $b[$k] ? 1 : 0; }

@@ -780,6 +780,7 @@ async function openStock(t){
      <p style="margin:4px 0 0"><b class="num" style="font-size:22px" data-px="${esc(s.t)}">${usd(s.px)}</b> ${chgSpan(s.chg)}</p>
      ${STANDALONE?`<p style="margin:8px 0 0;font-size:13px"><a href="stocks/${encodeURIComponent(s.t)}/" style="color:var(--brand-ink);font-weight:600">${esc(s.t)}'s page</a> <span class="mut">· shareable, with rating alerts</span></p>`:""}</div></div>
    <div class="dsec"><h3>What drives the score</h3><div class="box" style="padding:12px 14px">${waterfall(s,true)}</div></div>
+   <div class="dsec" id="dprox"></div>
    <div class="dsec" id="dstyle">${styleSection(t)}</div>
    <div class="dsec" id="dout"><h3>What analysts expect</h3><p class="empty">Loading…</p></div>
    <div class="dsec" id="dval"><h3>Valuation</h3><p class="empty">Loading…</p></div>
@@ -809,7 +810,7 @@ async function openStock(t){
   const hs=own?own.s:((SH.s||{})[t]||[]), hd=own?own.d:(SH.dates||[]).slice(-hs.length), el=$("dhist");
   if(el){ const vals=hs.map((v,i)=>[hd[i],v]).filter(x=>x[1]!=null);
     el.innerHTML = `<h3>Score history <small>standard weights</small></h3>` + (vals.length<2 ? `<p class="empty">Scores are recorded every morning. This stock's history starts ${vals.length?new Date(vals[0][0]+"T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric"}):"with the next update"} and fills in from there.</p>` : histChart(vals)); }
-  fillFunds(t); fillShort(t); fillOutlook(t); fillValuation(t);
+  fillFunds(t); fillShort(t); fillOutlook(t); fillValuation(t); fillProx(t);
   if(!INS) INS = await getJSON("insiders.json") || {buys:[]};
   const buys=(INS.buys||[]).filter(b=>b[0]===t), di=$("dins");
   if(di) di.innerHTML = `<h3>Insider buying <small>last 90 days, open-market purchases (SEC Form 4)</small></h3>` + (buys.length ? `<div class="box boxlist"><ul class="list">${buys.slice(0,12).map(b=>`<li><span style="flex:1"><b>${esc(b[2])}</b> <span class="mut">${esc(b[3])}</span></span><span class="mut">${new Date(b[1]+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})}</span><span class="pt num">${fmt(b[4])} sh × ${usd(b[5])} = <b>${capf(b[4]*b[5])}</b></span></li>`).join("")}</ul></div>` : `<p class="empty">No open-market purchases by insiders in the last 90 days.</p>`);
@@ -833,6 +834,28 @@ async function fillOutlook(t){
     <p class="mut" style="font-size:12px;margin:8px 0 0">Analysts' forecasts change as companies report and guide. Rising estimates have historically been one of the better-studied signals, but forecasts can be wrong.</p></div>`;
 }
 // valuation against its industry, all stocks and itself a year ago (stats.py)
+// What would change this rating (prox.py, per stock in stocks/T/prox.json): points to the next rating and the prices
+// that change it for everyone; check by check, the values that add or take away a point, for Pro
+const PROXN=["Earnings growth","Sales growth","Net margin","Free-cash-flow margin","Net debt to EBITDA","P/E","Change in share count"];
+const PROXU=["%","%","%","%","×","","%"];
+async function fillProx(t){
+  const el=$("dprox"); if(!el) return;
+  const j=await getJSON(`stocks/${encodeURIComponent(t)}/prox.json`,true); if(OPEN!==t) return;
+  if(!j||!j.p){ el.remove(); return; }
+  const [need,nxt,spare,lower,up,down,ck]=j.p, s=BY[t], pl=n=>`${n} point${n===1?"":"s"}`;
+  const li=[];
+  li.push(nxt?`<b>${pl(need)}</b> from ${esc(nxt)}.${spare!=null?` It can lose ${pl(spare)} and stay where it is.`:""}`
+    :(spare?`Keel's top rating. It can lose ${pl(spare)} and stay Flagship.`:"Keel's top rating, right at the cut-off: losing a point would make it Steady."));
+  const pm=[];
+  if(up!=null&&nxt) pm.push(`a rise of <b>${up}%</b> (to ${usd(s.px*(1+up/100))}) would make it ${esc(nxt)}`);
+  if(down!=null&&lower) pm.push(`a fall of <b>${down}%</b> (to ${usd(s.px*(1-down/100))}) would make it ${esc(lower)}`);
+  li.push(pm.length?`By price alone: ${pm.join("; ")}.`:"No price move within 25% changes the rating on its own; it takes new filings.");
+  const v=(x,i)=>i===5?x.toFixed(1):(i===4?x.toFixed(1)+"×":x.toFixed(1)+"%");
+  const proList = isPro()&&ck&&ck.length ? `<div class="box boxlist" style="margin-top:8px"><ul class="list">${ck.map(([i,val,ua,up_,da,dn])=>`<li><span style="flex:1"><b>${PROXN[i]}</b> <span class="num">${v(val,i)}</span><br><span class="mut" style="font-size:13px">${ua!=null?`${i===4||i===5||i===6?"At or below":"At or above"} ${v(ua,i)} adds ${pl(up_)}`:"Already at its best step"}${da!=null?`; ${i===4||i===5||i===6?"above":"below"} ${v(da,i)} takes away ${pl(dn)}`:""}.</span></span></li>`).join("")}</ul></div>`
+    : `<p class="mut" style="font-size:13px;margin:8px 0 0">Check by check, the values that add or take away a point at the next filing, and alerts when a stock you follow is about to change rating, with <a href="pricing" style="color:var(--brand-ink);font-weight:600;text-decoration:none">Keel Pro</a>${ME&&ME.billing?"":" (coming soon)"}.</p>`;
+  el.innerHTML=`<h3>What would change this rating <small>at today's numbers${custom()?", standard weights":""}</small></h3><div class="box boxlist"><ul class="list">${li.map(x=>`<li><span>${x}</span></li>`).join("")}</ul></div>${proList}
+    <p class="mut" style="font-size:12px;margin:6px 0 0">Holds each company's filings, its moving averages and 52-week range, and today's rating cut-offs as they are.</p>`;
+}
 async function fillValuation(t){
   await needStats(); const el=$("dval"); if(!el||OPEN!==t) return;
   const v=STATS.v?.[t]?.val, head=`<h3>Valuation <small>latest annual filing and today's price</small></h3>`;
@@ -1390,7 +1413,7 @@ function renderAccount(){
   v.innerHTML=`${banner}<div class="intro"><div><h1 class="serif">Your account</h1><p>${esc(M.email)}</p></div></div>
    <div class="acct-grid">
     <section class="box asec"><h2>Plan <span class="rt ${pro?"r-flag":""}" style="margin-left:6px">${pro?"Pro":"Free"}</span></h2><p>${planLine}</p>
-      <div class="abtns">${M.billing?planBtns:`<span class="mut">Keel Pro is coming soon. Everything in your free account works today.</span>`}</div><p class="fmsg" id="planmsg" role="status"></p>
+      <div class="abtns">${M.billing?planBtns:(M.waiting?`<span class="mut">Keel Pro is coming soon. You're on the list: one email the day it opens, with the founding price.</span>`:`<button class="btnp" data-acct="prowait">Tell me when Pro opens</button><span class="mut">Everything in your free account works today.</span>`)}</div><p class="fmsg" id="planmsg" role="status"></p>
       ${pro?"":`<ul class="alist">${["Every alert, by email and on your phone: all your stocks, price targets, insider buys, earnings, new Flagships","The weekly Pro briefing: upgrades, fund buying, insider buys","Export any screen to CSV","Compare up to 10 stocks; saved screens"].map(x=>`<li>${chk}<span>${x}</span></li>`).join("")}</ul>`}</section>
     ${M.billing?`<section class="box asec"><h2>Invite friends, get Pro free</h2><p>Friends who join with your link get a month of Pro free. You get a free month each time one subscribes.</p>
       <div class="reflink"><input readonly value="${esc(M.refLink)}" aria-label="Your invite link" id="reflink"><button class="btn2" data-acct="copyref">Copy</button></div>
@@ -1399,7 +1422,7 @@ function renderAccount(){
     <section class="box asec"><h2>Emails</h2>
       ${[["alerts","Rating alerts",`An email when a stock in your watchlist changes rating${pro?"":` (first ${M.limits.alerts} stocks)`}`],["digest",pro?"Weekly Pro briefing":"Weekly digest","Monday morning: the week's biggest rating changes"+(pro?", fund buying and insider buys":"")],["news","Product news","New features, a few times a year"]].map(([k,n,d])=>`<label class="tgl"><input type="checkbox" data-pref="${k}" ${M.prefs[k]?"checked":""}><span><b>${n}</b><span class="mut">${d}</span></span></label>`).join("")}</section>
     <section class="box asec"><h2>Notifications</h2><div id="pushbox"><p class="mut">Checking this device…</p></div>
-      <div style="margin-top:12px">${[["insider","Insider buying","When an officer or director buys a stock you follow"],["earnings","Earnings tomorrow","The evening before a stock you follow reports"],["flagship","New Flagship stocks","When any stock reaches the top 2%"]].map(([k,n,d])=>`<label class="tgl"><input type="checkbox" data-kind="${k}" ${pro&&(store.get("kinds",{})||{})[k]?"checked":""} ${pro?"":"disabled"}><span><b>${n}${pro?"":` <span class="rt r-flag" style="height:20px;font-size:11px">Pro</span>`}</b><span class="mut">${d}</span></span></label>`).join("")}
+      <div style="margin-top:12px">${[["insider","Insider buying","When an officer or director buys a stock you follow"],["earnings","Earnings tomorrow","The evening before a stock you follow reports"],["flagship","New Flagship stocks","When any stock reaches the top 2%"],["near","About to change rating","When a stock you follow is 1 point or a 2% price move from a new rating"]].map(([k,n,d])=>`<label class="tgl"><input type="checkbox" data-kind="${k}" ${pro&&((store.get("kinds",{})||{})[k]??(k==="near"))?"checked":""} ${pro?"":"disabled"}><span><b>${n}${pro?"":` <span class="rt r-flag" style="height:20px;font-size:11px">Pro</span>`}</b><span class="mut">${d}</span></span></label>`).join("")}
       <p class="mut" style="font-size:13px;margin-top:6px">Price alerts: open any stock and set a price above or below.${pro?"":` <a href="#account?upgrade=1">Part of Pro</a>.`}</p></div></section>
     <section class="box asec"><h2>Synced to your account</h2><p>Watchlist: <b>${watch.length}</b> stock${watch.length===1?"":"s"} · Portfolio: <b>${(store.get("holdings",[])||[]).length?`${store.get("holdings",[]).length} holdings`:`<a href="#portfolio">not saved</a>`}</b> · Paper portfolio: <b>${store.get("paper",null)?"yes":"not started"}</b> · Saved screens: <b>${scr.length}</b> · Price alerts: <b>${Object.keys(store.get("targets",{})||{}).length}</b></p>
       ${scr.length?`<ul class="list" style="margin-top:8px">${scr.map((x,i)=>`<li><a href="${esc(x.q)}" style="flex:1;color:var(--ink);font-weight:600;text-decoration:none">${esc(x.n)}</a>${pro?`<button class="linkbtn" data-scralert="${i}" aria-pressed="${!!x.a}" title="An email and phone notification when a stock newly matches this screen (checked hourly)">${x.a?"Alerts on":"Alert me"}</button>`:""}<button class="linkbtn" data-delscreen="${i}">Remove</button></li>`).join("")}</ul>${pro?`<p class="mut" style="font-size:13px;margin-top:6px">With alerts on, you get an email and a phone notification when a stock newly matches a screen. Checked every hour.</p>`:""}`:`<p class="mut" style="font-size:14px;margin-top:6px">${pro?"Save any screen from the Rankings page with Save screen.":"Pro can save screens from the Rankings page."}</p>`}</section>
@@ -1419,6 +1442,7 @@ async function acctAction(b){
   const tab = k==="portal" ? window.open("", "_blank") : null;
   try{
     if(k==="logout"){ await acctAPI("logout",{}); ME=null; store.set("me",null); store.set("syncAt",0); drawAcct(); location.hash="#rankings"; return; }
+    if(k==="prowait"){ await acctAPI("prowait",{}); ME.waiting=true; renderAccount(); return; }
     if(k==="trial"){ ME=await acctAPI("trial",{}); store.set("me",{email:ME.email,plan:ME.plan}); drawAcct(); renderAccount(); return; }
     if(k==="checkout"){ const j=await acctAPI("checkout",{bill:b.dataset.bill}); location.href=j.url; return; }
     if(k==="portal"){ const j=await acctAPI("portal",{}); if(tab){ tab.opener=null; tab.location.href=j.url; } else location.href=j.url; return; }

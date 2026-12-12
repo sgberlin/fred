@@ -461,6 +461,31 @@ def outlook_section(t):
         tbl = ""
     return head + f'<ul class="list">{"".join(li)}</ul>' + tbl
 
+CHECK_UNITS = {0: "%", 1: "%", 2: "%", 3: "%", 4: "x", 5: "", 6: "%"}
+PROX_NAMES = {0: "Earnings growth", 1: "Sales growth", 2: "Net margin", 3: "Free-cash-flow margin", 4: "Net debt to EBITDA", 5: "P/E", 6: "Change in share count"}
+def prox_lines(p, px):
+    """The free part of 'what would change this rating' (prox.py): points to the next rating and the prices that change it."""
+    need, nxt, spare, lower, up, down, _ = p
+    li = []
+    if nxt:
+        keep = f" It can lose {spare} point{'s' if spare != 1 else ''} and stay where it is." if spare is not None else ""
+        li.append(f"<b>{need} point{'s' if need != 1 else ''}</b> from {e(nxt)}.{keep}")
+    else:
+        li.append(f"Keel's top rating. It can lose {spare} point{'s' if spare != 1 else ''} and stay Flagship." if spare else "Keel's top rating, right at the cut-off: losing a point would make it Steady.")
+    pm = []
+    if up is not None and nxt: pm.append(f"a rise of <b>{up:g}%</b> (to {e(price(px * (1 + up / 100)))}) would make it {e(nxt)}")
+    if down is not None and lower: pm.append(f"a fall of <b>{down:g}%</b> (to {e(price(px * (1 - down / 100)))}) would make it {e(lower)}")
+    li.append(("By price alone: " + "; ".join(pm) + ".") if pm else "No price move within 25% changes the rating on its own; it takes new filings.")
+    return li
+
+def prox_section(t, px):
+    p = ((EXTRA.get("prox") or {}).get("v") or {}).get(t)
+    if not p: return ""
+    head = '<h2>What would change this rating <span class="mut" style="font-weight:400;font-size:13px">at today\'s numbers</span></h2>'
+    li = "".join(f"<li><span>{x}</span></li>" for x in prox_lines(p, px))
+    return (head + f'<ul class="list">{li}</ul><p class="mut" style="font-size:13px;margin:8px 0 0">Holds each company\'s filings, its moving averages and 52-week range, and today\'s rating cut-offs as they are. '
+            'Check by check, the values that add or take away a point at the next filing, and alerts when a stock you follow is about to change rating, are part of <a href="../../pricing">Keel Pro</a>, coming soon.</p>')
+
 def valuation_section(t):
     """Valuation against its industry, all stocks and itself a year ago (stats.py)."""
     v = (((EXTRA.get("stats") or {}).get("v") or {}).get(t) or {}).get("val")
@@ -578,6 +603,7 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 <p class="mut" style="margin:2px 0 0;font-size:13px">{e(r['rating'])} means {e(RHELP[r['rating']])} of all stocks today.</p></div></div>
 <div class="grades">{''.join(f'<div><b class="g{x}">{x if x != "-" else "–"}</b><span>{g}</span></div>' for g, x in zip(["Value", "Growth", "Profit", "Health", "Momentum"], r['g'] or '-----'))}</div></div>
 <div class="row"><a class="cta" href="../../app?s={e(t)}">Open live in Keel</a>{share_row(url, f"{t}: Keel Score {score_txt(r['score'])}, rated {r['rating']}. Every point of the score shown:")}{'<a class="btn2" href="feed.xml">Rating alerts (RSS)</a>' if has_feed else '<a class="btn2" href="../../feed.xml">All rating alerts (RSS)</a>'}</div>
+{f'<section class="proxs">{prox_section(t, r["px"])}</section>' if ((EXTRA.get("prox") or {}).get("v") or {}).get(t) else ""}
 <div class="cols"><section><h2>Company checks <span class="mut" style="font-weight:400;font-size:13px">from SEC filings{(', fiscal year ended ' + fy.strftime('%b %Y')) if fy else ''}</span></h2>
 <ul class="list">{''.join(comp) or '<li class="mut">No filing data yet.</li>'}{f'<li class="mut">Not enough data for: {e(", ".join(missing))}.</li>' if missing and comp else ''}</ul>
 </section><section><h2>Chart checks <span class="mut" style="font-weight:400;font-size:13px">{f'{chk} of 14 pass, {signed(chart_pts)} points' if chk is not None else 'not enough price history'}</span></h2>
@@ -834,7 +860,7 @@ def main():
                           "Every upgrade and downgrade in the Keel stock ratings, newest first.", items[:200], BASE + "/feed.xml"))
     og = og_images(rows, D)
     logos = set(load("logos/index.json", []) or [])
-    EXTRA.update(div=load("dividends.json"), funds=load("funds.json"), shorts=load("shorts.json"), outlook=load("outlook.json"), stats=load("stats.json"))
+    EXTRA.update(div=load("dividends.json"), funds=load("funds.json"), shorts=load("shorts.json"), outlook=load("outlook.json"), stats=load("stats.json"), prox=load("prox.json"))
     import seo_pages
     write("stocks/page.css", CSS + seo_pages.EXTRA_CSS)
     try:
@@ -854,6 +880,8 @@ def main():
             write(f"stocks/{r['t']}/feed.xml", rss(f"Keel: {r['t']} rating changes", f"{BASE}/stocks/{r['t']}/",
                                               f"Rating changes for {r['n']} ({r['t']}).", ev[:30], f"{BASE}/stocks/{r['t']}/feed.xml"))
         write(f"stocks/{r['t']}/index.html", page(r, D, total, ev, r["t"] in og, bool(ev), asof_txt, r["t"] in logos))
+        px_ = ((EXTRA.get("prox") or {}).get("v") or {}).get(r["t"])
+        if px_: write(f"stocks/{r['t']}/prox.json", json.dumps({"asOf": EXTRA["prox"].get("asOf"), "p": px_}, separators=(",", ":")))
         keep.add(r["t"])
     # drop pages for stocks no longer scored
     sdir = os.path.join(SITE, "stocks")
