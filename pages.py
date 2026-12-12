@@ -650,12 +650,13 @@ STATIC_PAGES = {
     "disclaimer.html": ("/disclaimer", "Disclaimer · Keel", "Keel publishes general, impersonal research. It is not investment advice, and Gizlen Global LLC is not an investment adviser or broker-dealer."),
     "404.html": ("/404", "Page not found · Keel", "That page isn't on Keel."),
     "developers.html": ("/developers", "Keel for developers and AI assistants", "Connect Claude, ChatGPT or any MCP client to Keel's free MCP server, or use Keel's open JSON files and score badges."),
+    "about.html": ("/about", "About Keel Ratings · what it is and why it exists", "Keel Ratings scores every US stock every day with one published formula and shows every point, so you can see where a stock stands, why, and what would change it."),
     "status.html": ("/status", "Keel data status · every source, when it last updated", "Where Keel's data comes from, when each source last updated, how often it should, and whether it is on time. Checked on every update."),
     "help.html": ("/help", "Keel help · user guide, tips and FAQ", "How to use Keel: read a stock's score, find stocks in plain English, follow a watchlist with alerts, check your portfolio, and answers to common questions."),
     "contact.html": ("/contact", "Contact Keel", "Questions, corrections or press: write to info@keelratings.com or use the contact form."),
 }
 STATIC_URLS = [("/", "hourly", "1.0"), ("/app", "hourly", "0.9"), ("/pricing", "weekly", "0.8"), ("/methodology", "monthly", "0.8"), ("/help", "monthly", "0.7"),
-               ("/developers", "monthly", "0.5"), ("/status", "hourly", "0.3"), ("/contact", "yearly", "0.3"), ("/terms", "yearly", "0.2"), ("/privacy", "yearly", "0.2"), ("/disclaimer", "yearly", "0.2")]
+               ("/developers", "monthly", "0.5"), ("/status", "hourly", "0.3"), ("/about", "monthly", "0.6"), ("/contact", "yearly", "0.3"), ("/terms", "yearly", "0.2"), ("/privacy", "yearly", "0.2"), ("/disclaimer", "yearly", "0.2")]
 AI_BOTS = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-User", "Claude-SearchBot", "PerplexityBot", "Perplexity-User",
            "Google-Extended", "Applebot-Extended", "Applebot", "Bingbot", "DuckAssistBot", "Meta-ExternalAgent", "MistralAI-User", "CCBot"]
 

@@ -16,7 +16,7 @@ NAV = [("app", "Rankings"), ("methodology", "How it works"), ("pricing", "Pricin
 COLS = [("Product", [("app", "Rankings"), ("app#today", "What changed today"), ("app#record", "Track record"), ("etfs/", "ETFs"), ("pricing", "Pricing")]),
         ("Explore", [("stocks/", "Every stock, A to Z"), ("lists/", "Stock lists"), ("sectors/", "Sectors"), ("compare/", "Comparisons"), ("weekly/", "Weekly changes")]),
         ("Learn", [("help", "Help and FAQ"), ("methodology", "How the score works"), ("app#sources", "Data sources"), ("rss/", "Rating changes (RSS)"), ("developers", "For developers and AI")]),
-        ("Company", [("contact", "Contact"), ("terms", "Terms of Service"), ("privacy", "Privacy Policy"), ("privacy#choices", "Your privacy choices"), ("disclaimer", "Disclaimer")])]
+        ("Company", [("about", "About Keel"), ("contact", "Contact"), ("terms", "Terms of Service"), ("privacy", "Privacy Policy"), ("disclaimer", "Disclaimer")])]
 
 
 def header(up="", current=""):
