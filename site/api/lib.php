@@ -311,7 +311,7 @@ function email_summary(array $cells): string {   // [[big number, label], ...] u
     return $h . '</tr></table>';
 }
 function send_mail(string $to, string $subject, string $html, string $text, array $extra = []): bool {
-    $from = (string)cfg('mail.from', 'info@keelratings.com'); $name = (string)cfg('mail.from_name', 'Keel Ratings');
+    $from = (string)cfg('mail.from', 'info@keelratings.com'); $name = (string)cfg('mail.from_name', 'Keel Ratings'); if ($name === 'Keel') $name = 'Keel Ratings';   // older configs
     $bnd = 'k' . bin2hex(random_bytes(12));
     $id = '<' . bin2hex(random_bytes(12)) . '@' . (substr(strrchr($from, '@'), 1) ?: 'keelratings.com') . '>';
     $hdr = ['From' => '"' . $name . '" <' . $from . '>', 'To' => $to, 'Subject' => '=?UTF-8?B?' . base64_encode($subject) . '?=', 'Date' => date(DATE_RFC2822),
