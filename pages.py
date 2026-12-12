@@ -13,6 +13,7 @@ The site's public address comes from SITE_URL (the workflow passes the Pages add
 follows a custom domain automatically).
 """
 import html, json, os, re, sys, time
+import chrome   # the one header and footer every page shares
 from urllib.parse import urlparse
 from datetime import datetime, timezone, timedelta
 from email.utils import format_datetime
@@ -144,13 +145,6 @@ def update_feed_store(D, rows):
     store["asOf"] = D.get("asOf")
     write("feeds.json", json.dumps(store, separators=(",", ":")))
     return store["items"]
-
-FOOTER_COLS = [("Stocks", [("app", "All stocks"), ("stocks/", "Every stock, A to Z"), ("lists/", "Stock lists"), ("sectors/", "Sectors")]),
-               ("Explore", [("etfs/", "ETFs"), ("compare/", "Comparisons"), ("weekly/", "Weekly changes"), ("analysis/", "Keel by the numbers")]),
-               ("Learn", [("methodology", "How the score works"), ("help", "Help and FAQ"), ("rss/", "Rating changes (RSS)"), ("pricing", "Pricing")]),
-               ("Company", [("contact", "Contact"), ("terms", "Terms of Service"), ("privacy", "Privacy Policy"), ("disclaimer", "Disclaimer")])]
-def footer_links(up):   # the same footer on stock pages and every generated page: four equal columns, like the main site's
-    return '<div class="fcols">' + "".join(f'<div><h2>{h}</h2>' + "".join(f'<a href="{up}{u}">{n}</a>' for u, n in links) + "</div>" for h, links in FOOTER_COLS) + "</div>"
 
 def rfc822(iso):
     try: return format_datetime(datetime.fromisoformat(iso))
@@ -285,14 +279,12 @@ def og_images(rows, D):
 # ---------- stock pages ----------
 CSS = """:root{color-scheme:dark;--bg:light-dark(#f5f6f9,#0b1020);--card:light-dark(#fff,#121a2e);--card2:light-dark(#eef1f6,#182238);--ink:light-dark(#121826,#e8ecf4);--soft:light-dark(#3a4356,#c3cbdb);--mut:light-dark(#5f6b82,#8f9bb3);--line:light-dark(#dfe3ec,#24304a);--line2:light-dark(#cfd5e2,#2f3d5a);--brand:light-dark(#b7862b,#dcae4f);--brand-fill:#dcae4f;--brand-fill-hi:#e8bf66;--brand-ink:light-dark(#8a5f0e,#e2b75c);--brandbg:light-dark(#f6ecd6,#2a2513);--brand2:light-dark(#7a5410,#efcd84);--on-brand:#151004;--teal:light-dark(#12805f,#45c48e);--teal2:light-dark(#0b5e46,#7fd9ae);--tealbg:light-dark(#e1f3ea,#12291f);--coral:light-dark(#b8432a,#ff7b72);--coralbg:light-dark(#fbe8e2,#35191a);--amb:light-dark(#a8551a,#f2a46b);--slate:light-dark(#4c5d7d,#9fb0d0);--slatebg:light-dark(#e6ebf4,#1c2540);--on-solid:light-dark(#fff,#0b1020)}
 :root[data-theme=light]{color-scheme:light}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Instrument Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-a{color:var(--brand-ink)}.wrap{margin:0 auto;padding:0 clamp(14px,2.5vw,40px)}
-header{border-bottom:1px solid var(--line)}header .wrap{display:flex;align-items:center;gap:10px;min-height:62px}
-.brand{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;font-weight:700;font-size:19px}
-main{padding:26px 0 50px}h1{font:400 clamp(30px,5vw,42px)/1.1 "Instrument Serif",Georgia,serif;margin:0 0 6px;text-wrap:balance}h2,h3{text-wrap:balance}p,li,dd,td{text-wrap:pretty}a{text-decoration:none}a:not([class]):hover{color:var(--ink)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--brand-ink)}
+main.wrap{padding-top:clamp(36px,5vw,64px);padding-bottom:80px}h1{font:400 clamp(36px,5vw,56px)/1.05 "Instrument Serif",Georgia,serif;margin:0 0 10px;letter-spacing:-.01em;text-wrap:balance}h2,h3{text-wrap:balance}p,li,dd,td{text-wrap:pretty}a{text-decoration:none}a:not([class]):hover{color:var(--ink)}
 h2{font-size:18px;margin:28px 0 10px}
 h1 .lg{width:44px;height:44px;border-radius:11px;background:#fff;object-fit:contain;vertical-align:-6px;margin-right:12px;box-shadow:inset 0 0 0 1px var(--line)}.mut{color:var(--mut)}.up{color:var(--teal)}.dn{color:var(--coral)}.num{font-variant-numeric:tabular-nums}
-.hero{display:flex;gap:22px;align-items:center;flex-wrap:wrap;margin-top:18px}
+.hero{display:flex;gap:22px;align-items:center;flex-wrap:wrap;margin-top:18px}.hero>div:last-child{flex:1 1 200px;min-width:0}
 .ring{position:relative;width:96px;height:96px;flex:none}.ring svg{position:absolute;inset:0}
 .ring span{position:absolute;inset:0;display:grid;place-items:center;font:400 44px/1 "Instrument Serif",Georgia,serif}
 .rt{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 14px;border-radius:999px;font-size:15px;font-weight:600;line-height:1}
@@ -309,9 +301,6 @@ ul.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:
 .cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:10px;background:var(--brand-fill);color:var(--on-brand);font-weight:600;text-decoration:none;line-height:1}
 .btn2{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid var(--line2);border-radius:10px;color:var(--soft);text-decoration:none;font-weight:500;line-height:1}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
-footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mut);font-size:13px}footer a{color:var(--soft);text-decoration:none}footer a:hover{color:var(--ink)}
-footer .fl{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:14px}footer .fl a{min-height:32px;display:inline-flex;align-items:center}footer .fcols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 24px;margin-bottom:22px}footer .fcols h2{margin:0 0 6px;font-size:12px;font-weight:600;line-height:1.4;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}footer .fcols a{display:flex;align-items:center;min-height:32px;font-size:14px;color:var(--soft);text-decoration:none}footer .fcols a:hover{color:var(--ink)}@media (max-width:640px){footer .fcols{grid-template-columns:repeat(2,minmax(0,1fr))}}
-footer .fb{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 18px;border-top:1px solid var(--line);margin-top:16px;padding-top:12px}footer .fb a{color:var(--brand-ink);font-weight:600}
 .cols{display:grid;grid-template-columns:minmax(0,1fr);column-gap:28px;align-items:start}
 @media(min-width:1000px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;align-items:end}.top .grades{margin-top:0}}
 @media(max-width:560px){.grades div{padding:10px 4px}.grades b{font-size:22px}.grades span{font-size:11px}}"""
@@ -406,8 +395,8 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 {feed_link}<link rel="alternate" type="application/rss+xml" title="Keel rating changes" href="../../feed.xml">
 <link rel="preload" href="../../fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../fonts/fonts.css">
 <script type="application/ld+json">{json.dumps(ld)}</script>
-<link rel="stylesheet" href="../page.css"><script src="../../js/share.js" defer></script></head>
-<body><header><div class="wrap"><a class="brand" href="../../">{BRAND}Keel</a><nav class="tn"><a href="../../app">Rankings</a><a href="../../lists/">Lists</a><a href="../../sectors/">Sectors</a><a href="../../etfs/">ETFs</a><a href="../../analysis/">By the numbers</a></nav></div></header>
+<link rel="stylesheet" href="../../css/chrome.css"><link rel="stylesheet" href="../page.css"><script src="../../js/share.js" defer></script><script src="../../js/site.js" defer></script><script src="../../js/forms.js" defer></script></head>
+<body>{chrome.header("../../")}
 <main class="wrap">
 <p class="mut" style="margin:0 0 4px">{e(r['s'] or '')}{(' · ' + e(r['i'])) if r.get('i') else ''}</p>
 <h1>{f'<img class="lg" src="../../logos/{e(t)}.png" alt="" width="44" height="44">' if has_logo else ''}{e(nm)} ({e(t)})</h1>
@@ -426,9 +415,7 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 {EXTRA["seo"].stock_extras(r, url) if EXTRA.get("seo") else ""}
 <p class="mut" style="margin-top:26px;font-size:13px">The Keel Score adds up seven company checks from SEC filings and fourteen chart checks. Ratings come from where the score falls among all US-listed stocks each day. <a href="../../app#how">How the score works</a>.</p>
 </main>
-<footer><div class="wrap">{footer_links("../../")}
-<p>Keel is published by Gizlen Global LLC, which is not a registered investment adviser or broker-dealer. Keel publishes general research from public data, the same for every reader; it is not personalized investment advice, and nothing here is a recommendation to buy or sell any security. Investing involves risk, including loss of principal. Past performance does not guarantee future results. Prices can be delayed.</p>
-<p class="fb"><span>© {datetime.now().year} Gizlen Global LLC</span><span>Powered by <a href="https://www.gizlenglobal.com/" target="_blank" rel="noopener">Gizlen Global</a></span></p></div></footer>
+{chrome.footer("../../")}
 </body></html>"""
 
 # ---------- static pages: link-preview tags, structured data, live numbers ----------

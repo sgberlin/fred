@@ -36,7 +36,7 @@
     const me = store.get("me", null);
     if (me && me.email) {
       document.querySelectorAll("[data-signin]").forEach(a => { a.textContent = "Your account"; });
-      document.querySelectorAll('.hd .cta[href="./#start"]').forEach(a => { a.textContent = "Open Keel"; a.href = "app"; });
+      document.querySelectorAll(".hd [data-start]").forEach(a => { a.textContent = "Open Keel"; a.setAttribute("href", a.getAttribute("href").replace(/#start$/, "") + "app"); });
     }
     // reveal cards as they scroll in
     const els = document.querySelectorAll(".reveal");

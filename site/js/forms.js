@@ -1,4 +1,5 @@
 // Keel forms: spam protection without a CAPTCHA.
+const KEEL_FORMS_URL = (document.currentScript && document.currentScript.src) || new URL("js/forms.js", document.baseURI).href;
 // 1. A hidden "website" field that people never see but form-filling bots do (honeypot).
 // 2. A signed challenge from the server that expires, so a form can't be replayed or posted blind.
 // 3. A small proof of work: the browser quietly does about a quarter-second of arithmetic while you type,
@@ -48,7 +49,8 @@
 
   // ---- talking to the account server ----
   let CFG = null;
-  const cfg = () => CFG || (CFG = fetch("config.json", { cache: "no-store" }).then(r => r.ok ? r.json() : {}).catch(() => ({})));
+  // config.json sits at the site root; this script is in /js/, so resolve from here (works on pages in folders too)
+  const cfg = () => CFG || (CFG = fetch(new URL("../config.json", KEEL_FORMS_URL), { cache: "no-store" }).then(r => r.ok ? r.json() : {}).catch(() => ({})));
   async function api(path, body, method) {
     const c = await cfg();
     if (!c.api) throw Object.assign(new Error("offline"), { code: "noapi" });
