@@ -456,7 +456,7 @@ def outlook_section(t):
         beats = sum(1 for x in sv if x[3] is not None and x[3] > 0)
         avg = sum((x[3] or 0) for x in sv) / len(sv)
         li.append(f'<li><span>Beat the forecast in <b>{beats} of the last {len(sv)}</b> quarters, by {MINUS if avg < 0 else ""}{abs(avg):.1f}% on average.</span></li>')
-        tbl = '<p class="mut" style="font-size:13px;margin:8px 0 0">Quarter by quarter (reported, expected, surprise) is part of <a href="../../pricing">Keel Pro</a>, coming soon.</p>'
+        tbl = '<p class="mut" style="font-size:13px;margin:8px 0 0">Quarter by quarter (reported, expected, surprise) is part of <a href="../../pricing">Keel Pro</a>.</p>'
     else:
         tbl = ""
     return head + f'<ul class="list">{"".join(li)}</ul>' + tbl
@@ -495,7 +495,7 @@ def flags_section(t):
     lead = (f'<b>{n} of {len(ran)}</b> warning tests raise a flag.' if n else f'<b>None</b> of the {len(ran)} warning tests raises a flag.')
     fs = f' Financial strength (Piotroski): <b>{x["fs"]} of 9</b>.' if x.get("fs") is not None and x.get("fn") == 9 else ""
     return (head + f'<ul class="list"><li><span>{lead}{fs}</span></li><li><span class="mut">Tests: {e(", ".join(ran))}.</span></li></ul>'
-            '<p class="mut" style="font-size:13px;margin:8px 0 0">Which tests flag, the numbers behind each and what they mean are part of <a href="../../pricing">Keel Pro</a>, coming soon. '
+            '<p class="mut" style="font-size:13px;margin:8px 0 0">Which tests flag, the numbers behind each and what they mean are part of <a href="../../pricing">Keel Pro</a>. '
             'A flag is a reason to look closer, not a verdict.</p>')
 
 LENS_X = {"demanding": "more than", "in line": "about the same as", "modest": "less than"}
@@ -519,7 +519,7 @@ def insider_section(t):
     body = "".join(f"<li><span>{x}</span></li>" for x in li)
     return (head + f'<ul class="list">{body}</ul><p class="mut" style="font-size:13px;margin:8px 0 0">Routine buyers trade in the same month every year and carry little information; '
             'purchases that break a buyer\'s pattern have historically carried more (Cohen, Malloy and Pomorski, 2012). Who bought, how much and which kind each purchase was are part of '
-            '<a href="../../pricing">Keel Pro</a>, coming soon.</p>')
+            '<a href="../../pricing">Keel Pro</a>.</p>')
 
 def lens_section(t):
     ln = ((EXTRA.get("lenses") or {}).get("v") or {}).get(t)
@@ -529,7 +529,7 @@ def lens_section(t):
     li = "".join(f"<li><span>{x}</span></li>" for x in lens_lines(ln))
     return (head + f'<ul class="list">{li}</ul><p class="mut" style="font-size:13px;margin:8px 0 0">From a reverse discounted-cash-flow model and the cash flows\' duration, explained in the '
             '<a href="../../methodology#extra">methodology</a>. The growth rate the price implies, the discount rate behind it and how much the value moves with each point of interest rates are part of '
-            '<a href="../../pricing">Keel Pro</a>, coming soon.</p>')
+            '<a href="../../pricing">Keel Pro</a>.</p>')
 
 def prox_section(t, px):
     p = ((EXTRA.get("prox") or {}).get("v") or {}).get(t)
@@ -537,7 +537,7 @@ def prox_section(t, px):
     head = '<h2>What would change this rating <span class="mut" style="font-weight:400;font-size:13px">at today\'s numbers</span></h2>'
     li = "".join(f"<li><span>{x}</span></li>" for x in prox_lines(p, px))
     return (head + f'<ul class="list">{li}</ul><p class="mut" style="font-size:13px;margin:8px 0 0">Holds each company\'s filings, its moving averages and 52-week range, and today\'s rating cut-offs as they are. '
-            'Check by check, the values that add or take away a point at the next filing, and alerts when a stock you follow is about to change rating, are part of <a href="../../pricing">Keel Pro</a>, coming soon.</p>')
+            'Check by check, the values that add or take away a point at the next filing, and alerts when a stock you follow is about to change rating, are part of <a href="../../pricing">Keel Pro</a>.</p>')
 
 def valuation_section(t):
     """Valuation against its industry, all stocks and itself a year ago (stats.py)."""
@@ -773,7 +773,7 @@ Keel is published by Lordan Labs LLC (Ridgefield, New Jersey). It sells informat
 - [ETFs scored by their holdings]({BASE}/etfs.json), with pages at {BASE}/etfs/TICKER/
 - Lists: {BASE}/lists/, sectors: {BASE}/sectors/, head-to-head comparisons: {BASE}/compare/, weekly changes: {BASE}/weekly/
 - [Daily changes]({BASE}/today.json): rating changes, insider buying, new filings
-- Source code and formula: https://github.com/sgberlin/fred
+- The formula, rule by rule: {BASE}/methodology
 
 ## Largest Flagship-rated companies on {day}
 {chr(10).join(f"- {r['n']} ({r['t']}): Keel Score {score_txt(r['score'])}, ranked {r['rank']:,} of {total:,}" for r in flag)}

@@ -26,8 +26,6 @@ on:
 permissions:
   contents: write   # to commit the daily public record (record/), and nothing else
   actions: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -36,8 +34,6 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    outputs:
-      pages: ${{ steps.pages.outcome == 'success' }}
     # The very first full run downloads a year of prices for every stock and a month of insider
     # filings (about 40 minutes). After that a full run takes about 20 minutes (the Wikipedia steps are
     # time-boxed; Nasdaq's earnings calendar is read 6 days at a time), a price refresh 3.
@@ -49,32 +45,30 @@ jobs:
         with:
           python-version: "3.12"
 
-      # Fails until Pages is turned on (Settings > Pages > Source: GitHub Actions). The build still
-      # runs; its data is saved as a run artifact instead of being published.
-      - id: pages
-        uses: actions/configure-pages@v5
-        continue-on-error: true
-
       - name: Bring back the data files from the live site
         id: mode
         env:
-          GH_TOKEN: ${{ github.token }}
+          SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+          HOST: ${{ vars.HOSTINGER_HOST }}
+          PORT: ${{ vars.HOSTINGER_PORT || '65002' }}
+          USERNAME: ${{ vars.HOSTINGER_USER }}
+          DEST: ${{ vars.HOSTINGER_PATH || 'domains/keelratings.com/public_html' }}
+          HOSTKEY: ${{ vars.HOSTINGER_HOSTKEY || 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKb7zBrxz1td8ZpdVbLs5sqwiW5Ywej10/Kw1C+T7kk2' }}
         run: |
-          base="${{ steps.pages.outputs.base_url }}"
-          [ -n "$base" ] && for f in fundamentals.json spark.json history.json insiders.json foreign.json track.json scorehist.json \
-                   fx.json crypto.json scores.json live.json today.json economy.json attention.json wikimap.json feeds.json \
-                   funds.json dividends.json shorts.json shorts_raw.json etfs.json etf_holdings.json social_state.json outlook.json redflags.json macro.json insider_hist.json; do
-            # keep the copy in the repo if the live site doesn't have one yet
-            curl -fsS "$base/$f" -o "site/$f.new" && mv "site/$f.new" "site/$f" || rm -f "site/$f.new"
-          done
-          # company icons collected so far (one archive, unpacked safely)
-          [ -n "$base" ] && curl -fsS "$base/logos.tar" -o /tmp/logos.tar && python -c "import tarfile; tarfile.open('/tmp/logos.tar').extractall('site', filter='data')" || true
-          # Nothing published yet: pick up the data a run saved while Pages was off.
-          if [ -z "$base" ] || ! curl -fsSI "$base/history.json" >/dev/null 2>&1; then
-            id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=keel-site&per_page=1" --jq '.artifacts[0].id // empty' || true)
-            if [ -n "$id" ]; then
-              gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > /tmp/keel-site.zip && unzip -oq /tmp/keel-site.zip -d site && echo "Restored saved data (artifact $id)"
-            fi
+          # The live site on Hostinger holds the data each run builds on. It's read over SSH, because some files (the Pro
+          # details) are deliberately not downloadable over the web. If it can't be read, stop: publishing a build made
+          # without it would replace good live data with stale copies.
+          if [ -n "$SSH_KEY" ] && [ -n "$HOST" ] && [ -n "$USERNAME" ]; then
+            umask 077; mkdir -p ~/.ssh; printf '%s\n' "$SSH_KEY" > ~/.ssh/keel; echo "[$HOST]:$PORT $HOSTKEY" > ~/.ssh/known_hosts; umask 022
+            SSH="ssh -i $HOME/.ssh/keel -p $PORT -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=4"
+            printf '%s\n' fundamentals.json spark.json history.json insiders.json foreign.json track.json scorehist.json \
+              fx.json crypto.json scores.json live.json today.json economy.json attention.json wikimap.json feeds.json \
+              funds.json dividends.json shorts.json shorts_raw.json etfs.json etf_holdings.json social_state.json outlook.json \
+              redflags.json macro.json insider_hist.json logos.tar > /tmp/keep.txt
+            ok=0; for n in 1 2 3 4; do timeout 600 rsync -az --timeout=120 --ignore-missing-args --files-from=/tmp/keep.txt -e "$SSH" "$USERNAME@$HOST:$DEST/" site/ && { ok=1; break; }; echo "attempt $n failed"; sleep 20; done
+            [ $ok = 1 ] || { echo "Couldn't read the live data from Hostinger: stopping without publishing"; exit 1; }
+            [ -f site/logos.tar ] && python -c "import tarfile; tarfile.open('site/logos.tar').extractall('site', filter='data')" || true
+            rm -f ~/.ssh/keel
           fi
           # GitHub starts scheduled runs late or skips them when it's busy, so the job is chosen by the clock and the
           # data, not by which schedule fired: the first run of a weekday from 8am New York does the full rebuild if
@@ -121,7 +115,7 @@ jobs:
       - name: Short selling, dividends, fund ownership, icons, stock pages, previews, feeds, sitemap
         env:
           # set the repository variable SITE_URL to https://keelratings.com once the domain is live
-          SITE_URL: ${{ vars.SITE_URL || steps.pages.outputs.base_url }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://keelratings.com' }}
         run: |
           pip install --quiet pillow
           # the day's public record: the morning ratings frozen, fingerprinted and chained (tools/record.py)
@@ -157,7 +151,7 @@ jobs:
           python logos.py site || echo "icons skipped this run"
           python pages.py site
 
-      # The public record lives in the repository too: its commit history is a dated, public copy
+      # The record is also kept in the repository's history (private); the public proofs are OpenTimestamps and the Internet Archive
       - name: Commit the day's public record
         if: steps.mode.outputs.mode == 'full'
         run: |
@@ -238,26 +232,11 @@ jobs:
           fi
           rm -f ~/.ssh/keel
 
-      - uses: actions/upload-pages-artifact@v3
-        if: steps.pages.outcome == 'success'
-        with:
-          path: site
-
-      - name: Keep the data when Pages is off
-        if: steps.pages.outcome != 'success'
-        uses: actions/upload-artifact@v4
-        with:
-          name: keel-site
-          path: site
-          retention-days: 7
-
-  deploy:
-    needs: build
-    if: needs.build.outputs.pages == 'true'
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      # An independent, dated public copy of the day's record that Keel can't edit (best effort: never fails the run)
+      - name: Save the day's record to the Internet Archive
+        if: steps.mode.outputs.mode == 'full'
+        run: |
+          f="record/$(TZ=America/New_York date +%Y-%m-%d).json"; [ -f "$f" ] || exit 0
+          for u in "https://keelratings.com/$f" "https://keelratings.com/record/ledger.csv"; do
+            curl -s -o /dev/null -m 120 -w "archive $u: %{http_code}\n" "https://web.archive.org/save/$u" || true
+          done

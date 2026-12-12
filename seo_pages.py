@@ -494,13 +494,12 @@ def build_rss_page(items, by_t):
 
 def build_record():
     """/record/: the public record. Each morning's ratings frozen in a file, fingerprinted (SHA-256) and chained to the
-    day before (tools/record.py); the files are committed to the public GitHub repository and stamped with OpenTimestamps."""
+    day before (tools/record.py); each file is stamped with OpenTimestamps and saved to the Internet Archive the same morning."""
     import csv
     e = P.e; rd = os.path.join(P.SITE, "record"); led = os.path.join(rd, "ledger.csv")
     rows = []
     if os.path.exists(led):
         with open(led) as fh: rows = list(csv.DictReader(fh))
-    repo = "https://github.com/sgberlin/fred"
     tr = "".join(
         f'<tr><td>{e(r["date"])}</td><td class="n">{int(r["count"]):,}</td><td><code title="{e(r["sha256"])}">{e(r["sha256"][:16])}…</code></td>'
         f'<td><a href="{e(r["date"])}.json">File</a>'
@@ -514,11 +513,11 @@ def build_record():
             '<li><b>One file a day.</b> Each stock\'s score, rating, five grades and chart checks passed, as of the morning update.</li>'
             '<li><b>A fingerprint.</b> The file\'s SHA-256 hash. Change a single character and the fingerprint changes completely.</li>'
             '<li><b>A chain.</b> Each day\'s entry also fingerprints the day before, so no day can be removed or swapped without breaking every day after it.</li>'
-            f'<li><b>Dated public copies.</b> Each file is committed to Keel\'s public <a href="{repo}/commits/main/record">GitHub repository</a> the same morning, '
-            'and stamped with <a href="https://opentimestamps.org/" target="_blank" rel="noopener">OpenTimestamps</a>, which anchors it in the Bitcoin blockchain.</li></ul>'
+            '<li><b>Dated public copies.</b> Each file is stamped with <a href="https://opentimestamps.org/" target="_blank" rel="noopener">OpenTimestamps</a>, which anchors its fingerprint in the Bitcoin blockchain, '
+            'and saved the same morning to the <a href="https://web.archive.org/web/*/keelratings.com/record/*" target="_blank" rel="noopener">Internet Archive</a>, an independent public copy Keel can\'t edit.</li></ul>'
             '<h2>Check a day yourself</h2><ol class="steps"><li>Download the day\'s file below.</li>'
             '<li>Compute its SHA-256: <code>shasum -a 256 2026-12-14.json</code> on a Mac or Linux, <code>certutil -hashfile 2026-12-14.json SHA256</code> on Windows.</li>'
-            '<li>Compare it with the fingerprint here, in the <a href="ledger.csv">ledger</a> and in the GitHub history. The timestamp proof can be checked at opentimestamps.org.</li></ol>'
+            '<li>Compare it with the fingerprint here, in the <a href="ledger.csv">ledger</a> and in the Internet Archive copy. The timestamp proof can be checked at opentimestamps.org.</li></ol>'
             + (f'<h2>Days recorded</h2><p class="lede">Since {e(first)}. Newest first.</p><div class="tw"><table class="t"><thead><tr><th>Date</th><th class="n">Stocks</th><th>SHA-256</th><th>Download</th></tr></thead><tbody>{tr}</tbody></table></div>'
                if rows else '<p class="lede">The first day is recorded at the next morning update.</p>'))
     P.write("record/index.html", frame("Keel's public record · every rating, frozen daily", "Every morning Keel freezes each stock's rating in a file that is never edited, fingerprints it and keeps a dated public copy, so any past rating can be checked.", "record/", body, depth=1))

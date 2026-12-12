@@ -833,7 +833,7 @@ async function fillOutlook(t){
   el.innerHTML=head+`<div class="box" style="padding:12px 14px">
     <p style="margin:0;color:var(--soft)">${sig?`<span class="rt sm ${sig==="rising"?"r-steady":sig==="falling"?"r-choppy":"r-fair"}" style="margin-right:6px">Estimates ${sig}</span>`:""}For the fiscal year ending ${esc(o.fy||"")}, analysts expect <b>${eps(o.y[0])}</b> a share, ${chgWord(o.y[0],o.y[2])} a month ago.${o.q&&o.q[0]!=null?` For the quarter ending ${esc(o.fq||"")}: <b>${eps(o.q[0])}</b>, ${chgWord(o.q[0],o.q[2])} a month ago.`:""}</p>
     ${sv.length?`<p style="margin:10px 0 6px;color:var(--soft)">Beat the forecast in <b>${beats} of the last ${sv.length}</b> quarters${avg!=null?`, by ${avg>=0?"":"−"}${Math.abs(avg).toFixed(1)}% on average`:""}.</p>
-    ${isPro()?`<div class="tbl"><table><thead><tr><th>Quarter</th><th class="n">Reported</th><th class="n">Expected</th><th class="n">Surprise</th></tr></thead><tbody>${sv.map(x=>`<tr><td>${esc(x[0])}</td><td class="n num">${eps(x[1])}</td><td class="n num">${eps(x[2])}</td><td class="n num ${x[3]>0?"up":x[3]<0?"dn":"mut"}">${x[3]==null?"–":pct(x[3],1)}</td></tr>`).join("")}</tbody></table></div>`:`<p class="mut" style="font-size:13px;margin:0">Quarter by quarter: reported, expected and surprise, with <a href="pricing" style="color:var(--brand-ink);font-weight:600;text-decoration:none">Keel Pro</a>${ME&&ME.billing?"":" (coming soon)"}.</p>`}`:""}
+    ${isPro()?`<div class="tbl"><table><thead><tr><th>Quarter</th><th class="n">Reported</th><th class="n">Expected</th><th class="n">Surprise</th></tr></thead><tbody>${sv.map(x=>`<tr><td>${esc(x[0])}</td><td class="n num">${eps(x[1])}</td><td class="n num">${eps(x[2])}</td><td class="n num ${x[3]>0?"up":x[3]<0?"dn":"mut"}">${x[3]==null?"–":pct(x[3],1)}</td></tr>`).join("")}</tbody></table></div>`:`<p class="mut" style="font-size:13px;margin:0">Quarter by quarter: reported, expected and surprise, with <a href="pricing" style="color:var(--brand-ink);font-weight:600;text-decoration:none">Keel Pro</a>${PROOPEN||ME&&ME.billing?"":" (coming soon)"}.</p>`}`:""}
     <p class="mut" style="font-size:12px;margin:8px 0 0">Analysts' forecasts change as companies report and guide. Rising estimates have historically been one of the better-studied signals, but forecasts can be wrong.</p></div>`;
 }
 // valuation against its industry, all stocks and itself a year ago (stats.py)
@@ -841,7 +841,7 @@ async function fillOutlook(t){
 // stocks/T/near.json has the summaries; each check's next step and the flag details come from the API, for Pro.
 const PROXN=["Earnings growth","Sales growth","Net margin","Free-cash-flow margin","Net debt to EBITDA","P/E","Change in share count"];
 const FLAGT=[["accruals","Profits backed by cash"],["beneish","Earnings manipulation"],["altman","Bankruptcy risk"],["dilution","Dilution"],["receivables","Receivables vs sales"],["debtdue","Debt due within a year"]];
-const proLink=what=>`<p class="mut" style="font-size:13px;margin:8px 0 0">${what}, with <a href="pricing" style="color:var(--brand-ink);font-weight:600;text-decoration:none">Keel Pro</a>${ME&&ME.billing?"":" (coming soon)"}.</p>`;
+const proLink=what=>`<p class="mut" style="font-size:13px;margin:8px 0 0">${what}, with <a href="pricing" style="color:var(--brand-ink);font-weight:600;text-decoration:none">Keel Pro</a>${PROOPEN||ME&&ME.billing?"":" (coming soon)"}.</p>`;
 let PROD={};   // Pro detail per stock, from the API
 async function proDetail(t){ if(!isPro()) return null; if(PROD[t]) return PROD[t]; try{ return PROD[t]=await acctAPI("pro?t="+encodeURIComponent(t)); }catch(e){ return null; } }
 async function fillProx(t){
@@ -1161,7 +1161,7 @@ function checkPortfolio(){
    <p class="mut" style="font-size:12px;margin-top:10px">A screen of public numbers, not investment advice. Consider your own goals, taxes and time horizon before changing anything.</p>`;
   if(isPro()) fillXray(rows, haveVal, haveVal?tot:null);
   else $("pfx").innerHTML=`<section class="box sec" style="grid-column:1/-1"><h2>Portfolio X-ray <span class="rt sm r-flag" style="margin-left:6px">Pro</span></h2>
-    <p style="margin:0;color:var(--soft)">How your holdings move together and with the market, what they pay you in dividends, how much each ETF already overlaps with them, and where analysts are raising or cutting forecasts. Part of <a href="pricing" style="color:var(--brand-ink);font-weight:600;text-decoration:none">Keel Pro</a>${ME&&ME.billing?"":", coming soon"}.</p></section>`;
+    <p style="margin:0;color:var(--soft)">How your holdings move together and with the market, what they pay you in dividends, how much each ETF already overlaps with them, and where analysts are raising or cutting forecasts. Part of <a href="pricing" style="color:var(--brand-ink);font-weight:600;text-decoration:none">Keel Pro</a>${PROOPEN||ME&&ME.billing?"":", coming soon"}.</p></section>`;
 }
 // ---------- portfolio X-ray: risk, income, overlap with ETFs, analysts' estimates ----------
 let ETFH=null;
@@ -1733,7 +1733,7 @@ function renderAbout(){
     <p style="margin-top:12px">The S&amp;P 500 is shown through the SPDR S&amp;P 500 ETF (SPY). Company icons and names belong to their owners and are shown only to identify each company; Keel isn't affiliated with any of them.</p>`)}
   ${sec("terms","Terms of use",`<p>Keel publishes general research from public data, not personalized investment advice, and isn't a broker: it never holds money or places trades. You decide what to do with it. Pro renews until you cancel, and you can cancel online anytime.</p><p style="margin-top:8px"><a href="terms">Read the Terms of Service ›</a> · <a href="disclaimer">Disclaimer ›</a></p>`)}
   ${sec("privacy","Privacy",`<ul><li><b>No account needed.</b> Without one, your watchlist, weights, filters and paper portfolio stay in this browser, and the portfolio check-up runs entirely on your device.</li><li><b>With an account,</b> Keel keeps your email address and what you choose to save. Stripe handles payments; Keel never sees card numbers.</li><li><b>No ads, never sold.</b> Keel measures visits with Google Analytics, with its advertising features off; you can turn it off on the Privacy page.</li></ul><p style="margin-top:8px"><a href="privacy">Read the Privacy Policy ›</a></p>`)}
-  ${sec("support","Support",`<p>Found a wrong number, a missing company or a bug? <a href="contact">Send us a message</a> or write to <a href="mailto:info@keelratings.com">info@keelratings.com</a> with the ticker and what you expected. You can also open an issue on <a href="https://github.com/sgberlin/fred/issues" target="_blank" rel="noopener">GitHub</a>, where the code that builds every score is public.</p>
+  ${sec("support","Support",`<p>Found a wrong number, a missing company or a bug? <a href="contact">Send us a message</a> or write to <a href="mailto:info@keelratings.com">info@keelratings.com</a> with the ticker and what you expected.</p>
     <p>Keel is published by Lordan Labs LLC.</p>`)}
   </div></div>`;
   if(ABOUT.includes(want)) setTimeout(()=>$("a-"+want)?.scrollIntoView({block:"start"}),0);
