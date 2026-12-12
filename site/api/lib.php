@@ -303,7 +303,7 @@ function email_html(string $title, string $bodyHtml, ?string $unsub = null, arra
     if ($unsub) $links[] = '<a href="' . esc($unsub) . '" class="brand" style="color:#8a5f0e;text-decoration:none">Unsubscribe</a>';
     $links[] = '<a href="' . $site . '/privacy" class="brand" style="color:#8a5f0e;text-decoration:none">Privacy</a>';
     $why = isset($o['why']) ? '<p style="margin:0 0 8px">' . esc((string)$o['why']) . '</p>' : '';
-    $darkRules = ['.bg' => 'background:#0b1020', '.card' => 'background:#121a2e;border-color:#24304a', '.ink' => 'color:#e8ecf4', '.ink a' => 'color:#e8ecf4',
+    $darkRules = ['.bg' => 'background:#0b1020;color:#e8ecf4', '.card' => 'background:#121a2e;border-color:#24304a', '.ink' => 'color:#e8ecf4', '.ink a' => 'color:#e8ecf4',
         '.soft' => 'color:#c3cbdb', '.mut' => 'color:#a3adc2', '.mut a' => 'color:#a3adc2', '.foot' => 'color:#a3adc2', '.foot a' => 'color:#e2b75c',
         '.line td' => 'border-color:#24304a', '.sum' => 'background:#182238', '.sum td' => 'border-color:#2f3d5a', '.brand' => 'color:#e2b75c',
         '.up' => 'color:#45c48e', '.down' => 'color:#ff8f75', '.btn' => 'background:#dcae4f;color:#151004', '.ink a.btn' => 'color:#151004'];

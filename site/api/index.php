@@ -69,9 +69,10 @@ try {
         $subj = ($exists ? 'Your Keel sign-in code: ' : 'Your Keel code: ') . $code;
         $lead = $exists ? 'Here is your link to sign in to Keel.' : ($meta['plan'] === 'pro' && payments_open() ? 'Confirm your email to start your 14-day Keel Pro trial. No card needed.' : ($meta['plan'] === 'wait' ? 'Confirm your email and you\'re on the list: one email the day Keel Pro opens, with the founding price. Your free account also brings the Monday email.' : 'Confirm your email to create your free Keel account.'));
         $html = email_html($subj, '<p style="margin:0">' . esc($lead) . '</p>'
-              . '<p style="margin:18px 0 4px;color:#5f6b82;font-size:14px">Type this code where you signed up:</p><p style="margin:0;font:700 34px/1.2 ui-monospace,Menlo,monospace;letter-spacing:6px;color:#121826">' . $codeShow . '</p>'
-              . '<p style="margin:18px 0 0;color:#5f6b82;font-size:14px">Or open Keel with this button:</p>' . button($link, $exists ? 'Sign in to Keel' : 'Confirm and continue')
-              . '<p style="color:#5f6b82;font-size:14px;margin:0">The code and button work once, for ' . TOKEN_MINUTES . ' minutes. Keel will never ask you for this code by phone or chat. If you didn\'t ask for it, ignore this email and nothing will happen.</p>', null, ['address' => false]);
+              . '<p class="mut" style="margin:18px 0 6px;color:#5f6b82;font-size:14px">Type this code where you signed up:</p>'
+              . '<table role="presentation" cellpadding="0" cellspacing="0"><tr><td class="sum ink" style="padding:10px 18px;border-radius:10px;background:#eef0f5;color:#121826;font:700 34px/1.2 ui-monospace,Menlo,monospace;letter-spacing:6px">' . $codeShow . '</td></tr></table>'
+              . '<p class="mut" style="margin:18px 0 0;color:#5f6b82;font-size:14px">Or open Keel with this button:</p>' . button($link, $exists ? 'Sign in to Keel' : 'Confirm and continue')
+              . '<p class="mut" style="color:#5f6b82;font-size:14px;margin:0">The code and button work once, for ' . TOKEN_MINUTES . ' minutes. Keel will never ask you for this code by phone or chat. If you didn\'t ask for it, ignore this email and nothing will happen.</p>', null, ['address' => false]);
         $text = "$lead\n\nYour code: $codeShow\n\nOr open: $link\n\nThe code and link work once, for " . TOKEN_MINUTES . " minutes. Keel will never ask you for this code by phone or chat. If you didn't ask for it, ignore this email.\n\nKeel · " . trim(explode(',', (string)cfg('mail.address', 'Lordan Labs LLC'))[0]);
         if (!send_mail($email, $subj, $html, $text)) fail(502, 'We couldn\'t send the email just now. Please try again in a minute.', 'mail');
         out(['ok' => true]);
