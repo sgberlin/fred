@@ -67,7 +67,7 @@ try {
               . '<p style="margin:18px 0 4px;color:#5f6b82;font-size:14px">Type this code where you signed up:</p><p style="margin:0;font:700 34px/1.2 ui-monospace,Menlo,monospace;letter-spacing:6px;color:#121826">' . $codeShow . '</p>'
               . '<p style="margin:18px 0 0;color:#5f6b82;font-size:14px">Or open Keel with this button:</p>' . button($link, $exists ? 'Sign in to Keel' : 'Confirm and continue')
               . '<p style="color:#5f6b82;font-size:14px;margin:0">The code and button work once, for ' . TOKEN_MINUTES . ' minutes. Keel will never ask you for this code by phone or chat. If you didn\'t ask for it, ignore this email and nothing will happen.</p>', null, ['address' => false]);
-        $text = "$lead\n\nYour code: $codeShow\n\nOr open: $link\n\nThe code and link work once, for " . TOKEN_MINUTES . " minutes. Keel will never ask you for this code by phone or chat. If you didn't ask for it, ignore this email.\n\nKeel · " . trim(explode(',', (string)cfg('mail.address', 'Gizlen Global LLC'))[0]);
+        $text = "$lead\n\nYour code: $codeShow\n\nOr open: $link\n\nThe code and link work once, for " . TOKEN_MINUTES . " minutes. Keel will never ask you for this code by phone or chat. If you didn't ask for it, ignore this email.\n\nKeel · " . trim(explode(',', (string)cfg('mail.address', 'Lordan Labs LLC'))[0]);
         if (!send_mail($email, $subj, $html, $text)) fail(502, 'We couldn\'t send the email just now. Please try again in a minute.', 'mail');
         out(['ok' => true]);
     }

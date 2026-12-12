@@ -673,16 +673,16 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 </body></html>"""
 
 # ---------- static pages: link-preview tags, structured data, live numbers ----------
-ORG = {"@type": "Organization", "@id": "https://www.gizlenglobal.com/#org", "name": "Gizlen Global LLC", "url": "https://www.gizlenglobal.com/",
+ORG = {"@type": "Organization", "@id": "https://keelratings.com/about#org", "name": "Lordan Labs LLC", "url": "https://keelratings.com/about",
        "email": "info@keelratings.com", "address": {"@type": "PostalAddress", "addressLocality": "Ridgefield", "addressRegion": "NJ", "addressCountry": "US"}, "founder": {"@type": "Person", "name": "Sahap Gizlen", "sameAs": "https://www.linkedin.com/in/sahapgizlen/"}}
 STATIC_PAGES = {
     "index.html": ("/", "Keel Ratings · every US stock, scored in the open", "Keel rates every US-listed stock every day from SEC filings, the price chart and insider buying, and shows every point behind each score. Free to use."),
     "app.html": ("/app", "Keel Ratings · stock rankings, live", "Rankings of every US-listed stock by the Keel Score: filters, plain-English screens, market map, fund ownership, short selling, dividends and more."),
     "pricing.html": ("/pricing", "Keel Ratings pricing · free, or Pro for $15 a month", "Keel is free without signing up. Pro, $15 a month or $129 a year, adds unlimited alerts, the portfolio X-ray, earnings surprises and CSV export."),
     "methodology.html": ("/methodology", "How the Keel Score works · Keel Ratings methodology", "The Keel Score adds up company checks from SEC filings and fourteen chart checks. Every point, every threshold and every data source, explained."),
-    "terms.html": ("/terms", "Terms of Service · Keel Ratings", "The terms for using Keel and Keel Pro, published by Gizlen Global LLC."),
+    "terms.html": ("/terms", "Terms of Service · Keel Ratings", "The terms for using Keel and Keel Pro, published by Lordan Labs LLC."),
     "privacy.html": ("/privacy", "Privacy Policy · Keel Ratings", "What Keel collects, why, and your choices. No ads, and we never sell your data."),
-    "disclaimer.html": ("/disclaimer", "Disclaimer · Keel Ratings", "Keel publishes general, impersonal research. It is not investment advice, and Gizlen Global LLC is not an investment adviser or broker-dealer."),
+    "disclaimer.html": ("/disclaimer", "Disclaimer · Keel Ratings", "Keel publishes general, impersonal research. It is not investment advice, and Lordan Labs LLC is not an investment adviser or broker-dealer."),
     "404.html": ("/404", "Page not found · Keel Ratings", "That page isn't on Keel."),
     "developers.html": ("/developers", "Keel Ratings for developers and AI", "Connect Claude, ChatGPT or any MCP client to Keel's free MCP server, or use Keel's open JSON files and score badges."),
     "about.html": ("/about", "About Keel Ratings · what it is and why it exists", "Keel Ratings scores every US stock every day with one published formula and shows every point, so you can see where a stock stands, why, and what would change it."),
@@ -754,7 +754,7 @@ def llms_txt(D, rows, total):
 
 > Keel Ratings (keelratings.com) is a free stock-rating website. Every day it scores {total:,} US-listed stocks with one public formula, the Keel Score, built from SEC filings (seven company checks: value, growth, profitability, financial health), the price chart (fourteen chart checks) and insider buying, and it shows every point behind every score. Ratings come from where a score falls among all stocks that day: Flagship (top 2%), Steady (next 8%), Sound (to the top 35%), Fair (middle 30%), Choppy (next 20%), Rough (bottom 15%).
 
-Keel is published by Gizlen Global LLC (Ridgefield, New Jersey). It sells information only: it is not a broker-dealer or investment adviser, never handles money or trades, and gives the same impersonal research to every reader. Prices refresh every 15 minutes in market hours; company data every weekday morning.
+Keel is published by Lordan Labs LLC (Ridgefield, New Jersey). It sells information only: it is not a broker-dealer or investment adviser, never handles money or trades, and gives the same impersonal research to every reader. Prices refresh every 15 minutes in market hours; company data every weekday morning.
 
 ## Key pages
 - [How the Keel Score works]({BASE}/methodology): every check, threshold, weight and data source
