@@ -478,6 +478,26 @@ def prox_lines(p, px):
     li.append(("By price alone: " + "; ".join(pm) + ".") if pm else "No price move within 25% changes the rating on its own; it takes new filings.")
     return li
 
+FLAG_TESTS = [("accruals", "Profits backed by cash", "Sloan accruals"), ("beneish", "Earnings manipulation", "Beneish M-score"),
+              ("altman", "Bankruptcy risk", "Altman Z-score"), ("dilution", "Dilution", "share count"), ("receivables", "Receivables vs sales", "receivables"),
+              ("debtdue", "Debt due within a year", "current debt vs cash")]
+def filing_url(cik, accn):
+    return f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{accn.replace('-', '')}/{accn}-index.htm"
+
+def flags_section(t):
+    """Red flags from the filings (redflags.py): free shows how many tests raise a flag; the details are Pro."""
+    x = ((EXTRA.get("flags") or {}).get("v") or {}).get(t)
+    if not x: return ""
+    fy = datetime.fromisoformat(x["fy"]).strftime("%b %Y")
+    head = (f'<h2>Red flags from the filings <span class="mut" style="font-weight:400;font-size:13px">annual report for the year ended {e(fy)}, '
+            f'<a href="{e(filing_url(x["cik"], x["src"]))}" target="_blank" rel="noopener">SEC filing</a> · not part of the score</span></h2>')
+    n = len(x["flags"]); ran = [name for k, name, _ in FLAG_TESTS if k != "altman" or "z" in x]
+    lead = (f'<b>{n} of {len(ran)}</b> warning tests raise a flag.' if n else f'<b>None</b> of the {len(ran)} warning tests raises a flag.')
+    fs = f' Financial strength (Piotroski): <b>{x["fs"]} of 9</b>.' if x.get("fs") is not None and x.get("fn") == 9 else ""
+    return (head + f'<ul class="list"><li><span>{lead}{fs}</span></li><li><span class="mut">Tests: {e(", ".join(ran))}.</span></li></ul>'
+            '<p class="mut" style="font-size:13px;margin:8px 0 0">Which tests flag, the numbers behind each and what they mean are part of <a href="../../pricing">Keel Pro</a>, coming soon. '
+            'A flag is a reason to look closer, not a verdict.</p>')
+
 def prox_section(t, px):
     p = ((EXTRA.get("prox") or {}).get("v") or {}).get(t)
     if not p: return ""
@@ -604,6 +624,7 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 <div class="grades">{''.join(f'<div><b class="g{x}">{x if x != "-" else "–"}</b><span>{g}</span></div>' for g, x in zip(["Value", "Growth", "Profit", "Health", "Momentum"], r['g'] or '-----'))}</div></div>
 <div class="row"><a class="cta" href="../../app?s={e(t)}">Open live in Keel</a>{share_row(url, f"{t}: Keel Score {score_txt(r['score'])}, rated {r['rating']}. Every point of the score shown:")}{'<a class="btn2" href="feed.xml">Rating alerts (RSS)</a>' if has_feed else '<a class="btn2" href="../../feed.xml">All rating alerts (RSS)</a>'}</div>
 {f'<section class="proxs">{prox_section(t, r["px"])}</section>' if ((EXTRA.get("prox") or {}).get("v") or {}).get(t) else ""}
+{f'<section class="proxs">{flags_section(t)}</section>' if ((EXTRA.get("flags") or {}).get("v") or {}).get(t) else ""}
 <div class="cols"><section><h2>Company checks <span class="mut" style="font-weight:400;font-size:13px">from SEC filings{(', fiscal year ended ' + fy.strftime('%b %Y')) if fy else ''}</span></h2>
 <ul class="list">{''.join(comp) or '<li class="mut">No filing data yet.</li>'}{f'<li class="mut">Not enough data for: {e(", ".join(missing))}.</li>' if missing and comp else ''}</ul>
 </section><section><h2>Chart checks <span class="mut" style="font-weight:400;font-size:13px">{f'{chk} of 14 pass, {signed(chart_pts)} points' if chk is not None else 'not enough price history'}</span></h2>
@@ -860,7 +881,7 @@ def main():
                           "Every upgrade and downgrade in the Keel stock ratings, newest first.", items[:200], BASE + "/feed.xml"))
     og = og_images(rows, D)
     logos = set(load("logos/index.json", []) or [])
-    EXTRA.update(div=load("dividends.json"), funds=load("funds.json"), shorts=load("shorts.json"), outlook=load("outlook.json"), stats=load("stats.json"), prox=load("prox.json"))
+    EXTRA.update(div=load("dividends.json"), funds=load("funds.json"), shorts=load("shorts.json"), outlook=load("outlook.json"), stats=load("stats.json"), prox=load("prox.json"), flags=load("redflags.json"))
     import seo_pages
     write("stocks/page.css", CSS + seo_pages.EXTRA_CSS)
     try:
@@ -881,7 +902,10 @@ def main():
                                               f"Rating changes for {r['n']} ({r['t']}).", ev[:30], f"{BASE}/stocks/{r['t']}/feed.xml"))
         write(f"stocks/{r['t']}/index.html", page(r, D, total, ev, r["t"] in og, bool(ev), asof_txt, r["t"] in logos))
         px_ = ((EXTRA.get("prox") or {}).get("v") or {}).get(r["t"])
-        if px_: write(f"stocks/{r['t']}/prox.json", json.dumps({"asOf": EXTRA["prox"].get("asOf"), "p": px_}, separators=(",", ":")))
+        fl_ = ((EXTRA.get("flags") or {}).get("v") or {}).get(r["t"])
+        # public part only: the check-by-check distances and the flag details come from the API, for Pro
+        fl_pub = {"fy": fl_["fy"], "cik": fl_["cik"], "src": fl_["src"], "n": len(fl_["flags"]), "z": "z" in fl_, "fs": fl_.get("fs") if fl_.get("fn") == 9 else None} if fl_ else None
+        if px_ or fl_: write(f"stocks/{r['t']}/near.json", json.dumps({"asOf": (EXTRA.get("prox") or {}).get("asOf"), "p": px_[:6] if px_ else None, "f": fl_pub}, separators=(",", ":")))
         keep.add(r["t"])
     # drop pages for stocks no longer scored
     sdir = os.path.join(SITE, "stocks")

@@ -161,6 +161,17 @@ try {
         q('UPDATE users SET data=?, data_updated=? WHERE id=?', [$j, now(), (int)$u['id']]);
         out(['ok' => true, 'dataUpdated' => now()]);
     }
+    // Pro detail for one stock: each check's next step (prox.json), the red-flag tests (redflags.json) and the
+    // quarter-by-quarter earnings surprises (outlook.json). Pro accounts only; the public files carry the summaries.
+    case 'GET pro': {
+        $u = require_user(); if (!is_pro($u)) fail(403, 'This is part of Keel Pro.', 'pro');
+        $t = strtoupper(preg_replace('/[^A-Za-z0-9.\-]/', '', (string)($_GET['t'] ?? '')));
+        $site = dirname(__DIR__);
+        $rd = function (string $f) use ($site, $t) { $j = is_file("$site/$f") ? json_decode((string)file_get_contents("$site/$f"), true) : null; return $j['v'][$t] ?? null; };
+        $p = $rd('prox.json'); $o = $rd('outlook.json');
+        out(['ok' => true, 't' => $t, 'checks' => $p[6] ?? [], 'flags' => $rd('redflags.json'), 'surprises' => $o['s'] ?? []]);
+    }
+
     // "Tell me when Pro opens" for someone already signed in
     case 'POST prowait': {
         same_origin(); $u = require_user(); pro_wait((int)$u['id']);

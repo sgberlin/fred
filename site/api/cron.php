@@ -342,6 +342,7 @@ function pro_pitch(array $u, array $pic, bool $alone = false): array {
         . $img('xray', $href)
         . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:15px;margin:6px 0 0">'
         . $li('What would change each rating.', 'Check by check, the values that add or take away a point at the next filing.')
+        . $li('Red flags from the filings.', 'Six classic warning tests, from earnings quality to bankruptcy risk, each with its numbers and the filing.')
         . $li('Portfolio X-ray.', 'Your yearly dividend income, how much of an index fund you already own, how your holdings move together, and where analysts are raising or cutting forecasts.')
         . $li('Earnings, quarter by quarter.', 'Each company\'s reports against what analysts expected, for the stocks analysts cover.')
         . $li('Alerts that work for you.', 'Rating changes on all your stocks, price targets, insider buying, earnings dates, stocks that newly match your saved screens, and stocks about to change rating.')
