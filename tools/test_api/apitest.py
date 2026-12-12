@@ -84,11 +84,14 @@ c, j = call(A, "/api/trial", {}); ok(c == 400 and j.get("code") == "trial", "sec
 c, j = call(A, "/api/checkout", {"bill": "year"}); ok(c == 200 and j["url"].startswith("https://checkout.stripe.com"), "checkout session created")
 log = open("/tmp/stripemock/log").read()
 ok("trial_end" in log and "price_f" in log and "client_reference_id" in log and "customer_email" in log, "checkout carries trial end, founding yearly price, user id")
+ok("consent_collection" in log and "renews+automatically+every+year+at+%2479" in log and "terms_of_service_acceptance" in log, "checkout shows the renewal terms and asks for agreement")
 c, j = call(A, "/api/portal", {}); ok(c == 400 and j.get("code") == "nocustomer", "portal needs a customer first")
 # Stripe webhooks
 c, j = webhook(A, {"id": "evt_1", "type": "checkout.session.completed", "data": {"object": {"customer": "cus_1", "subscription": "sub_1", "client_reference_id": "1"}}})
 ok(c == 200, f"webhook accepted {j}")
 c, me = call(A, "/api/me"); ok(me["paid"] and me["status"] == "active" and me["interval"] == "year", f"subscription recorded {me['status']} {me['interval']}")
+ack = [x for x in mails() if x["subject"] == "Your Keel Pro subscription"]
+ok(len(ack) == 1 and "$79 a year" in ack[0]["text"] and "renews automatically" in ack[0]["text"] and "Manage billing" in ack[0]["text"] and me.get("amount") == 79, f"confirmation email with price, renewal and how to cancel {len(ack)} {me.get('amount')}")
 c, j = webhook(A, {"id": "evt_1", "type": "checkout.session.completed", "data": {"object": {}}}); ok(j.get("dup"), "duplicate event ignored")
 c, j = webhook(A, {"id": "evt_2", "type": "x"}, secret="whsec_wrong"); ok(c == 400, "bad webhook signature rejected")
 c, j = call(A, "/api/portal", {}); ok(c == 200 and "billing.stripe.com" in j["url"], "billing portal opens")

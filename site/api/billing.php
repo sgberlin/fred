@@ -22,8 +22,38 @@ function apply_subscription(array $sub): void {
     // a newer or different subscription only replaces the stored one if it's live
     if ($u['stripe_sub'] && $u['stripe_sub'] !== $sub['id'] && in_array($u['sub_status'], ['active', 'trialing', 'past_due'], true) && !in_array($status, ['active', 'trialing', 'past_due'], true)) return;
     if (in_array($status, ['active', 'trialing', 'past_due'], true)) kv_set('subbed|' . (int)$u['id'], 1);   // has had a subscription: no founding price next time
+    $amt = $sub['items']['data'][0]['price']['unit_amount'] ?? ($sub['plan']['amount'] ?? null);
+    if ($amt !== null) kv_set('subamt|' . (int)$u['id'], round((int)$amt / 100, 2));
+    if (in_array($status, ['active', 'trialing'], true)) {
+        if (!kv_get('substart|' . (int)$u['id'])) kv_set('substart|' . (int)$u['id'], now());   // for the yearly reminder to monthly subscribers
+        if (!empty($sub['id']) && !kv_get('ack|' . $sub['id'])) { kv_set('ack|' . $sub['id'], now()); send_sub_ack($u, $sub, $interval, $amt !== null ? round((int)$amt / 100, 2) : null); }
+    }
     q('UPDATE users SET stripe_sub=?, sub_status=?, sub_interval=?, period_end=?, cancel_at_end=? WHERE id=?',
       [$sub['id'], $status, $interval, $end, (!empty($sub['cancel_at_period_end']) || !empty($sub['cancel_at'])) ? 1 : 0, (int)$u['id']]);
+}
+
+// The confirmation after subscribing (California's automatic renewal law asks for one, and it's simply good practice):
+// what was bought, the price, that it renews until cancelled, when the first or next charge is, and how to cancel.
+function send_sub_ack(array $u, array $sub, ?string $interval, ?float $amt): void {
+    $per = $interval === 'month' ? 'month' : 'year';
+    $price = $amt !== null ? '$' . rtrim(rtrim(number_format($amt, 2, '.', ''), '0'), '.') . ' a ' . $per : ($per === 'month' ? 'monthly' : 'yearly');
+    $trialEnd = (int)($sub['trial_end'] ?? 0); $periodEnd = (int)($sub['current_period_end'] ?? ($sub['items']['data'][0]['current_period_end'] ?? 0));
+    $first = ($sub['status'] ?? '') === 'trialing' && $trialEnd > now() ? $trialEnd : 0;
+    $when = $first ? 'Your free Pro time runs until <b>' . et($first)->format('F j, Y') . '</b>; the first charge is on that day.'
+                   : ($periodEnd ? 'Your next charge is on <b>' . et($periodEnd)->format('F j, Y') . '</b>.' : '');
+    $whenT = strip_tags($when);
+    $founding = $per === 'year' && $amt !== null && (int)round($amt) === PRO_FOUNDING ? ' This is the founding price: it stays the same for as long as this subscription stays active.' : '';
+    $body = '<p style="margin:0">Thank you for subscribing to Keel Pro. Here are the details to keep.</p>'
+        . '<p><b>Plan:</b> Keel Pro, ' . esc($price) . ', plus any applicable tax.' . $founding . '</p>'
+        . '<p><b>Renewal:</b> it renews automatically every ' . $per . ' at this price until you cancel. ' . $when
+        . ($per === 'year' ? ' We email a reminder about 30 days before each yearly renewal.' : '') . '</p>'
+        . '<p><b>Cancel anytime, online:</b> open your account and choose Manage billing, then Cancel. Pro then runs to the end of the period you paid for, and you aren\'t charged again. You can also reply to this email from this address and we\'ll cancel for you.</p>'
+        . '<p>Charges show on your statement as KEELRATINGS.COM. Full terms: ' . esc(site()) . '/terms</p>'
+        . button(site() . '/app#account', 'Your account');
+    $text = "Thank you for subscribing to Keel Pro.\n\nPlan: Keel Pro, $price, plus any applicable tax.$founding\nRenewal: it renews automatically every $per at this price until you cancel. $whenT\n"
+        . "Cancel anytime, online: your account > Manage billing > Cancel. Pro runs to the end of the paid period. Or reply to this email.\n"
+        . "Charges show as KEELRATINGS.COM. Terms: " . site() . "/terms\n" . site() . "/app#account";
+    send_mail($u['email'], 'Your Keel Pro subscription', email_html('Your Keel Pro subscription', $body, null, ['address' => false]), $text);
 }
 
 // Stripe can deliver a subscription's events out of order (all within the same second at checkout), so an event's copy

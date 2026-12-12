@@ -214,8 +214,22 @@ try {
         if ((int)$u['pro_until'] > now() + 2 * 86400 + 600) $p['subscription_data']['trial_end'] = (int)$u['pro_until'];
         if ($u['stripe_customer']) $p['customer'] = $u['stripe_customer']; else $p['customer_email'] = $u['email'];
         if (cfg('stripe.tax')) $p['automatic_tax'] = ['enabled' => 'true'];
-        if (cfg('stripe.tos')) $p['consent_collection'] = ['terms_of_service' => 'required'];
-        $s = stripe('POST', '/v1/checkout/sessions', $p);
+        // Clear terms right above the pay button, and a required "I agree" box (express consent to the automatic renewal).
+        $per = ($b['bill'] ?? 'year') === 'month' ? 'month' : 'year';
+        $amt = $per === 'month' ? PRO_MONTH : ($price === cfg('stripe.price_founding') ? PRO_FOUNDING : PRO_YEAR);
+        $start = isset($p['subscription_data']['trial_end']) ? ' Your first charge is on ' . et((int)$p['subscription_data']['trial_end'])->format('F j, Y') . ', when your free Pro time ends.' : '';
+        $terms = "Keel Pro renews automatically every $per at \$$amt plus any applicable tax until you cancel.$start Cancel anytime online in your Keel account under Manage billing; Pro then runs to the end of the period you paid for.";
+        $p['custom_text'] = ['submit' => ['message' => $terms]];
+        if (cfg('stripe.tos', true)) {
+            $p['consent_collection'] = ['terms_of_service' => 'required'];
+            $p['custom_text']['terms_of_service_acceptance'] = ['message' => 'I agree to the [Terms of Service](' . site() . '/terms), including the automatic renewal and cancellation terms above.'];
+        }
+        try { $s = stripe('POST', '/v1/checkout/sessions', $p); }
+        catch (Throwable $e) {   // if Stripe has no terms link on file, check out with the renewal text alone rather than fail
+            if (!isset($p['consent_collection'])) throw $e;
+            unset($p['consent_collection'], $p['custom_text']['terms_of_service_acceptance']);
+            $s = stripe('POST', '/v1/checkout/sessions', $p);
+        }
         out(['ok' => true, 'url' => $s['url']]);
     }
     case 'POST portal': {

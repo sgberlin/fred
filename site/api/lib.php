@@ -11,12 +11,19 @@ const FREE_ALERTS = 5;
 const TRIAL_DAYS = 14;
 // Keel Pro sign-ups (checkout and the free trial). false = "coming soon" everywhere; set true once Stripe live mode is set up.
 // Also flip "proOpen" in site/config.json and restore the Pro buttons in pages_src/index.html and pricing.html (marked PRO-SOON).
-const PRO_OPEN = false;
+const PRO_OPEN = true;   // opened quietly Dec 12, 2026 (owner's decision)
+// The announcement: the one email to the waitlist and the open offer in the Monday email. false = payments work, but
+// nobody is emailed yet (the owner tests a real subscription first). Set true to announce.
+const PRO_ANNOUNCE = false;
+function pro_announced(): bool { return payments_open() && (PRO_ANNOUNCE || cfg('pro_announce', false) === true); }   // pro_announce: tests
+// The publisher's postal address: in marketing email (CAN-SPAM needs a street address) and in the Terms and Privacy Policy.
+const PUBLISHER = 'Lordan Labs LLC'; const PUBLISHER_ADDRESS = 'Lordan Labs LLC, 515 Aurora Ave, Ridgefield, NJ 07657, USA';
 // Keel Pro prices as shown to people (Stripe holds the charged prices: stripe.price_month, price_year, price_founding).
 // Founding members: yearly at PRO_FOUNDING while the founding offer is open (stripe.price_founding set, and today on or
 // before founding_until if that is set); Stripe renews each subscription at its own price, so they keep it while subscribed.
 const PRO_MONTH = 15; const PRO_YEAR = 129; const PRO_FOUNDING = 79;
 const FOUNDING_DAYS = 90;   // owner's decision: the founding offer runs 90 days from the day Pro opens
+function et(int $t = 0): DateTime { $d = new DateTime('@' . ($t ?: now())); $d->setTimezone(new DateTimeZone('America/New_York')); return $d; }
 function today_et(): string { return (new DateTime('now', new DateTimeZone('America/New_York')))->format('Y-m-d'); }
 // The day Pro first opened is recorded automatically (kv pro_opened) the first time payments are open; the offer's last
 // day follows from it. config founding_until, if set, overrides. No end date while Pro hasn't opened yet.
@@ -29,7 +36,7 @@ function founding_until(): ?string {
 function founding_open(): bool { if (!cfg('stripe.price_founding', '')) return false; $u = founding_until(); return $u === null || today_et() <= $u; }
 // The founding price is for a member's first subscription only: anyone who has ever had one (even if cancelled) resubscribes at the regular price.
 function founding_for(array $u): bool { return founding_open() && !$u['stripe_sub'] && !kv_get('subbed|' . (int)$u['id']); }
-function payments_open(): bool { return (PRO_OPEN || cfg('pro_open', false) === true) && (bool)cfg('stripe.secret'); }   // pro_open: tests only
+function payments_open(): bool { return cfg('pro_open', PRO_OPEN) === true && (bool)cfg('stripe.secret'); }   // pro_open in config: tests only
 const GIFT_DAYS = 30;
 
 // ---------- configuration (kept outside the public website) ----------
@@ -40,7 +47,8 @@ function cfg(?string $key = null, $default = null) {
         if (!is_file($path)) { fail(503, 'Accounts are not set up yet.', 'noconfig'); }
         $C = require $path;
         // Keel is published by Lordan Labs LLC since Dec 12, 2026; an older config.php may still name Gizlen Global LLC
-        if (isset($C['mail']['address'])) $C['mail']['address'] = str_replace('Gizlen Global LLC', 'Lordan Labs LLC', (string)$C['mail']['address']);
+        // and a city alone isn't a valid postal address for CAN-SPAM, so an address without a street number uses the full one
+        if (isset($C['mail']['address'])) { $a = str_replace('Gizlen Global LLC', PUBLISHER, (string)$C['mail']['address']); $C['mail']['address'] = preg_match('/\d/', $a) ? $a : PUBLISHER_ADDRESS; }
         $C += ['pow_bits' => 16, 'cookie_name' => '__Host-keel', 'cookie_secure' => true, 'contact_to' => 'info@keelratings.com'];
         if (strlen($C['secret'] ?? '') < 32) { fail(503, 'Accounts are not set up yet.', 'nosecret'); }
     }
@@ -213,6 +221,7 @@ function me(array $u): array {
         'prefs' => ['digest' => (bool)$u['digest'], 'alerts' => (bool)$u['alerts'], 'news' => (bool)$u['news']],
         'limits' => ['alerts' => $pro ? null : FREE_ALERTS, 'compare' => $pro ? 10 : 4],
         'data' => $u['data'] ? json_decode((string)$u['data'], true) : null, 'dataUpdated' => (int)$u['data_updated'] ?: null,
+        'amount' => $paid ? kv_get('subamt|' . (int)$u['id']) : null,
         'billing' => payments_open(), 'waiting' => (bool)kv_get('prowait|' . (int)$u['id']), 'prices' => ['month' => PRO_MONTH, 'year' => PRO_YEAR, 'founding' => founding_for($u) ? PRO_FOUNDING : null],
         'pushDevices' => (int)(one('SELECT COUNT(*) n FROM push_subs WHERE user_id=?', [(int)$u['id']])['n'] ?? 0),
     ];
@@ -246,7 +255,7 @@ function email_keep(string $html): string {   // join the last two words of each
 function email_html(string $title, string $bodyHtml, ?string $unsub = null, array $o = []): string {
     // The postal address is required in marketing email (CAN-SPAM): the Monday email, alerts and the trial reminder.
     // Account emails (sign-in codes, renewal notices, invite rewards) show only the company name.
-    $full = (string)cfg('mail.address', 'Lordan Labs LLC, Ridgefield, NJ, USA');
+    $full = (string)cfg('mail.address', PUBLISHER_ADDRESS);
     $addr = esc(($o['address'] ?? true) ? $full : trim(explode(',', $full)[0]));
     $site = esc(site());
     $pre = isset($o['pre']) ? '<div style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:#f5f6f9">'

@@ -7,7 +7,6 @@ require __DIR__ . '/lib.php';
 
 $SITE_DIR = getenv('KEEL_SITE_DIR') ?: dirname(__DIR__);
 function jload(string $f) { global $SITE_DIR; $p = "$SITE_DIR/$f"; return is_file($p) ? json_decode((string)file_get_contents($p), true) : null; }
-function et(int $t = 0): DateTime { $d = new DateTime('@' . ($t ?: now())); $d->setTimezone(new DateTimeZone('America/New_York')); return $d; }
 function log_line(string $m): void { echo gmdate('c') . " $m\n"; }
 $only = $argv[1] ?? 'all';   // tests can run one part: alerts | digest | reminders | clean
 $H = jload('home.json') ?: [];
@@ -182,7 +181,7 @@ if ($only === 'all' || $only === 'alerts') {
 }
 
 // ---------- the day Pro opens: one email to everyone who asked to hear (kv prowait|<id>) ----------
-if (($only === 'all' || $only === 'opening') && payments_open() && !kv_get('pro_open_mailed')) {
+if (($only === 'all' || $only === 'opening') && pro_announced() && !kv_get('pro_open_mailed')) {
     kv_set('pro_open_mailed', now());   // first, so a slow run can never send it twice
     $pic = jload('og/email-pro.json') ?: []; $n = 0;
     foreach (q("SELECT k FROM kv WHERE k LIKE 'prowait|%'")->fetchAll() as $row) {
@@ -303,10 +302,21 @@ if ($only === 'all' || $only === 'reminders') {
         $html = email_html('Your Keel Pro trial ends soon', "<p style=\"margin:0\">Your free Keel Pro ends on <b>$d</b>. To keep Pro, subscribe for \$" . PRO_MONTH . " a month or \$" . PRO_YEAR . " a year" . (founding_for($u) ? " (founding members: \$" . PRO_FOUNDING . " a year, kept while you stay subscribed)" : "") . "; billing starts only when your free time ends. If you do nothing, your account simply goes back to free and keeps your watchlist.</p>" . button(site() . '/app#account', 'Keep Pro'));
         if (send_mail($u['email'], 'Your Keel Pro trial ends ' . $d, $html, "Your free Keel Pro ends on $d. Keep Pro: " . site() . "/app#account\nIf you do nothing, your account goes back to free.\n\n" . cfg('mail.address', ''))) { q('UPDATE users SET reminded=? WHERE id=?', [(int)$u['pro_until'], (int)$u['id']]); $n++; }
     }
-    foreach (q("SELECT * FROM users WHERE sub_interval='year' AND sub_status='active' AND cancel_at_end=0 AND period_end BETWEEN ? AND ? AND reminded <> period_end", [now() + 6 * 86400, now() + 7 * 86400])->fetchAll() as $u) {
-        $d = et((int)$u['period_end'])->format('F j, Y');
-        $html = email_html('Your Keel Pro renews soon', "<p style=\"margin:0\">Your yearly Keel Pro subscription renews on <b>$d</b> at your current price. Nothing to do if you'd like to keep it. To cancel or switch to monthly, use Manage billing in your account before then.</p>" . button(site() . '/app#account', 'Manage billing'), null, ['address' => false]);
-        if (send_mail($u['email'], 'Keel Pro renews on ' . $d, $html, "Your yearly Keel Pro subscription renews on $d. Manage or cancel: " . site() . "/app#account")) { q('UPDATE users SET reminded=? WHERE id=?', [(int)$u['period_end'], (int)$u['id']]); $n++; }
+    // Yearly renewals: one reminder about 30 days ahead (California asks for 15 to 45 days before a yearly renewal).
+    foreach (q("SELECT * FROM users WHERE sub_interval='year' AND sub_status='active' AND cancel_at_end=0 AND period_end BETWEEN ? AND ? AND reminded <> period_end", [now() + 29 * 86400, now() + 31 * 86400])->fetchAll() as $u) {
+        $d = et((int)$u['period_end'])->format('F j, Y'); $amt = kv_get('subamt|' . (int)$u['id']);
+        $at = $amt !== null ? ' at $' . rtrim(rtrim(number_format((float)$amt, 2, '.', ''), '0'), '.') . ' plus any applicable tax' : ' at your current price';
+        $html = email_html('Your Keel Pro renews soon', "<p style=\"margin:0\">Your yearly Keel Pro subscription renews automatically on <b>$d</b>$at. Nothing to do if you'd like to keep it.</p><p>To cancel or switch to monthly, open your account and choose Manage billing before then. If you cancel, Pro runs to $d and you aren't charged again.</p>" . button(site() . '/app#account', 'Manage billing'), null, ['address' => false]);
+        if (send_mail($u['email'], 'Keel Pro renews on ' . $d, $html, "Your yearly Keel Pro subscription renews automatically on $d$at. To cancel or switch, use Manage billing before then: " . site() . "/app#account")) { q('UPDATE users SET reminded=? WHERE id=?', [(int)$u['period_end'], (int)$u['id']]); $n++; }
+    }
+    // Monthly subscribers: a yearly reminder of what they pay and how to cancel, on each anniversary (California's annual reminder).
+    foreach (q("SELECT * FROM users WHERE sub_interval='month' AND sub_status='active' AND cancel_at_end=0")->fetchAll() as $u) {
+        $st = (int)kv_get('substart|' . (int)$u['id'], 0); if (!$st) continue;
+        $yrs = intdiv(now() - $st, 365 * 86400); if ($yrs < 1 || kv_get('annual|' . (int)$u['id'] . '|' . $yrs)) continue;
+        kv_set('annual|' . (int)$u['id'] . '|' . $yrs, now());
+        $amt = kv_get('subamt|' . (int)$u['id']); $at = $amt !== null ? '$' . rtrim(rtrim(number_format((float)$amt, 2, '.', ''), '0'), '.') . ' a month plus any applicable tax' : 'your monthly price';
+        $html = email_html('Your Keel Pro subscription', "<p style=\"margin:0\">A yearly note about your subscription: Keel Pro renews automatically each month at $at until you cancel.</p><p>To cancel or switch to yearly billing, open your account and choose Manage billing. If you cancel, Pro runs to the end of the month you paid for.</p>" . button(site() . '/app#account', 'Manage billing'), null, ['address' => false]);
+        if (send_mail($u['email'], 'Your Keel Pro subscription: a yearly reminder', $html, "Keel Pro renews automatically each month at $at until you cancel. Manage or cancel: " . site() . "/app#account")) $n++;
     }
     if ($n) log_line("reminders: $n emails");
 }
@@ -328,7 +338,7 @@ if ($only === 'all') { kv_set('cron_at', now()); log_line('github: ' . gh_tick()
 // The Keel Pro section of the Monday email, for free accounts: a "coming soon" teaser while Pro is closed, the offer once
 // it opens. Pictures come from this week's build (og/email-pro.json, real data); every claim matches the pricing page.
 function pro_pitch(array $u, array $pic, bool $alone = false): array {
-    $site = esc(site()); $open = payments_open(); $until = $open && founding_open() ? founding_until() : null;
+    $site = esc(site()); $open = pro_announced(); $until = $open && founding_open() ? founding_until() : null;
     $img = function (string $k, string $href) use ($pic): string {
         if (empty($pic[$k]['url'])) return '';
         return '<a href="' . esc($href) . '" style="text-decoration:none"><img src="' . esc((string)$pic[$k]['url']) . '" width="544" alt="' . esc((string)$pic[$k]['alt'])
