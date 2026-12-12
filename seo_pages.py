@@ -282,7 +282,8 @@ def badge_svg(r):
             f'<text x="38" y="31" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#e8ecf4">{sc}</text>'
             f'<text x="{38 + 9 * len(sc) + 8}" y="31" font-family="system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="{col}">{r["rating"]}</text></svg>')
 
-def spark(scores, cut):
+def spark(scores, cut, marks=()):
+    """marks: [(index, "up"/"down")] rating changes, drawn as dots on the line"""
     xs = [s for s in scores if s is not None]
     if len(xs) < 2: return ""
     lo, hi = min(xs + [cut]) - 2, max(xs + [cut]) + 2; W, H = 600, 110
@@ -291,7 +292,10 @@ def spark(scores, cut):
     cy = pt(0, cut)[1]
     return (f'<svg class="spark" viewBox="0 0 {W} {H}" preserveAspectRatio="none" role="img" aria-label="Keel Score over time">'
             f'<line x1="0" x2="{W}" y1="{cy:.1f}" y2="{cy:.1f}" stroke="var(--brand)" stroke-dasharray="5 5" stroke-width="1" vector-effect="non-scaling-stroke"/>'
-            f'<path d="{path}" fill="none" stroke="var(--ink)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>')
+            f'<path d="{path}" fill="none" stroke="var(--ink)" stroke-width="2" vector-effect="non-scaling-stroke"/>'
+            + "".join(f'<ellipse cx="{pt(i, scores[i])[0]:.1f}" cy="{pt(i, scores[i])[1]:.1f}" rx="5" ry="5" fill="var(--{"teal" if k == "up" else "coral"})" stroke="var(--card)" stroke-width="2" vector-effect="non-scaling-stroke"><title>Rating {"upgrade" if k == "up" else "downgrade"}</title></ellipse>'
+                      for i, k in marks if 0 <= i < len(scores) and scores[i] is not None)
+            + '</svg>')
 
 def stock_extras(r, url):
     """Extra sections for one stock page: score history, similar stocks, comparisons, embed badge."""
@@ -304,7 +308,12 @@ def stock_extras(r, url):
         P.write(f"stocks/{t}/score.json", json.dumps({"d": dates, "s": hs}, separators=(",", ":")))
         cut = CTX.get("flagcut", 18)
         first = datetime.fromisoformat(dates[0]).strftime("%b %-d, %Y") if dates else ""
-        sv = spark(hs, cut)
+        marks = []
+        for ev in r.get("_ev") or []:
+            day = (ev.get("at") or "")[:10]
+            i = next((k for k, d in enumerate(dates) if d >= day), None)
+            if i is not None: marks.append((i, ev.get("kind")))
+        sv = spark(hs, cut, marks)
         out.append(f'<section><h2>Score history <span class="mut" style="font-weight:400;font-size:13px">since {e(first)} · dashed line: today\'s Flagship cutoff</span></h2>'
                    + (f'<div class="box" style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px">{sv}<p class="mut" style="font-size:13px;margin:6px 0 0">{e(P.score_txt(hs[0]))} on {e(first)} → {e(P.score_txt(hs[-1]))} now</p></div>'
                       if sv else '<p class="mut">History starts this week and grows by a point every trading day.</p>') + "</section>")

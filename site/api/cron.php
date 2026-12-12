@@ -19,6 +19,40 @@ $stockUrl = fn($t) => site() . '/stocks/' . rawurlencode($t) . '/';
 require __DIR__ . '/push.php';
 $S = jload('scores.json') ?: [];
 $SX = []; if ($S) { $ix = array_flip($S['fields']); foreach ($S['rows'] as $r) $SX[$r[$ix['t']]] = ['px' => $r[$ix['px']], 'n' => $r[$ix['n']], 'e' => $r[$ix['e']] ?? null, 'sc' => $r[$ix['score']]]; }
+// saved screens (Pro): run a screen the way the app does, from screenfacts.json (stats.py)
+$SF = jload('screenfacts.json') ?: [];
+function screen_matches(string $q): ?array {
+    global $SF;
+    if (empty($SF['v'])) return null;
+    parse_str((string)parse_url($q, PHP_URL_QUERY), $p);
+    $sizes = ['mega' => [2e11, INF], 'large' => [1e10, 2e11], 'mid' => [2e9, 1e10], 'small' => [3e8, 2e9], 'micro' => [0, 3e8]];
+    $ratings = ['Flagship', 'Steady', 'Sound', 'Fair', 'Choppy', 'Rough'];
+    $gq = ['v' => 0, 'g' => 1, 'p' => 2, 'h' => 3, 'm' => 4];
+    $flagBit = array_flip($SF['flags'] ?? []);
+    $need = 0; foreach (array_filter(explode(',', (string)($p['only'] ?? ''))) as $f) { if (!isset($flagBit[$f])) return null; $need |= 1 << $flagBit[$f]; }
+    $minR = isset($p['r']) ? array_search($p['r'], $ratings, true) : false;
+    $out = [];
+    foreach ($SF['v'] as $t => [$sec, $cap, $rating, $trend, $grades, $bits, $styles]) {
+        if (!empty($p['sec']) && $sec !== $p['sec']) continue;
+        if (!empty($p['size']) && isset($sizes[$p['size']]) && !($cap >= $sizes[$p['size']][0] && $cap < $sizes[$p['size']][1])) continue;
+        if ($minR !== false && array_search($rating, $ratings, true) > $minR) continue;
+        if (!empty($p['trend']) && $trend !== $p['trend']) continue;
+        if (!empty($p['style']) && !in_array($p['style'], (array)$styles, true)) continue;
+        if (($bits & $need) !== $need) continue;
+        $okG = true; foreach (str_split((string)($p['g'] ?? '')) as $k) if ($k !== '' && (!isset($gq[$k]) || strpos('AB', $grades[$gq[$k]] ?? '-') === false)) { $okG = false; break; }
+        if ($okG) $out[] = $t;
+    }
+    return $out;
+}
+// new matches for one saved screen since the last run; the first run only notes who is in it
+function screen_new(int $uid, string $q): array {
+    $now = screen_matches($q); if ($now === null) return [];
+    $k = 'scr|' . $uid . '|' . substr(hash('sha256', $q), 0, 16);
+    $prev = kv_get($k, null);
+    kv_set($k, $now);
+    if ($prev === null) return [];
+    return array_values(array_diff($now, (array)$prev));
+}
 function rating_of($sc): string { global $S; foreach ($S['labels'] ?? [] as [$r, $c]) if ($sc >= $c) return $r; return 'Rough'; }
 // the Monday section on someone's own holdings (saved from the portfolio check-up):
 // weighted Keel Score now, a week ago and next to the S&P 500's, the rating mix, and changes in the holdings
@@ -122,6 +156,11 @@ if ($only === 'all' || $only === 'alerts') {
                 if ($e && ($e[0] ?? '') === $earnDay) $hits[] = [$t, $SX[$t]['n'], 'reports earnings ' . (et(strtotime($earnDay . 'T12:00:00Z'))->format('l')) . (!empty($e[1]) ? ' ' . esc((string)$e[1]) : ''), '#5f6b82']; }
             if (!empty($kinds['flagship'])) foreach (array_slice($newFlag, 0, 5) as $i) if (!in_array($i['t'], $watchAll, true))
                 $hits[] = [$i['t'], $i['n'], 'became <b>Flagship</b> (top 2%) from ' . esc($i['from']), '#8a5f0e'];
+            foreach ((array)($d['screens'] ?? []) as $scr) if (!empty($scr['a'])) {
+                $new = screen_new((int)$u['id'], (string)$scr['q']);
+                usort($new, fn($a, $b) => $cap($b) <=> $cap($a));
+                foreach (array_slice($new, 0, 8) as $t) $hits[] = [$t, $SX[$t]['n'] ?? $t, 'now matches your screen <b>' . esc((string)$scr['n']) . '</b>', '#8a5f0e'];
+            }
         }
         if ($hits && notify_user($u, $hits)) $sent++;
     }

@@ -8,9 +8,11 @@ total next to the S&P 500 (SPY) and the average of all scored stocks. Equal weig
 trading costs. Nothing is back-filled: the record starts the day the site does, so it can
 never benefit from hindsight.
 
-Also keeps each stock's score for the last 120 mornings (score history and "what changed").
+Also keeps each stock's score for the last 260 mornings, about a year (score history and "what changed").
 """
 import json, os, urllib.request
+
+KEEP = 260   # mornings of score history kept per stock: about a year of trading days
 
 def load(p, empty):
     try:
@@ -58,10 +60,10 @@ def update(TR, SH, scores, H, day):
         for t, v in scores.items():
             if t not in s:
                 s[t] = [None] * (n - 1) + [v]
-        if n > 120:
-            SH["dates"] = SH["dates"][-120:]
+        if n > KEEP:
+            SH["dates"] = SH["dates"][-KEEP:]
             for t in s:
-                s[t] = s[t][-120:]
+                s[t] = s[t][-KEEP:]
     return TR, SH
 
 def save(obj, p):
