@@ -31,6 +31,12 @@ if ($route === 'mcp') { require __DIR__ . '/mcp.php'; try { mcp_handle(); } catc
 try {
     switch ("$M $route") {
 
+    // public health check: database reachable, when the hourly job last ran (nothing private)
+    case 'GET status': {
+        $c = (int)kv_get('cron_at', 0);
+        out(['ok' => true, 'db' => true, 'cronLastRun' => $c ? gmdate('c', $c) : null, 'cronMinutesAgo' => $c ? intdiv(now() - $c, 60) : null]);
+    }
+
     // a fresh signed puzzle for the next form submission
     case 'GET challenge':
         if (limited('ch|' . ip_key(), 120, 3600)) fail(429, 'Too many requests. Please wait a few minutes.', 'rate');
