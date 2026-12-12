@@ -206,7 +206,7 @@ def og_images(rows, D):
     # the site-wide preview, centred: one-line headline and subtitle, today's three top-rated stocks as equal
     # tiles (fresh every run), and a footer that mirrors the header, as on the stock previews
     im, d = canvas()
-    d.text((600, 228), "Every stock, scored in the open.", font=font(serif, 80), fill=INK, anchor="ms")
+    d.text((600, 226), "Every US stock, scored. Every point shown.", font=font(serif, 72), fill=INK, anchor="ms")
     d.text((600, 288), f"{total:,} US stocks rated daily on 7 company checks and 14 chart checks.", font=F["small"], fill=MUT, anchor="ms")
     d.text((600, 354), "TOP RATED TODAY", font=font(sans, 20, 700), fill=BRASS, anchor="ms")
     top = sorted(rows, key=lambda r: (r["rank"], -(r["cap"] or 0)))[:3]
@@ -228,7 +228,7 @@ def og_images(rows, D):
         d.text((tx, cy + 26), nm, font=nmf, fill=MUT, anchor="ls")
     d.line([(60, 548), (1140, 548)], fill=LINE, width=2)
     d.text((60, 590), "keelratings.com", font=font(sans, 28, 700), fill=BRASS, anchor="ls")
-    d.text((1140, 590), "Free · every point shown", font=F["small"], fill=MUT, anchor="rs")
+    d.text((1140, 590), "Free to use", font=F["small"], fill=MUT, anchor="rs")
     im.save(os.path.join(SITE, "og", "keel.png"))
 
     made = set()
