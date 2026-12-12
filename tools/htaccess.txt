@@ -21,6 +21,9 @@ RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{REQUEST_FILENAME}.html -f
 RewriteRule ^(.+?)/?$ $1.html [L]
+# check that DOCUMENT_ROOT points at the site (temporary, for the clean-address rules)
+RewriteCond %{DOCUMENT_ROOT}/pricing.html -f
+RewriteRule ^__docroot_check$ /?docroot=ok [R=302,L]
 # stock pages used to live at /s/TICKER/
 RewriteRule ^s/([A-Za-z0-9.\-]+)/?(.*)$ /stocks/$1/$2 [R=301,L]
 </IfModule>

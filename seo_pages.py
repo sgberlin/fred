@@ -19,8 +19,15 @@ CTX = {}          # data shared with the stock pages: peers, compare pairs, scor
 def slug(s): return re.sub(r"[^a-z0-9]+", "-", (s or "").lower()).strip("-")
 
 # ---------- shared page frame (two folders deep, like the stock pages) ----------
+def fundname(n):
+    """SEC filings sometimes give a fund's name in capitals ("VANGUARD 500 INDEX FUND"): write it the usual way."""
+    if n != n.upper(): return n
+    keep = {"S&P", "ETF", "MSCI", "ESG", "USA", "US", "REIT", "QQQ", "SPDR", "NASDAQ", "II", "III"}
+    return " ".join(w if w in keep else w.capitalize() for w in n.split())
+
 def frame(title, desc, path, body, ld=None, depth=2):
     e = P.e; up = "../" * depth; url = f"{P.BASE}/{path}"
+    desc = P.fit(desc, "Updated every trading day, with every point behind each score shown.", "Free to use.") if len(desc) < 110 else desc
     lds = "".join('<script type="application/ld+json">' + json.dumps(x, separators=(",", ":")).replace("</", "<\\/") + "</script>" for x in (ld or []))
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -113,7 +120,7 @@ def lists(rows, D, total, rules):
          by_score([r for r in rows if 2e9 <= (r["cap"] or 0) < 1e10])[:60], None),
         ("best-small-cap-stocks", "Best-rated small-cap stocks", "US companies worth $300 million to $2 billion, ranked by Keel Score.",
          by_score([r for r in rows if 3e8 <= (r["cap"] or 0) < 2e9])[:60], None),
-        ("top-rated-dividend-stocks", "Top-rated dividend stocks", "Dividend payers worth $300 million or more and rated Flagship or Steady, highest yield first. Yields use today's price and last year's dividends from SEC filings.",
+        ("top-rated-dividend-stocks", "Top-rated dividend stocks", "Dividend payers worth $300 million or more rated Flagship or Steady, highest yield first. Yields use today's price and last year's dividends from SEC filings.",
          sorted([r for r in rows if r["rating"] in ("Flagship", "Steady") and dy(r) and (r["cap"] or 0) >= 3e8], key=lambda r: -dy(r))[:60], ("Yield", lambda r: f"{dy(r):.2f}%")),
         ("high-dividend-stocks", "High-yield dividend stocks rated Sound or better", "Stocks yielding 3% or more whose Keel rating is Sound or better, highest yield first.",
          sorted([r for r in rows if r["rating"] in GOOD and (dy(r) or 0) >= 3 and (r["cap"] or 0) >= 3e8], key=lambda r: -dy(r))[:60], ("Yield", lambda r: f"{dy(r):.2f}%")),
@@ -231,7 +238,7 @@ def build_compare(rows, total, rules, asof):
         if wa or wb:
             summary += " " + " ".join(x for x in [f"{e(a)} grades better on {', '.join(wa).lower()}." if wa else "", f"{e(b)} grades better on {', '.join(wb).lower()}." if wb else ""] if x)
         title = f"{a} vs {b}: Keel Score comparison"
-        desc = f"{P.short(A['n'])} ({a}) and {P.short(B['n'])} ({b}) side by side on the Keel Score: rating, grades, every company check and chart checks. Updated daily."
+        desc = P.fit(f"{a} vs {b}: {P.short(A['n'])} and {P.short(B['n'])} side by side on the Keel Score.", "Rating, grades, company checks and chart checks.", "Updated daily.")
         body = (f'<p class="crumbs"><a href="../">Comparisons</a> · {e(A.get("i") or "")}</p><h1>{e(a)} vs {e(b)}</h1><p class="lede">{summary} As of {e(asof)}.</p>' + tbl
                 + f'<div class="row"><a class="cta" href="../../app?c={e(a)},{e(b)}#compare">Compare live, add more</a>{P.share_row(f"{P.BASE}/compare/{sl}/", title)}</div>'
                 + '<p class="mut" style="font-size:13px;margin-top:14px">Bold marks the better figure in each row. A comparison of public data, not a recommendation to buy or sell either stock.</p>')
@@ -366,7 +373,7 @@ def build_etfs(rows, total):
         secs = "".join(f'<tr><td>{e(k)}</td><td class="n">{v:.1f}%</td></tr>' for k, v in x["sectors"])
         proxy = f' {e(t)} is a unit trust that doesn\'t file N-PORT; its holdings are read from {e(x["src"])}, which tracks the same index.' if x["src"] != t else ""
         title = f"{t} ETF Keel Score: {P.score_txt(x['score'])} from its holdings"
-        desc = f"{x['name']} ({t}): holdings-weighted Keel Score {P.score_txt(x['score'])}, {good(x):.0f}% of the fund in stocks rated Sound or better. Top holdings and their ratings, from SEC N-PORT filings."
+        desc = P.fit(f"{fundname(x['name'])} ({t}): Keel Score {P.score_txt(x['score'])} from its holdings; {good(x):.0f}% of the fund in stocks rated Sound or better.", "Top holdings rated, from SEC filings.")
         body = (f'<p class="crumbs"><a href="../">ETFs</a> · {e(x["what"])}</p><h1>{e(x["name"])} ({e(t)})</h1>'
                 + (f'<p class="num" style="margin:0;font-size:17px"><b>{e(P.price(x["px"]))}</b> <span class="{"up" if (x["chg"] or 0) > 0 else "dn" if (x["chg"] or 0) < 0 else "mut"}">{e(P.pct(x["chg"]))}</span></p>' if x.get("px") else "")
                 + f'<div class="hero"><div class="ring" role="img" aria-label="Holdings Keel Score {e(P.score_txt(x["score"]))}"><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="43" fill="none" stroke="var(--card2)" stroke-width="6"/></svg><span>{e(P.score_txt(x["score"]))}</span></div>'
