@@ -1,0 +1,60 @@
+/* Keel chrome: the one grid, header and footer every page shares (markup in chrome.py).
+   Loaded before each page's own stylesheet; colors come from the page's tokens, which are the same everywhere.
+   Sizes are set here in px so the header and footer look identical whatever a page's base font size. */
+:root{--max:1440px;--gut:clamp(16px,3vw,48px);--h-ctl:40px;--h-cta:44px;--r-ctl:10px;--r-card:14px}
+@media (pointer:coarse){:root{--h-ctl:44px}}
+:root[data-theme=light]{color-scheme:light}
+
+/* the grid: every page's content, header and footer sit in the same column */
+.wrap{max-width:var(--max);margin:0 auto;padding:0 var(--gut);box-sizing:border-box}
+
+.skip{position:absolute;left:12px;top:-60px;z-index:99;background:var(--brand-fill);color:var(--on-brand);padding:10px 14px;border-radius:var(--r-ctl);font-weight:600}
+.skip:focus{top:12px}
+.hp{position:absolute!important;left:-10000px!important;width:1px;height:1px;overflow:hidden}
+
+/* header */
+.hd{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--line);font-size:16px;line-height:1.4}
+.hd .wrap{display:flex;align-items:center;gap:20px;min-height:64px}
+.brand{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;flex:none}
+.brand svg{flex:none}
+.brand b{font-size:20px;font-weight:700;letter-spacing:-.01em}
+.hd nav{display:flex;gap:2px}
+.hd nav a{display:flex;align-items:center;min-height:var(--h-ctl);padding:0 12px;border-radius:var(--r-ctl);color:var(--soft);text-decoration:none;font-weight:500}
+.hd nav a:hover{background:var(--card2);color:var(--ink)}
+.hd nav a[aria-current=page]{color:var(--ink);background:var(--card2)}
+.hd .act{margin-left:auto;display:flex;gap:8px;align-items:center}
+.themebtn{display:grid;place-items:center;width:var(--h-ctl);height:var(--h-ctl);border-radius:var(--r-ctl);border:1px solid var(--line2);background:transparent;color:var(--soft);cursor:pointer;padding:0}
+.themebtn:hover{background:var(--card2)}
+:root[data-theme=light] .themebtn .moon{display:none}
+:root:not([data-theme=light]) .themebtn .sun{display:none}
+.hd .cta,.hd .ghost,.fjoin .cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--h-ctl);padding:0 14px;border-radius:var(--r-ctl);font-weight:600;font-size:15px;line-height:1;font-family:inherit;text-decoration:none;white-space:nowrap;border:1px solid transparent;cursor:pointer;transition:background .15s,border-color .15s}
+.hd .cta,.fjoin .cta{background:var(--brand-fill);color:var(--on-brand)}
+.hd .cta:hover,.fjoin .cta:hover{background:var(--brand-fill-hi)}
+.hd .ghost{color:var(--ink);border-color:var(--line2);background:transparent}
+.hd .ghost:hover{background:var(--card2)}
+@media(max-width:860px){.hd nav{display:none}.hd .act .ghost{display:none}}
+
+/* footer */
+footer{border-top:1px solid var(--line);padding:56px 0 40px;margin-top:0;background:var(--card);font-size:14px;line-height:1.55;color:var(--ink)}
+footer a{text-decoration:none}
+.fgrid{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(4,minmax(0,1fr));gap:28px}
+.fgrid h2{margin:0 0 12px;font-size:13px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.fgrid a{display:block;color:var(--soft);padding:5px 0}
+.fgrid a:hover{color:var(--ink)}
+.fgrid a.brand{display:flex;padding:0;color:var(--ink)}
+.fgrid p{color:var(--mut);margin:12px 0 0;max-width:36ch}
+.fjoin{display:grid;gap:6px;margin-top:16px;max-width:360px}
+.fjoin label{font-size:13px;color:var(--soft);font-weight:600}
+.fjoin span{display:flex;gap:6px}
+.fjoin input[type=email]{flex:1;min-width:0;min-height:var(--h-ctl);border:1px solid var(--line2);border-radius:var(--r-ctl);background:var(--bg);color:var(--ink);padding:0 10px;font-size:15px;font-family:inherit}
+.fmsg,footer .fmsg{min-height:22px;margin:10px 0 0;font-size:14px;color:var(--soft);max-width:360px}
+.fmsg.ok,footer .fmsg.ok{color:var(--teal)}
+.fmsg.err,footer .fmsg.err{color:var(--coral)}
+.fine{margin-top:36px;padding-top:24px;border-top:1px solid var(--line);display:grid;gap:10px;color:var(--mut);font-size:12.5px;line-height:1.6}
+.fine p{margin:0}
+.fine a{color:var(--brand-ink)}
+.fine a:hover{color:var(--ink)}
+.fbase{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px;color:var(--mut);font-size:13px}
+.fbase a{color:var(--soft)}
+.fbase a:hover{color:var(--ink)}
+@media(max-width:900px){.fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.fgrid>div:first-child{grid-column:1/-1}}

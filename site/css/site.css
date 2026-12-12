@@ -5,7 +5,7 @@
  --teal:light-dark(#12805f,#45c48e);--teal2:light-dark(#0b5e46,#7fd9ae);--tealbg:light-dark(#e1f3ea,#12291f);--coral:light-dark(#b8432a,#ff7b72);--coralbg:light-dark(#fbe8e2,#35191a);--amb:light-dark(#a8551a,#f2a46b);--ambbg:light-dark(#fbeadc,#33231a);--slate:light-dark(#4c5d7d,#9fb0d0);--slatebg:light-dark(#e6ebf4,#1c2540);--shadow:light-dark(0 1px 2px rgba(18,24,38,.06),none);--on-solid:light-dark(#ffffff,#0b1020);--bar:color-mix(in srgb,var(--ink) 42%,transparent);
  --h-ctl:40px;--h-cta:44px;--h-chip:26px;--h-tag:24px;--r-ctl:10px;--r-card:14px;--r-tile:9px}
 @media (pointer:coarse){:root{--h-ctl:44px}}
-:root{--gut:clamp(16px,3vw,48px);--max:1240px}
+/* grid width and gutter: css/chrome.css */
 :root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:84px}

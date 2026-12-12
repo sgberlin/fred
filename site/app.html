@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Keel">
 <link rel="alternate" type="application/rss+xml" title="Keel rating changes" href="feed.xml">
 <link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="fonts/fonts.css"><link rel="stylesheet" href="css/chrome.css">
 <script src="js/forms.js" defer></script><script src="js/share.js" defer></script>
 <style>
 /* VOICE: plain-spoken and open: every score shows its working, and you can change the weights
@@ -33,8 +33,8 @@ h1,h2,h3,h4{margin:0;font-weight:600;line-height:1.15;text-wrap:balance}a{text-d
 .serif{font-family:"Instrument Serif",Georgia,serif;font-weight:400}
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
-:root{--gut:clamp(14px,2.5vw,40px)}
-.wrap{max-width:none;margin:0 auto;padding:0 var(--gut)}
+:root{--gut:clamp(16px,3vw,48px)}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 var(--gut)}
 .num{font-variant-numeric:tabular-nums}
 .up{color:var(--teal)}.dn{color:var(--coral)}.mut{color:var(--mut)}
 .box{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow)}
@@ -46,15 +46,15 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 
 <style>
 header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-header .wrap{display:flex;align-items:center;gap:18px;min-height:62px;flex-wrap:wrap}
+header .wrap{display:flex;align-items:center;gap:12px;min-height:64px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none}
-.brand b{font-size:19px;letter-spacing:-.01em}
+.brand b{font-size:20px;font-weight:700;letter-spacing:-.01em}
 .brand small{display:block;color:var(--mut);font-size:12px;line-height:1.2}
 header nav{display:flex;gap:2px;flex-wrap:wrap}
 header nav a{padding:0 12px;border-radius:var(--r-ctl);color:var(--soft);text-decoration:none;min-height:var(--h-ctl);line-height:1;display:flex;align-items:center;font-weight:500}
 header nav a:hover{background:var(--card2)}
 header nav a[aria-current=page]{background:var(--brandbg);color:var(--brand2)}
-.jump{margin-left:auto;position:relative;width:min(260px,100%)}
+.jump{margin-left:auto;position:relative;width:min(240px,100%)}
 .jump input{width:100%;min-height:var(--h-ctl);border:1px solid var(--line2);border-radius:var(--r-ctl);background:var(--card);padding:0 12px 0 34px;font-size:15px}
 .jump svg{position:absolute;left:11px;top:calc(var(--h-ctl)/2 - 8px);color:var(--mut);pointer-events:none}
 .jopts{position:absolute;right:0;width:max(100%,min(480px,calc(100vw - 28px)));top:calc(var(--h-ctl) + 6px);background:var(--card);border:1px solid var(--line2);border-radius:var(--r-ctl);list-style:none;margin:0;padding:4px;box-shadow:0 18px 40px rgba(0,0,0,.18);max-height:380px;overflow:auto;z-index:30}
@@ -330,7 +330,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:24px
 <div class="sheet" id="more" role="dialog" aria-modal="true" aria-label="More" hidden><div class="scrim" data-moreclose></div><div class="sheetp"><div class="grab" aria-hidden="true"></div><div id="morebody"></div></div></div>
 
 <style>
-footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mut);font-size:13px;margin-top:20px}
+footer{margin-top:20px}
 footer a{color:var(--soft);text-decoration:none}footer a:hover{color:var(--ink)}
 .fstat{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;margin:0 0 18px;font-size:14px}
 .fstat b{font-weight:600;color:var(--soft)}.fstat a{color:var(--brand-ink)}.fstat a:hover{color:var(--ink)}
@@ -341,8 +341,8 @@ footer a{color:var(--soft);text-decoration:none}footer a:hover{color:var(--ink)}
 .fcols a{display:flex;align-items:center;min-height:32px;font-size:14px}
 @media(max-width:560px){.fcols{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .fnote{max-width:95ch;margin:6px 0;line-height:1.55}
-.fbase{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between;border-top:1px solid var(--line);margin:18px 0 0;padding-top:14px}
-.fbase a{color:var(--brand-ink);font-weight:600}
+
+
 .legal{display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px;align-items:start}
 .legal .toc{position:sticky;top:80px;display:grid;gap:2px}.legal .toc a{display:flex;align-items:center;min-height:36px;padding:0 10px;border-radius:8px;color:var(--soft);text-decoration:none}
 .legal .toc a:hover{background:var(--card2)}.legal .toc a[aria-current=true]{background:var(--brandbg);color:var(--brand2)}
@@ -405,17 +405,18 @@ html{-webkit-tap-highlight-color:transparent}
 @keyframes sheetup{from{transform:translateY(40%);opacity:.6}}
 @keyframes fade{from{opacity:0}}
 </style>
-<footer><div class="wrap">
-  <p class="fstat" id="fstat"><span class="dot" aria-hidden="true"></span><b id="fses">Loading</b><span id="fupd"></span><a href="#sources">Data sources</a></p>
-  <div class="fcols" role="navigation" aria-label="Site">
-    <div><h2>Explore</h2><a href="#rankings">Rankings</a><a href="#today">What changed today</a><a href="weekly/" class="pub">Weekly changes</a><a href="#map">Market map</a><a href="#economy">Economy</a><a href="#earnings">Earnings calendar</a><a href="#etfs">ETFs</a><a href="#crypto">Crypto</a><a href="#record">Track record</a></div>
-    <div><h2>Tools</h2><a href="stocks/" class="pub">Every stock, A to Z</a><a href="lists/" class="pub">Stock lists</a><a href="sectors/" class="pub">Sectors</a><a href="#portfolio">Portfolio check-up</a><a href="#paper">Paper portfolio</a><a href="#compare">Compare stocks</a><a href="rss/" class="pub">Rating changes (RSS)</a><a href="#keys" data-keys>Keyboard shortcuts</a><a href="#account">Your account</a></div>
-    <div><h2>About</h2><a href="help" class="pub">Help and FAQ</a><a href="#how">How the score works</a><a href="methodology" class="pub">Full methodology</a><a href="#sources">Data sources</a><a href="pricing" class="pub">Pricing</a><a href="contact" class="pub">Contact</a><a href="terms" class="pub">Terms of Service</a><a href="privacy" class="pub">Privacy Policy</a><a href="disclaimer" class="pub">Disclaimer</a></div>
+<!--chrome-footer--><footer><div class="wrap"><p class="fstat" id="fstat"><span class="dot" aria-hidden="true"></span><b id="fses">Loading</b><span id="fupd"></span><a href="app#sources">Data sources</a></p>
+  <div class="fgrid">
+    <div><a class="brand" href="./" aria-label="Keel home"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="var(--brand)"/><path d="M6 13h22l-3.5 7.5a3 3 0 0 1-2.7 1.7H12.2a3 3 0 0 1-2.7-1.7Z" fill="var(--on-brand)"/><path d="M17 22.2v6.3" stroke="var(--on-brand)" stroke-width="2.6" stroke-linecap="round"/><path d="M17 6v6.2M17 6l5.5 6.2H17" fill="var(--on-brand)" stroke="var(--on-brand)" stroke-width="1.4" stroke-linejoin="round"/></svg><b>Keel</b></a><p>Every US stock, scored in the open. One public formula, every point shown, updated every 15 minutes in market hours.</p><form class="fjoin" data-form="signup" novalidate><label for="fem">Get the Monday email: the week&#39;s rating changes</label><span><input id="fem" type="email" name="email" autocomplete="email" placeholder="you@example.com" required><input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><button class="cta sm" type="submit">Sign up</button></span></form><p class="fmsg" role="status" aria-live="polite"></p></div>
+    <div><h2>Product</h2><a href="app">Rankings</a><a href="app#today">What changed today</a><a href="app#record">Track record</a><a href="etfs/">ETFs</a><a href="pricing">Pricing</a></div><div><h2>Explore</h2><a href="stocks/">Every stock, A to Z</a><a href="lists/">Stock lists</a><a href="sectors/">Sectors</a><a href="compare/">Comparisons</a><a href="weekly/">Weekly changes</a></div><div><h2>Learn</h2><a href="help">Help and FAQ</a><a href="methodology">How the score works</a><a href="app#sources">Data sources</a><a href="rss/">Rating changes (RSS)</a><a href="developers">For developers and AI</a></div><div><h2>Company</h2><a href="contact">Contact</a><a href="terms">Terms of Service</a><a href="privacy">Privacy Policy</a><a href="privacy#choices">Your privacy choices</a><a href="disclaimer">Disclaimer</a></div>
   </div>
-  <p class="fnote" id="foot"></p>
-  <p class="fnote">Keel gives every US-listed stock one score from public numbers: company filings, the price chart and insider buying. One formula, the same score for everyone. Keel is published by Gizlen Global LLC, which is not a registered investment adviser or broker-dealer; it publishes general research and tools, not personalized investment advice, and nothing here is a recommendation to buy or sell any security. Investing involves risk, including loss of principal; past performance does not guarantee future results. Prices can be delayed; check before you trade.</p>
-  <p class="fbase"><span>© <span id="fyear">2026</span> Gizlen Global LLC</span><span>Powered by <a href="https://www.gizlenglobal.com/" target="_blank" rel="noopener">Gizlen Global</a></span></p>
-</div></footer>
+  <div class="fine"><p id="foot"></p>
+    <p><b>Keel publishes information only.</b> Keel is published by Gizlen Global LLC, which is not registered as an investment adviser or broker-dealer with the SEC, FINRA or any state. Keel does not execute trades, hold funds or securities, or give advice tailored to anyone's situation. Ratings, scores and other content are general and impersonal, produced by the same published formula for every reader, and are not a recommendation to buy, sell or hold any security.</p>
+    <p>Investing involves risk, including the possible loss of principal. Past performance, including Keel's published track record, does not guarantee future results. Data comes from public sources such as SEC EDGAR, FINRA and Nasdaq, may be delayed, incomplete or wrong, and is provided "as is." Check important information at the source and consider consulting a licensed professional before investing. See the full <a href="disclaimer">Disclaimer</a>.</p>
+    <p>Company names, tickers and logos belong to their owners and appear only to identify each company; Keel is not affiliated with or endorsed by them.</p>
+  </div>
+  <div class="fbase"><span>© <span id="fyear">2026</span> Gizlen Global LLC · Ridgefield, New Jersey · <a href="mailto:info@keelratings.com">info@keelratings.com</a></span><span>Powered by <a href="https://www.gizlenglobal.com/" target="_blank" rel="noopener">Gizlen Global</a></span></div>
+</div></footer><!--/chrome-footer-->
 <dialog id="keys" aria-labelledby="keysh"><h2 id="keysh">Keyboard shortcuts</h2>
   <dl><dt><kbd>⌘</kbd> <kbd>K</kbd> or <kbd>/</kbd></dt><dd>Search stocks, or describe a screen: “small caps trending up with insider buying”</dd>
   <dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>Next and previous stock in the list</dd><dt><kbd>Enter</kbd></dt><dd>Open the stock</dd>
