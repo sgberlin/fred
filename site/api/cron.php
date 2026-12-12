@@ -98,7 +98,7 @@ function notify_user(array $u, array $hits): bool {
     $sent = false;
     if ((int)$u['alerts']) {
         $unsub = unsub_link((int)$u['id'], 'alerts');
-        $more = is_pro($u) ? '' : email_note('Free accounts get rating alerts on the first ' . FREE_ALERTS . ' stocks in their watchlist. <a href="' . esc(site()) . '/pricing" class="brand" style="color:#8a5f0e">Keel Pro</a> covers every stock and adds price targets, insider buying and earnings reminders.');
+        $more = is_pro($u) ? '' : email_note('Free accounts get rating alerts on the first ' . FREE_ALERTS . ' stocks in their watchlist. <a href="' . esc(site()) . '/pricing" class="brand" style="color:#8a5f0e;text-decoration:none">Keel Pro</a> covers every stock and adds price targets, insider buying and earnings reminders.');
         $when = et()->format('D, M j, g:i A') . ' ET';
         $html = email_html($subj, email_rows($rows) . button(site() . '/app#watchlist', 'Open your watchlist') . $more, $unsub,
             ['pre' => count($hits) === 1 ? $hits[0][0] . ' ' . $first : implode(' · ', array_map(fn($h) => $h[0] . ' ' . strip_tags($h[2]), array_slice($hits, 0, 4))),
@@ -238,10 +238,11 @@ if ($only === 'digest' || ($only === 'all' && et()->format('N') === '1' && (int)
         $lastClose = $wkTo ? $fmtD($wkTo, 'l, F j, Y') : et()->format('l, F j, Y');
         $sources = email_note('Prices and ratings as of the close on ' . esc($lastClose) . '. Prices from Nasdaq; company results, insider trades and fund holdings from SEC filings.'
             . ($trWeek ? ' The top-10% comparison is an equal-weighted basket of the highest-rated tenth of stocks, ' . esc($fmtD($trWeek[1], 'M j')) . ' to ' . esc($fmtD($trWeek[2], 'M j')) . '.' : '')
-            . ' Past results don\'t predict future returns. <a href="' . esc(site()) . '/methodology" class="mut" style="color:#5f6b82">How the Keel Score works</a>.');
+            . ' Past results don\'t predict future returns. <a href="' . esc(site()) . '/methodology" class="mut" style="color:#5f6b82;text-decoration:none">How the Keel Score works</a>.');
         $flag = array_values(array_filter($ups, fn($i) => $i['to'] === 'Flagship'));
         $names = array_map(fn($i) => $i['t'], array_slice($flag ?: $ups, 0, 2));
         $headline = $names ? implode(' and ', $names) . ' ' . ($flag ? (count($names) > 1 ? 'reach' : 'reaches') . ' Flagship' : (count($names) > 1 ? 'move' : 'moves') . ' up to Steady') : "$nUp upgrades, $nDown downgrades";
+        $PROPIC = jload('og/email-pro.json') ?: [];
         $sent = 0;
         foreach (q('SELECT * FROM users WHERE digest=1')->fetchAll() as $u) {
             $pro = is_pro($u);
@@ -249,14 +250,14 @@ if ($only === 'digest' || ($only === 'all' && et()->format('N') === '1' && (int)
             [$ph, $pt, $myScore] = holdings_section(json_decode((string)$u['data'], true) ?: [], $recent, $ctx);
             $subj = ($pro ? 'Keel Pro briefing: ' : 'This week on Keel: ') . $headline;
             $pre = 'S&P 500 ' . $pct($spyWeek) . " this week · $nUp upgrades, $nDown downgrades" . ($myScore !== null ? ' · your portfolio scores ' . $myScore . ($ctx['spyScore'] !== null ? ' (S&P 500: ' . $ctx['spyScore'] . ')' : '') : '');
-            $up = $pro ? '' : email_note('Keel Pro briefings add where funds are buying and the largest insider purchases each week. <a href="' . esc(site()) . '/pricing" class="brand" style="color:#8a5f0e">Try Pro free for 14 days</a>.');
+            [$up, $upT] = $pro ? ['', ''] : pro_pitch($u, $PROPIC);
             $intro = '<p class="soft" style="margin:0;color:#3a4356">The week\'s biggest rating changes among US stocks' . ($ph !== '' ? ', and how your portfolio stands' : '') . '.</p>';
             $html = email_html($subj, $intro . email_summary($cells) . $ph . $hu . $hd . ($pro ? $proH : '') . button(site() . '/app#today', 'See all of this week\'s changes') . $up . $sources, $unsub,
                 ['pre' => $pre, 'kicker' => 'Week of ' . $weekLabel, 'h1' => $pro ? 'Your Keel Pro briefing' : 'This week on Keel',
                  'why' => 'You get this because the Monday email is on in your Keel account.', 'settings' => true]);
             $text = "KEEL · " . ($pro ? 'Pro briefing' : 'This week on Keel') . " · Week of $weekLabel\n\n"
                 . 'S&P 500 this week: ' . $pct($spyWeek) . "\nRating upgrades / downgrades: $nUp / $nDown\n" . ($trWeek ? 'Keel top 10% vs the S&P 500: ' . ($trWeek[0] >= 0 ? '+' : '−') . number_format(abs($trWeek[0]), 1) . " pts" . ($trWeek[3] ? ' (since ' . $fmtD($trWeek[1], 'M j') . ')' : '') . "\n" : '')
-                . "$pt$tu$td" . ($pro ? $proT : '') . "\nAll of this week's changes: " . site() . "/app#today\n\n"
+                . "$pt$tu$td" . ($pro ? $proT : '') . "\nAll of this week's changes: " . site() . "/app#today\n" . $upT . "\n"
                 . strip_tags(str_replace(['&#39;', '&amp;'], ["'", '&'], $sources)) . "\n\nEmail settings: " . site() . "/app#account\nUnsubscribe: $unsub\n" . cfg('mail.address', '');
             if (send_mail($u['email'], $subj, $html, $text, ['List-Unsubscribe' => "<$unsub>", 'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click'])) $sent++;
         }
@@ -293,3 +294,44 @@ if ($only === 'all' || $only === 'clean') {
 // heartbeat for /api/status: when the last full hourly run finished
 mark_pro_opened();
 if ($only === 'all') kv_set('cron_at', now());
+
+// The Keel Pro section of the Monday email, for free accounts: a "coming soon" teaser while Pro is closed, the offer once
+// it opens. Pictures come from this week's build (og/email-pro.json, real data); every claim matches the pricing page.
+function pro_pitch(array $u, array $pic): array {
+    $site = esc(site()); $open = payments_open(); $until = $open && founding_open() ? founding_until() : null;
+    $img = function (string $k, string $href) use ($pic): string {
+        if (empty($pic[$k]['url'])) return '';
+        return '<a href="' . esc($href) . '" style="text-decoration:none"><img src="' . esc((string)$pic[$k]['url']) . '" width="544" alt="' . esc((string)$pic[$k]['alt'])
+            . '" style="display:block;width:100%;max-width:544px;height:auto;border:0;border-radius:12px;margin:14px 0 6px"></a>';
+    };
+    $href = $open ? site() . '/app#account?upgrade=1' : site() . '/pricing';
+    $li = fn(string $b, string $t) => '<tr><td valign="top" class="brand" style="padding:6px 10px 6px 0;color:#8a5f0e;font-weight:700;width:14px">✓</td><td class="soft" style="padding:6px 0;color:#3a4356"><b class="ink" style="color:#121826">' . esc($b) . '</b> ' . esc($t) . '</td></tr>';
+    $h = '<table role="presentation" class="line" width="100%" cellpadding="0" cellspacing="0" style="margin:36px 0 0"><tr><td style="border-top:1px solid #eef1f6;font-size:1px;line-height:1px">&nbsp;</td></tr></table>'
+        . email_h2($open ? 'Keel Pro is open' : 'Coming soon: Keel Pro')
+        . '<p class="soft" style="margin:4px 0 0;color:#3a4356">Free Keel shows you every score. Pro shows you what the scores mean for your own money, and tells you the moment something changes.</p>'
+        . $img('xray', $href)
+        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:15px;margin:6px 0 0">'
+        . $li('Portfolio X-ray.', 'Your yearly dividend income, how much of an index fund you already own, how your holdings move together, and where analysts are raising or cutting forecasts.')
+        . $li('Earnings, quarter by quarter.', 'Each company\'s reports against what analysts expected, for the stocks analysts cover.')
+        . $li('Alerts that work for you.', 'Rating changes on all your stocks, price targets, insider buying, earnings dates, and stocks that newly match your saved screens.')
+        . $li('The full Monday briefing.', 'Where funds are buying and the largest insider purchases each week.')
+        . '</table>'
+        . $img('earnings', $href);
+    if ($open) {
+        $deal = founding_for($u)
+            ? 'Founding price' . ($until ? ' until ' . (new DateTime($until))->format('F j') : '') . ': <b>$' . PRO_FOUNDING . ' a year</b> instead of $' . PRO_YEAR . ', kept for as long as you stay subscribed. Or $' . PRO_MONTH . ' a month.'
+            : '$' . PRO_YEAR . ' a year or $' . PRO_MONTH . ' a month.';
+        $cta = empty($u['trial_used']) ? 'Start your 14-day free trial' : 'Get Keel Pro';
+        $note = empty($u['trial_used']) ? 'No card needed for the trial. Cancel anytime.' : 'Cancel anytime.';
+    } else {
+        $deal = 'For the first 90 days after Pro opens, new members pay <b>$' . PRO_FOUNDING . ' a year</b> instead of $' . PRO_YEAR . ', and keep that price for as long as they stay subscribed. You\'ll hear about it here first.';
+        $cta = 'See what\'s in Pro'; $note = '';
+    }
+    $h .= '<table role="presentation" class="sum" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 0;background:#f6f1e6;border-radius:12px"><tr><td class="soft" style="padding:14px 16px;font-size:15px;color:#3a4356">' . $deal . '</td></tr></table>'
+        . button($href, $cta) . ($note ? email_note($note) : '');
+    $t = "\n" . ($open ? 'KEEL PRO IS OPEN' : 'COMING SOON: KEEL PRO') . "\nFree Keel shows you every score. Pro shows you what the scores mean for your own money.\n"
+        . "- Portfolio X-ray: dividend income, index-fund overlap, how your holdings move together, analysts' forecasts\n- Earnings, quarter by quarter, against forecasts\n"
+        . "- Alerts: rating changes on all your stocks, price targets, insider buying, earnings, saved-screen matches\n- The full Monday briefing\n"
+        . strip_tags(html_entity_decode($deal, ENT_QUOTES)) . "\n$cta: $href\n";
+    return [$h, $t];
+}

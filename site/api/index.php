@@ -260,7 +260,7 @@ try {
         header('Content-Type: text/html; charset=utf-8'); header('Cache-Control: no-store'); header('X-Robots-Tag: noindex');
         $what = ['digest' => 'the weekly email', 'alerts' => 'rating alerts', 'news' => 'product news'][$k] ?? 'these emails';
         echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Unsubscribed · Keel</title>'
-           . '<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1020;color:#e8ecf4;font:16px/1.5 system-ui,sans-serif}main{max-width:460px;padding:24px;text-align:center}a{color:#e2b75c}</style></head><body><main>'
+           . '<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1020;color:#e8ecf4;font:16px/1.5 system-ui,sans-serif}main{max-width:460px;padding:24px;text-align:center}a{color:#e2b75c;text-decoration:none}a:hover{color:#e8ecf4}</style></head><body><main>'
            . ($ok ? '<h1 style="font-weight:600">You\'re unsubscribed</h1><p>You won\'t get ' . esc($what) . ' any more. Change this anytime in <a href="' . esc(site()) . '/app#account">your account</a>.</p>'
                   : '<h1 style="font-weight:600">That link didn\'t work</h1><p>Manage your emails in <a href="' . esc(site()) . '/app#account">your account</a>, or write to info@keelratings.com.</p>')
            . '</main></body></html>';
