@@ -270,6 +270,12 @@ ul.cols2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1
 .preset span{font-size:12px;color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .preset:hover{background:var(--card2)}.preset.on{border-color:var(--brand);background:var(--brandbg)}.preset.on span{color:var(--brand2)}
 .preset.warn b i{color:var(--coral)}
+/* more to scroll: the hidden side fades out; on mouse devices round arrows appear on that side */
+.prow{position:relative}
+.pnav{display:none;position:absolute;top:calc(50% - 4px);transform:translateY(-50%);z-index:2;width:34px;height:34px;padding:0;border-radius:50%;border:1px solid var(--line2);background:var(--card2);color:var(--ink);font-size:18px;line-height:1;cursor:pointer;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.pnav:hover{border-color:var(--brand);color:var(--brand)}
+.pnav.l{left:-4px}.pnav.r{right:-4px}
+@media (hover:hover){.prow:has(.sh-l) .pnav.l,.prow:has(.sh-r) .pnav.r{display:grid}}
 .stchips{display:flex;flex-wrap:wrap;gap:6px}
 .stchip{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border-radius:999px;border:1px solid var(--line2);background:var(--card2);color:var(--ink);font-size:13px;font-weight:600;text-decoration:none;cursor:pointer}
 .stchip:hover{border-color:var(--brand)}.stchip.warn{color:var(--coral)}
@@ -690,7 +696,7 @@ function controls(){
   const sectors=[...new Set(STOCKS.map(s=>s.s).filter(Boolean))].sort(), opt=(v,l,c)=>`<option value="${esc(v)}"${v===c?" selected":""}>${esc(l)}</option>`;
   return `<div class="intro"><div><h1 class="serif">Every stock, scored in the open.</h1>
     <p>${fmt(D.count)} US-listed stocks rated on seven company checks and 14 chart checks. Every point is shown, and you can change the weights. <a href="#how">How it works ›</a></p></div></div>
-   <div class="presets" id="presets" role="group" aria-label="Preset screens">${presetsHTML()}</div>
+   <div class="prow"><button class="pnav l" type="button" data-pnav="-1" aria-label="Scroll presets left">‹</button><div class="presets" id="presets" role="group" aria-label="Preset screens">${presetsHTML()}</div><button class="pnav r" type="button" data-pnav="1" aria-label="Scroll presets right">›</button></div>
    <button class="ftoggle" type="button" data-ftoggle aria-expanded="false">Filters and sorting${activeFilters()?` <span class="fcount">${activeFilters()}</span>`:""}</button>
    <div class="bar" role="search"><input id="fq" placeholder="Filter by ticker, company or industry" value="${esc(F.q)}" aria-label="Filter stocks">
     <select id="fs" aria-label="Sector">${opt("","All sectors",F.sector)}${sectors.map(x=>opt(x,x,F.sector)).join("")}</select>
@@ -1871,6 +1877,16 @@ getJSON("config.json",true).then(c=>{ if(!c) return; PROOPEN = c.proOpen===true;
   if(STANDALONE&&typeof c.cfBeacon==="string"&&/^[a-f0-9]{32}$/.test(c.cfBeacon)){ ANALYTICS=true; const sc=document.createElement("script"); sc.defer=true; sc.src="https://static.cloudflareinsights.com/beacon.min.js"; sc.setAttribute("data-cf-beacon",JSON.stringify({token:c.cfBeacon})); document.head.appendChild(sc); }
 });
 if(STANDALONE&&"serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+// rows and tables wider than the screen: fade the side with more to see (.sh-l / .sh-r), arrows on the preset row
+(()=>{
+  const SEL=".presets,.tbl", seen=new WeakSet();
+  const upd=el=>{ const l=el.scrollLeft>2, r=el.scrollLeft+el.clientWidth<el.scrollWidth-2; el.classList.toggle("sh-l",l); el.classList.toggle("sh-r",r); };
+  const ro=new ResizeObserver(es=>es.forEach(x=>upd(x.target)));
+  const scan=()=>document.querySelectorAll(SEL).forEach(el=>{ if(!seen.has(el)){ seen.add(el); el.addEventListener("scroll",()=>upd(el),{passive:true}); ro.observe(el); } upd(el); });
+  let q=0; new MutationObserver(()=>{ if(!q) q=requestAnimationFrame(()=>{ q=0; scan(); }); }).observe(document.body,{childList:true,subtree:true});
+  scan();
+  document.addEventListener("click",e=>{ const b=e.target.closest("[data-pnav]"); if(!b) return; const row=b.parentElement.querySelector(".presets"); if(row) row.scrollBy({left:(+b.dataset.pnav)*Math.max(200,row.clientWidth*.8),behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}); });
+})();
 }
 </script>
 </body>
