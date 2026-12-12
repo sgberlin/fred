@@ -81,7 +81,9 @@ jobs:
               funds.json dividends.json shorts.json shorts_raw.json etfs.json etf_holdings.json social_state.json outlook.json \
               redflags.json macro.json insider_hist.json lenses.json prox.json insider_sig.json logos.tar > /tmp/keep.txt
             ok=0; for n in 1 2 3 4; do timeout 600 rsync -az --timeout=120 --ignore-missing-args --files-from=/tmp/keep.txt -e "$SSH" "$USERNAME@$HOST:$DEST/" site/ && { ok=1; break; }; echo "attempt $n failed"; sleep 20; done
-            [ $ok = 1 ] || { echo "Couldn't read the live data from Hostinger: stopping without publishing"; exit 1; }
+            # Hostinger's SSH is sometimes unreachable for a while: skip this run quietly (no publish, no failure email);
+            # the next run, 15 minutes later, tries again, and /status shows it if data goes stale.
+            if [ $ok != 1 ]; then echo "Couldn't read the live data from Hostinger: skipping this run without publishing"; echo "mode=skip" >> "$GITHUB_OUTPUT"; exit 0; fi
             [ -f site/logos.tar ] && python -c "import tarfile; tarfile.open('site/logos.tar').extractall('site', filter='data')" || true
             rm -f ~/.ssh/keel
           fi
@@ -128,6 +130,7 @@ jobs:
         run: python crypto.py site/crypto.json
 
       - name: Short selling, dividends, fund ownership, icons, stock pages, previews, feeds, sitemap
+        if: steps.mode.outputs.mode != 'skip'
         env:
           # set the repository variable SITE_URL to https://keelratings.com once the domain is live
           SITE_URL: ${{ vars.SITE_URL || 'https://keelratings.com' }}
@@ -206,6 +209,7 @@ jobs:
       # Secrets:   HOSTINGER_SSH_KEY, and for accounts KEEL_SECRET, KEEL_DB_DSN, KEEL_DB_USER, KEEL_DB_PASS, KEEL_SMTP_PASS,
       #            KEEL_POSTAL_ADDRESS, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, STRIPE_PRICE_MONTH, STRIPE_PRICE_YEAR
       - name: Publish to keelratings.com
+        if: steps.mode.outputs.mode != 'skip'
         env:
           SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
           HOST: ${{ vars.HOSTINGER_HOST }}

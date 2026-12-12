@@ -454,7 +454,11 @@ function gh_api(string $method, string $path, ?array $body = null): array {
 function gh_tick(): string {
     if (!cfg('github.token', '')) return 'no token';
     $repo = (string)cfg('github.repo', 'sgberlin/fred'); $wf = (string)cfg('github.workflow', 'nightly.yml');
-    if (now() - (int)kv_get('gh_tick_at', 0) < 14 * 60) return 'too soon';
+    $last = (int)kv_get('gh_tick_at', 0);
+    if (now() - $last < 14 * 60) return 'too soon';
+    // every 15 minutes on weekdays 7:45am to 5pm New York (the morning rebuild and market hours); otherwise every 2 hours (crypto)
+    $et = et(); $m = (int)$et->format('G') * 60 + (int)$et->format('i');
+    if (!((int)$et->format('N') <= 5 && $m >= 465 && $m <= 1020) && now() - $last < 115 * 60) return 'off hours';
     foreach (['in_progress', 'queued'] as $st) {
         [$c, $j] = gh_api('GET', "/repos/$repo/actions/workflows/$wf/runs?status=$st&per_page=1");
         if ($c === 200 && ($j['total_count'] ?? 0) > 0) return "a run is $st";
