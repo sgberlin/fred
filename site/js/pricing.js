@@ -10,10 +10,10 @@
     cur = which;
     document.querySelectorAll("[data-bill]").forEach(b => b.setAttribute("aria-pressed", b.dataset.bill === which));
     const y = which === "year";
-    document.querySelectorAll("[data-founding]").forEach(e => { e.hidden = !F.open; });
+    document.querySelectorAll("[data-founding]").forEach(e => { e.hidden = !F.open || !y; });   // the founding price is yearly only
     document.querySelectorAll("[data-price]").forEach(e => { e.textContent = "$" + (y ? (F.open ? F.price : F.year) : F.month); });
     document.querySelectorAll("[data-per]").forEach(e => { e.textContent = y ? "a year" : "a month"; });
-    const note = !y ? "Billed monthly; switch to yearly anytime"
+    const note = !y ? (F.open ? `Billed monthly; switch to yearly anytime. Founding members pay $${F.price} a year on yearly billing${F.until ? " until " + day(F.until) : ""}.` : "Billed monthly; switch to yearly anytime")
       : !F.open ? "Billed yearly; switch to monthly anytime"
       : F.until ? `Founding price for first-time members until ${day(F.until)}. Kept while you stay subscribed; regular price $${F.year} a year.`
       : `Founding price for first-time members, kept while you stay subscribed. Regular price $${F.year} a year.`;
