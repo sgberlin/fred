@@ -291,4 +291,5 @@ if ($only === 'all' || $only === 'clean') {
 }
 
 // heartbeat for /api/status: when the last full hourly run finished
+mark_pro_opened();
 if ($only === 'all') kv_set('cron_at', now());

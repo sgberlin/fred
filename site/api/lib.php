@@ -16,7 +16,17 @@ const PRO_OPEN = false;
 // Founding members: yearly at PRO_FOUNDING while the founding offer is open (stripe.price_founding set, and today on or
 // before founding_until if that is set); Stripe renews each subscription at its own price, so they keep it while subscribed.
 const PRO_MONTH = 15; const PRO_YEAR = 129; const PRO_FOUNDING = 79;
-function founding_open(): bool { if (!cfg('stripe.price_founding', '')) return false; $u = (string)cfg('founding_until', ''); return $u === '' || date('Y-m-d') <= $u; }
+const FOUNDING_DAYS = 90;   // owner's decision: the founding offer runs 90 days from the day Pro opens
+function today_et(): string { return (new DateTime('now', new DateTimeZone('America/New_York')))->format('Y-m-d'); }
+// The day Pro first opened is recorded automatically (kv pro_opened) the first time payments are open; the offer's last
+// day follows from it. config founding_until, if set, overrides. No end date while Pro hasn't opened yet.
+function mark_pro_opened(): void { if (payments_open() && !kv_get('pro_opened')) kv_set('pro_opened', today_et()); }
+function founding_until(): ?string {
+    $u = (string)cfg('founding_until', ''); if ($u !== '') return $u;
+    $o = kv_get('pro_opened'); if (!$o) return null;
+    return (new DateTime($o, new DateTimeZone('America/New_York')))->modify('+' . FOUNDING_DAYS . ' days')->format('Y-m-d');
+}
+function founding_open(): bool { if (!cfg('stripe.price_founding', '')) return false; $u = founding_until(); return $u === null || today_et() <= $u; }
 // The founding price is for a member's first subscription only: anyone who has ever had one (even if cancelled) resubscribes at the regular price.
 function founding_for(array $u): bool { return founding_open() && !$u['stripe_sub'] && !kv_get('subbed|' . (int)$u['id']); }
 function payments_open(): bool { return (PRO_OPEN || cfg('pro_open', false) === true) && (bool)cfg('stripe.secret'); }   // pro_open: tests only

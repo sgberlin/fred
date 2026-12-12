@@ -2,14 +2,26 @@
 (() => {
   const $ = id => document.getElementById(id);
   // ---- pricing: yearly or monthly, and remembering which plan someone chose ----
+  // The founding offer (first-time members, 90 days from Pro's opening) is decided by the server: /api/status says
+  // whether it's open and until when. Without an answer the page keeps what it was built with.
+  let F = { open: true, until: null, price: 79, year: 129, month: 15 }, cur = "year";
+  const day = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
   function bill(which) {
+    cur = which;
     document.querySelectorAll("[data-bill]").forEach(b => b.setAttribute("aria-pressed", b.dataset.bill === which));
     const y = which === "year";
-    document.querySelectorAll("[data-price]").forEach(e => { e.textContent = y ? "$79" : "$15"; });
+    document.querySelectorAll("[data-founding]").forEach(e => { e.hidden = !F.open; });
+    document.querySelectorAll("[data-price]").forEach(e => { e.textContent = "$" + (y ? (F.open ? F.price : F.year) : F.month); });
     document.querySelectorAll("[data-per]").forEach(e => { e.textContent = y ? "a year" : "a month"; });
-    document.querySelectorAll("[data-pnote]").forEach(e => { e.textContent = y ? "Founding price for first-time members, kept while you stay subscribed. Regular price $129 a year." : "Billed monthly; switch to yearly anytime"; });
+    const note = !y ? "Billed monthly; switch to yearly anytime"
+      : !F.open ? "Billed yearly; switch to monthly anytime"
+      : F.until ? `Founding price for first-time members until ${day(F.until)}. Kept while you stay subscribed; regular price $${F.year} a year.`
+      : `Founding price for first-time members, kept while you stay subscribed. Regular price $${F.year} a year.`;
+    document.querySelectorAll("[data-pnote]").forEach(e => { e.textContent = note; });
     try { sessionStorage.setItem("keel-bill", which); } catch (e) {}
   }
+  if (document.querySelector("[data-pnote]")) fetch(new URL("api/status", document.baseURI), { cache: "no-store" })
+    .then(r => r.ok ? r.json() : null).then(j => { if (j && j.founding) { F = j.founding; bill(cur); } }).catch(() => {});
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-bill]"); if (b) bill(b.dataset.bill);
     const p = e.target.closest("[data-plan]");
