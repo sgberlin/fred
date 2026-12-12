@@ -159,6 +159,15 @@ def rss(title, link, desc, items, self_url):
     return "\n".join(out)
 
 # ---------- preview images ----------
+_OGV = {}
+def og_url(name):   # preview image address with a content version, so Facebook, LinkedIn and X fetch a changed image anew
+    if name not in _OGV:
+        try:
+            import hashlib
+            with open(os.path.join(SITE, "og", name), "rb") as f: _OGV[name] = "?v=" + hashlib.md5(f.read()).hexdigest()[:8]
+        except OSError: _OGV[name] = ""
+    return f"{BASE}/og/{name}{_OGV[name]}"
+
 def og_images(rows, D):
     try:
         from PIL import Image, ImageDraw, ImageFont
@@ -316,7 +325,7 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
     desc = (f"{nm} ({t}) has a Keel Score of {score_txt(r['score'])}, rated {r['rating']} and ranked {ordinal(r['rank'])} "
             f"of {total:,} US-listed stocks. Grades: " + ", ".join(f"{g} {x if x != '-' else 'n/a'}" for g, x in zip(GRADES, r["g"] or "-----"))
             + ". Free, with every point shown.")
-    img = f"{BASE}/og/{t}.png" if has_og else f"{BASE}/og/keel.png"
+    img = og_url(f"{t}.png") if has_og else og_url("keel.png")
     comp = []
     for i, x in enumerate(r["f"]):
         if not x: continue
@@ -546,7 +555,7 @@ def inject_meta(total):
             strip = lambda x: re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", x))).strip()
             ld.append({"@context": "https://schema.org", "@type": "FAQPage",
                        "mainEntity": [{"@type": "Question", "name": strip(q), "acceptedAnswer": {"@type": "Answer", "text": strip(a)}} for q, a in faq]})
-        img = BASE + "/og/keel.png"
+        img = og_url("keel.png")
         meta = (f'<!--meta--><link rel="canonical" href="{e(url)}"><meta property="og:type" content="website">'
                 f'<meta property="og:site_name" content="Keel"><meta property="og:url" content="{e(url)}">'
                 f'<meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}">'

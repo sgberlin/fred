@@ -25,7 +25,7 @@ def frame(title, desc, path, body, ld=None, depth=2):
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{e(url)}">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Keel"><meta property="og:url" content="{e(url)}">
-<meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:image" content="{e(P.BASE)}/og/keel.png"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:image" content="{e(P.og_url("keel.png"))}"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0b1020"><script>try{{if(localStorage.getItem("keel-theme")==='"light"')document.documentElement.dataset.theme="light"}}catch(e){{}}</script>
 <link rel="icon" href="{up}icons/icon-192.png"><link rel="preload" href="{up}fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="{up}fonts/fonts.css">
 <link rel="stylesheet" href="{up}stocks/page.css"><script src="{up}js/share.js" defer></script>{lds}</head>
