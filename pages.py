@@ -485,7 +485,7 @@ STATIC_PAGES = {
     "pricing.html": ("/pricing", "Keel pricing · free, or Pro for $15 a month", "Keel is free without signing up. A free account syncs your watchlist and sends alerts; Pro adds unlimited alerts, CSV export and the weekly Pro briefing for $9 a month or $79 a year."),
     "methodology.html": ("/methodology", "How the Keel Score works · methodology", "The Keel Score adds up company checks from SEC filings and fourteen chart checks. Every point, every threshold and every data source, explained."),
     "terms.html": ("/terms", "Terms of Service · Keel", "The terms for using Keel and Keel Pro, published by Gizlen Global LLC."),
-    "privacy.html": ("/privacy", "Privacy Policy · Keel", "What Keel collects, why, and your choices. No ads, no tracking cookies, no selling your data."),
+    "privacy.html": ("/privacy", "Privacy Policy · Keel", "What Keel collects, why, and your choices. No ads, and we never sell your data."),
     "disclaimer.html": ("/disclaimer", "Disclaimer · Keel", "Keel publishes general, impersonal research. It is not investment advice, and Gizlen Global LLC is not an investment adviser or broker-dealer."),
     "404.html": ("/404", "Page not found · Keel", "That page isn't on Keel."),
     "developers.html": ("/developers", "Keel for developers and AI assistants", "Connect Claude, ChatGPT or any MCP client to Keel's free MCP server, or use Keel's open JSON files and score badges."),
@@ -649,10 +649,15 @@ def write_htaccess():
     if cfgj.get("relay"): connect.append(cfgj["relay"].rstrip("/"))
     if cfgj.get("api", "").startswith("http"): connect.append(cfgj["api"].rstrip("/"))
     scripts = ["'self'"] + sorted(hashes)
+    imgs = ["'self'", "data:", "blob:"]
+    if os.path.exists(os.path.join(SITE, "js", "tag.js")):   # Google Tag Manager and Google Analytics (Google's CSP guidance)
+        scripts.append("https://*.googletagmanager.com")
+        connect += ["https://*.google-analytics.com", "https://*.analytics.google.com", "https://*.googletagmanager.com"]
+        imgs += ["https://*.google-analytics.com", "https://*.googletagmanager.com"]
     if cfgj.get("cfBeacon"):
         scripts.append("https://static.cloudflareinsights.com"); connect.append("https://cloudflareinsights.com")
     csp = "; ".join([
-        "default-src 'self'", "script-src " + " ".join(scripts), "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",
+        "default-src 'self'", "script-src " + " ".join(scripts), "style-src 'self' 'unsafe-inline'", "img-src " + " ".join(imgs),
         "font-src 'self'", "connect-src " + " ".join(connect), "manifest-src 'self'", "worker-src 'self'", "frame-src 'none'",
         "frame-ancestors 'none'", "form-action 'self' https://checkout.stripe.com https://billing.stripe.com", "base-uri 'self'", "object-src 'none'",
         "upgrade-insecure-requests"])
@@ -673,11 +678,18 @@ def version_assets():
             except OSError: hashes[path] = None
         return hashes[path]
     n = 0
+    tag = os.path.exists(os.path.join(SITE, "js", "tag.js"))
     for root, _, files in os.walk(SITE):
         for fn in files:
             if not fn.endswith(".html"): continue
             fp = os.path.join(root, fn)
             with open(fp, encoding="utf-8") as f: src = f.read()
+            if tag and "js/tag.js" not in src:   # Google Tag Manager loader, as early in <head> as possible
+                rel = os.path.relpath(os.path.join(SITE, "js", "tag.js"), root).replace(os.sep, "/")
+                at = r"(<base [^>]*>)" if "<base " in src else r"(<head[^>]*>)"   # after <base>, so the path resolves against it
+                src = re.sub(at, lambda m: m.group(1) + f'\n<script src="{rel}"></script>', src, count=1)
+                changed = True
+            else: changed = False
             def sub(m):
                 ref = m.group(2)
                 if "://" in ref or ref.startswith("//") or "{" in ref: return m.group(0)
@@ -685,7 +697,7 @@ def version_assets():
                 v = ver(target)
                 return f'{m.group(1)}{ref}?v={v}"' if v else m.group(0)
             out = _ASSET_RE.sub(sub, src)
-            if out != src:
+            if out != src or changed:
                 with open(fp, "w", encoding="utf-8") as f: f.write(out)
                 n += 1
     print(f"assets: versioned links in {n} pages", flush=True)
