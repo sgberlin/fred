@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Keel · the open stock score</title>
+<title>Keel Ratings · the open stock score</title>
 <meta name="description" content="Every US-listed stock scored in the open: seven company checks from SEC filings and fourteen chart checks, with every point shown. Free.">
 <!--meta--><!--/meta-->
 <meta name="theme-color" content="#0b1020">
@@ -966,7 +966,7 @@ function shareImage(t){
       x.fillStyle="#8f9bb3"; x.fillText((v>0?"+":"")+v,770,y+18); } });
   const sp=SPARK[t]; if(sp){ x.strokeStyle=sp[2].at(-1)>=sp[2][0]?"#45c48e":"#ff7b72"; x.lineWidth=4; x.beginPath(); sp[2].forEach((v,i)=>{ const px=860+i*(260/(sp[2].length-1)), py=540-v/99*150; i?x.lineTo(px,py):x.moveTo(px,py); }); x.stroke();
     x.fillStyle="#8f9bb3"; x.font="400 20px 'Instrument Sans', sans-serif"; x.fillText("6 months "+(s.r6!=null?pct(s.r6,1):""),860,575); }
-  x.fillStyle="#8f9bb3"; x.font="400 20px 'Instrument Sans', sans-serif"; x.fillText(`Keel · the open stock score · ${new Date(D.asOf).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})} · not investment advice`,90,575);
+  x.fillStyle="#8f9bb3"; x.font="400 20px 'Instrument Sans', sans-serif"; x.fillText(`Keel Ratings · the open stock score · ${new Date(D.asOf).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})} · not investment advice`,90,575);
   const box=$("share"); box.innerHTML=""; box.appendChild(c);
   c.toBlob(b=>{ if(!b) return;
     box.insertAdjacentHTML("beforeend",`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn2" id="dlimg">Download image</button><button class="btn2" id="copyimg">Copy image</button><span class="mut" id="copymsg" role="status" style="align-self:center;font-size:13px"></span></div>`);

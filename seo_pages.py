@@ -32,7 +32,7 @@ def frame(title, desc, path, body, ld=None, depth=2):
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{e(url)}">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Keel"><meta property="og:url" content="{e(url)}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Keel Ratings"><meta property="og:url" content="{e(url)}">
 <meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:image" content="{e(P.og_url("keel.png"))}"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0b1020"><script>try{{if(localStorage.getItem("keel-theme")==='"light"')document.documentElement.dataset.theme="light"}}catch(e){{}}</script>
 <link rel="icon" href="{up}icons/icon-192.png"><link rel="preload" href="{up}fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="{up}fonts/fonts.css">
@@ -158,10 +158,10 @@ def build_lists(rows, D, total, rules, asof):
                 + table(picked, total, extra=extra)
                 + '<p class="mut" style="font-size:13px;margin-top:14px">Updated with every price refresh. A list is a starting point for research, not a recommendation. <a href="../../methodology">How the Keel Score works</a>.</p>'
                 + f'<div class="row">{P.share_row(url, title + " (Keel)")}</div>')
-        P.write(f"lists/{sl}/index.html", frame(f"{title} · Keel", desc, f"lists/{sl}/", body, [itemlist(title, url, picked)]))
+        P.write(f"lists/{sl}/index.html", frame(f"{title} · Keel Ratings", desc, f"lists/{sl}/", body, [itemlist(title, url, picked)]))
         out.append((sl, title, desc, len(picked)))
     cards = "".join(f'<a href="{sl}/"><b>{e(t)}</b><span>{n} stocks · {e(d)}</span></a>' for sl, t, d, n in out)
-    P.write("lists/index.html", frame("Stock lists · Keel", "Lists of US stocks built from the Keel Score: Flagship stocks, top-rated dividend payers, insider buying, funds buying and more.", "lists/",
+    P.write("lists/index.html", frame("Stock lists · Keel Ratings", "Lists of US stocks built from the Keel Score: Flagship stocks, top-rated dividend payers, insider buying, funds buying and more.", "lists/",
                                       f'<h1>Stock lists</h1><p class="lede">Built from the Keel Score and public filings, refreshed all day.</p><div class="cards3">{cards}</div>', depth=1))
     return [f"/lists/{sl}/" for sl, *_ in out] + ["/lists/"]
 
@@ -185,9 +185,9 @@ def build_sectors(rows, total, asof):
                 + "<h2>Top 50</h2>" + table(rs[:50], total)
                 + f'<h2>Industries</h2><div class="tw"><table class="t"><thead><tr><th>Industry</th><th class="n">Stocks</th><th>Best rated</th><th>Rating</th></tr></thead><tbody>{indrows}</tbody></table></div>')
         url = f"{P.BASE}/sectors/{sl}/"
-        P.write(f"sectors/{sl}/index.html", frame(f"{title} · Keel", desc, f"sectors/{sl}/", body, [itemlist(title, url, rs[:50])]))
+        P.write(f"sectors/{sl}/index.html", frame(f"{title} · Keel Ratings", desc, f"sectors/{sl}/", body, [itemlist(title, url, rs[:50])]))
         urls.append(f"/sectors/{sl}/"); cards.append(f'<a href="{sl}/"><b>{e(s)}</b><span>{len(rs)} stocks · {mix.get("Flagship", 0)} Flagship</span></a>')
-    P.write("sectors/index.html", frame("Stocks by sector · Keel", "Every sector of the US stock market, ranked by Keel Score.", "sectors/",
+    P.write("sectors/index.html", frame("Stocks by sector · Keel Ratings", "Every sector of the US stock market, ranked by Keel Score.", "sectors/",
                                         f'<h1>Stocks by sector</h1><p class="lede">The best-rated stocks in every sector, and the top stock in each industry.</p><div class="cards3">{"".join(cards)}</div>', depth=1))
     return urls + ["/sectors/"]
 
@@ -251,7 +251,7 @@ def build_compare(rows, total, rules, asof):
         a, b = u.split("/")[2].upper().split("-VS-")
         ind[BY[a].get("i") or "Other"].append((a, b, u.split("/")[2]))
     blocks = "".join(f'<h2>{e(i)}</h2><p>' + " · ".join(f'<a href="{sl}/">{e(a)} vs {e(b)}</a>' for a, b, sl in v) + "</p>" for i, v in sorted(ind.items()))
-    P.write("compare/index.html", frame("Stock comparisons · Keel", "Side-by-side Keel Score comparisons of large US companies and their closest industry peers.", "compare/",
+    P.write("compare/index.html", frame("Stock comparisons · Keel Ratings", "Side-by-side Keel Score comparisons of large US companies and their closest industry peers.", "compare/",
                                         f'<h1>Stock comparisons</h1><p class="lede">Large companies side by side with their closest peers. Compare any stocks you like in the <a href="../app#compare">live app</a>.</p>{blocks}', depth=1))
     CTX["cmp"] = links
     return urls + ["/compare/"]
@@ -274,9 +274,9 @@ def build_weekly(items, BY):
         tb = lambda L, h: f'<h2>{h} <span class="mut" style="font-weight:400;font-size:14px">{len(L)}</span></h2><div class="tw"><table class="t"><tbody>{li(L[:150])}</tbody></table></div>' if L else ""
         body = (f'<p class="crumbs"><a href="../">Weekly changes</a></p><h1>{e(title)}</h1><p class="lede">Every Keel rating upgrade and downgrade that week, largest companies first. '
                 f'Free accounts get this by email every Monday; <a href="../../#start">sign up</a>.</p>' + tb(ups, "Upgrades") + tb(downs, "Downgrades"))
-        P.write(f"weekly/{w.lower()}/index.html", frame(f"{title} · Keel", f"{len(ups)} upgrades and {len(downs)} downgrades in the Keel stock ratings, week of {mon.strftime('%B %-d, %Y')}.", f"weekly/{w.lower()}/", body))
+        P.write(f"weekly/{w.lower()}/index.html", frame(f"{title} · Keel Ratings", f"{len(ups)} upgrades and {len(downs)} downgrades in the Keel stock ratings, week of {mon.strftime('%B %-d, %Y')}.", f"weekly/{w.lower()}/", body))
         urls.append(f"/weekly/{w.lower()}/"); cards.append(f'<a href="{w.lower()}/"><b>Week of {mon.strftime("%B %-d, %Y")}</b><span>{len(ups)} upgrades · {len(downs)} downgrades</span></a>')
-    P.write("weekly/index.html", frame("Weekly stock rating changes · Keel", "The archive of Keel's weekly rating changes: every upgrade and downgrade, week by week.", "weekly/",
+    P.write("weekly/index.html", frame("Weekly stock rating changes · Keel Ratings", "The archive of Keel's weekly rating changes: every upgrade and downgrade, week by week.", "weekly/",
                                        f'<h1>Weekly rating changes</h1><p class="lede">The Monday email, for everyone. <a href="../feed.xml">RSS</a></p><div class="cards3">{"".join(cards) or "<p>The first week is still in progress.</p>"}</div>', depth=1))
     return urls + ["/weekly/"]
 
@@ -402,7 +402,7 @@ def build_etfs(rows, total):
                     f'<td class="n {"up" if (x["chg"] or 0) > 0 else "dn" if (x["chg"] or 0) < 0 else "mut"}">{e(P.pct(x["chg"])) if x.get("chg") is not None else ""}</td><td class="n"><b>{e(P.score_txt(x["score"]))}</b></td><td>{rating_chip(x["rating"])}</td>'
                     f'<td class="n">{good(x):.0f}%</td><td style="min-width:140px">{mixbar(x["mix"])}</td></tr>'
                     for t, x in sorted(V.items(), key=lambda kv: -kv[1]["score"]))
-    P.write("etfs/index.html", frame("ETFs scored by their holdings · Keel", "Popular US ETFs ranked by the holdings-weighted Keel Score of the stocks they own, from SEC N-PORT filings.", "etfs/",
+    P.write("etfs/index.html", frame("ETFs scored by their holdings · Keel Ratings", "Popular US ETFs ranked by the holdings-weighted Keel Score of the stocks they own, from SEC N-PORT filings.", "etfs/",
         f'<h1>ETFs, scored by what they hold</h1><p class="lede">Each ETF\'s score is the weighted average Keel Score of the stocks it owns, from its latest SEC N-PORT filing. Higher means the fund holds better-rated stocks today.</p>'
         f'<div class="tw"><table class="t"><thead><tr><th>ETF</th><th class="n">Price</th><th class="n">Today</th><th class="n">Score</th><th>Level</th><th class="n">Sound+</th><th>Ratings inside</th></tr></thead><tbody>{rowsh}</tbody></table></div>', depth=1))
     return urls + ["/etfs/"]
@@ -446,7 +446,7 @@ def build_analysis(rows, asof):
             f'<h2>Presets</h2><div class="cards3">{presets}</div>'
             + (f'<h2>ETFs that overlap most</h2><p>{ovl}</p>' if ovl else "")
             + '<p class="mut" style="font-size:13px;margin-top:20px">Statistics from Keel\'s data: SEC filings and a year of daily closing prices. General research, not investment advice.</p>')
-    P.write("analysis/index.html", frame("Keel by the numbers: statistics on every US stock · Keel", f"How Keel Scores are spread across {M['n']:,} US stocks, how each rating behaved over the last year, and which checks line up with return and risk.", "analysis/", body, depth=1))
+    P.write("analysis/index.html", frame("Keel by the numbers: statistics on every US stock · Keel Ratings", f"How Keel Scores are spread across {M['n']:,} US stocks, how each rating behaved over the last year, and which checks line up with return and risk.", "analysis/", body, depth=1))
     return ["/analysis/"]
 
 def prepare(rows, D):
@@ -473,7 +473,7 @@ def build_az(rows, total, asof):
         + "</div>" for k in keys)
     body = (f'<h1>Every stock, A to Z</h1><p class="lede">All {total:,} US-listed stocks Keel scores, with today\'s rating. {e(asof)}.</p>'
             f'<nav class="jump" aria-label="Jump to letter">{jump}</nav>{secs}')
-    P.write("stocks/index.html", frame("Every stock Keel rates, A to Z · Keel", f"All {total:,} US-listed stocks with their Keel rating today, A to Z.", "stocks/", body, depth=1))
+    P.write("stocks/index.html", frame("Every stock Keel rates, A to Z · Keel Ratings", f"All {total:,} US-listed stocks with their Keel rating today, A to Z.", "stocks/", body, depth=1))
     return ["/stocks/"]
 
 def build_rss_page(items, by_t):
@@ -489,7 +489,7 @@ def build_rss_page(items, by_t):
             f'<p class="feedurl"><code>{e(feed)}</code></p>'
             f'<p class="lede">Each stock that has changed rating also has its own feed, linked from its page. For email or phone alerts on your own stocks, use a free <a href="../app#account">Keel account</a>.</p>'
             f'<h2>Latest changes</h2><div class="tw"><table class="t"><thead><tr><th>Date</th><th>Stock</th><th>Rating</th><th class="n">Score</th></tr></thead><tbody>{rows}</tbody></table></div>')
-    P.write("rss/index.html", frame("Rating changes by RSS · Keel", "Follow every Keel rating upgrade and downgrade in your feed reader.", "rss/", body, depth=1))
+    P.write("rss/index.html", frame("Rating changes by RSS · Keel Ratings", "Follow every Keel rating upgrade and downgrade in your feed reader.", "rss/", body, depth=1))
     return ["/rss/"]
 
 def build_record():

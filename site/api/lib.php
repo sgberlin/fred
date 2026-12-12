@@ -274,7 +274,7 @@ function email_html(string $title, string $bodyHtml, ?string $unsub = null, arra
         . '<table role="presentation" class="card" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid #dfe3ec;border-radius:14px">'
         . '<tr><td class="px" style="padding:22px 28px 6px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
         . '<td style="width:40px;vertical-align:middle"><a href="' . $site . '"><img src="' . $site . '/icons/icon-192.png" width="32" height="32" alt="Keel" style="display:block;border:0;border-radius:8px"></a></td>'
-        . '<td class="ink" style="vertical-align:middle;font-size:19px;font-weight:600;color:#121826">Keel</td>' . $kicker . '</tr></table></td></tr>'
+        . '<td class="ink" style="vertical-align:middle;font-size:19px;font-weight:600;color:#121826">Keel Ratings</td>' . $kicker . '</tr></table></td></tr>'
         . $h1
         . '<tr><td class="px ink" style="padding:14px 28px 28px;color:#121826">' . $bodyHtml . '</td></tr></table>'
         . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px"><tr><td class="foot" style="padding:18px 8px 0;font-size:13px;line-height:1.55;color:#5f6b82;text-align:center">'
@@ -311,7 +311,7 @@ function email_summary(array $cells): string {   // [[big number, label], ...] u
     return $h . '</tr></table>';
 }
 function send_mail(string $to, string $subject, string $html, string $text, array $extra = []): bool {
-    $from = (string)cfg('mail.from', 'info@keelratings.com'); $name = (string)cfg('mail.from_name', 'Keel');
+    $from = (string)cfg('mail.from', 'info@keelratings.com'); $name = (string)cfg('mail.from_name', 'Keel Ratings');
     $bnd = 'k' . bin2hex(random_bytes(12));
     $id = '<' . bin2hex(random_bytes(12)) . '@' . (substr(strrchr($from, '@'), 1) ?: 'keelratings.com') . '>';
     $hdr = ['From' => '"' . $name . '" <' . $from . '>', 'To' => $to, 'Subject' => '=?UTF-8?B?' . base64_encode($subject) . '?=', 'Date' => date(DATE_RFC2822),
