@@ -361,7 +361,18 @@ footer a{color:var(--soft);text-decoration:none}footer a:hover{color:var(--ink)}
 .wxmore{display:none}
 @media(max-width:1000px){.layout>.rail{order:2}}
 @media(max-width:760px){
-  header .wrap{gap:10px}
+  header .wrap{gap:10px;min-height:56px;padding-top:max(env(safe-area-inset-top),14px);padding-bottom:10px}
+  .acctbtn{min-height:34px;padding:0 12px;font-size:13.5px;border-radius:10px}
+  .acctbtn.pro{border-color:color-mix(in srgb,var(--brand) 55%,transparent)}
+  /* stock cards: the same information in about two-thirds of the height */
+  .cards{gap:10px}
+  .card{padding:12px 14px;gap:9px;border-color:color-mix(in srgb,var(--line) 75%,transparent)}
+  .ch .tk{font-size:16.5px}.ch .co{font-size:12.5px}.pr b{font-size:15px}.pr span{font-size:12.5px}
+  .sc{gap:12px}.ring{width:54px;height:54px}.ring span{font-size:24px}.sc .t2{font-size:12px;margin-top:3px}
+  .wf{gap:3px}.wf .row{grid-template-columns:86px minmax(0,1fr) 28px 14px;font-size:12px}.wf .track{height:7px}
+  .sp .l{margin-bottom:2px;font-size:11.5px}.spark{height:32px}
+  .tags{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;mask-image:linear-gradient(90deg,#000 88%,transparent)}.tags::-webkit-scrollbar{display:none}
+  .tags span{height:26px;padding:0 9px;font-size:11.5px}
   .themebtn{display:none}
   .acctbtn{margin-left:auto}
   /* market weather: one compact card on phones; details on request */
@@ -370,7 +381,7 @@ footer a{color:var(--soft);text-decoration:none}footer a:hover{color:var(--ink)}
   .idx{grid-template-columns:repeat(4,minmax(0,1fr));column-gap:10px}
   .idx b{font-size:15px}.idx .lab{font-size:11px}.idx span.c{font-size:12px;padding-bottom:0}.idx span.c .mut{display:none}
   .mood{gap:10px}.mood svg{width:30px;height:30px}.mood strong{font-size:17px;display:inline;margin-left:6px}.mood .lab{display:inline}
-  .mkt{display:flex;gap:8px;align-items:baseline;font-size:13px}.mkt b{display:inline}
+  .mkt{display:flex;flex-wrap:wrap;column-gap:8px;row-gap:2px;align-items:baseline;font-size:13px;white-space:normal}.mkt b{display:inline}.mkt span.num:not(:last-child){display:none}.mkt b::after{content:" ·";color:var(--mut);font-weight:400}
   .wx:not(.expanded) .stats,.wx:not(.expanded) .fxrow,.wx:not(.expanded) .mood p{display:none}
   .wxmore{display:block;width:100%;min-height:40px;border:0;border-top:1px solid var(--line);background:var(--card);color:var(--brand-ink);font-weight:600;font-size:13px}
 }
@@ -380,7 +391,7 @@ html{-webkit-tap-highlight-color:transparent}
 @media(max-width:760px){
   header nav{display:none}
   body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
-  header .wrap{padding-top:env(safe-area-inset-top)}
+  header .wrap{padding-top:max(env(safe-area-inset-top),14px)}
   .tabbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:45;padding:6px 6px calc(6px + env(safe-area-inset-bottom));
     background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-top:1px solid var(--line)}
   .tabbar a,.tabbar button{display:grid;justify-items:center;align-content:center;gap:3px;min-height:52px;border:0;background:none;border-radius:12px;color:var(--mut);text-decoration:none;font-size:11px;font-weight:600;padding:0;touch-action:manipulation}
@@ -1463,8 +1474,9 @@ function renderAccount(){
   const planLine = paid ? (M.cancelAtEnd?`Keel Pro ends on <b>${dateLong(M.periodEnd)}</b>. You won't be charged again.`:M.status==="past_due"?`Your last payment didn't go through. Update your card in Manage billing to keep Pro.`:M.status==="trialing"&&M.periodEnd?`Keel Pro, ${M.interval==="month"?"monthly":"yearly"}. Free until <b>${dateLong(M.periodEnd)}</b>, then billing starts.`:`Keel Pro, ${M.amount?`$${M.amount} a ${M.interval==="month"?"month":"year"}`:M.interval==="month"?"monthly":"yearly"}. Renews automatically on <b>${dateLong(M.periodEnd)}</b>. Cancel anytime in Manage billing.`)
     : M.proUntil ? `Free Pro until <b>${dateLong(M.proUntil)}</b>. Subscribe to keep it; billing starts only when your free time ends.` : `Free account. Alerts on up to ${M.limits.alerts} stocks.`;
   const bill = sessionStorage.getItem("keel-bill")==="month"?"month":"year";
-  const planBtns = paid ? `<button class="btn2" data-acct="portal">Manage billing</button>`
-    : `${M.canTrial?`<button class="btnp" data-acct="trial">Start 14-day free trial</button>`:""}<button class="${M.canTrial?"btn2":"btnp"}" data-acct="checkout" data-bill="year">Subscribe · $${(M.prices||{}).founding||(M.prices||{}).year||129}/year${(M.prices||{}).founding?" (founding price)":""}</button><button class="btn2" data-acct="checkout" data-bill="month">$${(M.prices||{}).month||15}/month</button>`;
+  const adminBtn = M.admin ? `<a class="btn2" href="admin" style="text-decoration:none">Members dashboard</a>` : "";
+  const planBtns = paid ? `<button class="btn2" data-acct="portal">Manage billing</button>${adminBtn}`
+    : `${M.canTrial?`<button class="btnp" data-acct="trial">Start 14-day free trial</button>`:""}<button class="${M.canTrial?"btn2":"btnp"}" data-acct="checkout" data-bill="year">Subscribe · $${(M.prices||{}).founding||(M.prices||{}).year||129}/year${(M.prices||{}).founding?" (founding price)":""}</button><button class="btn2" data-acct="checkout" data-bill="month">$${(M.prices||{}).month||15}/month</button>${adminBtn}`;
   const scr = store.get("screens",[]);
   v.innerHTML=`${banner}<div class="intro"><div><h1 class="serif">Your account</h1><p>${esc(M.email)}</p></div></div>
    <div class="acct-grid">

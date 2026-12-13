@@ -265,6 +265,7 @@ function me(array $u): array {
         'limits' => ['alerts' => $pro ? null : FREE_ALERTS, 'compare' => $pro ? 10 : 4],
         'data' => $u['data'] ? json_decode((string)$u['data'], true) : null, 'dataUpdated' => (int)$u['data_updated'] ?: null,
         'amount' => $paid ? kv_get('subamt|' . (int)$u['id']) : null,
+        'admin' => is_admin($u) ?: null,
         'billing' => payments_open(), 'waiting' => (bool)kv_get('prowait|' . (int)$u['id']), 'prices' => ['month' => PRO_MONTH, 'year' => PRO_YEAR, 'founding' => founding_for($u) ? PRO_FOUNDING : null],
         'pushDevices' => (int)(one('SELECT COUNT(*) n FROM push_subs WHERE user_id=?', [(int)$u['id']])['n'] ?? 0),
     ];
