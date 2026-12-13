@@ -145,6 +145,39 @@ try {
     }
     case 'POST logout': same_origin(); end_session(); out(['ok' => true]);
 
+    // the owner's dashboard: every account, free or paying (owner only; never cached)
+    case 'GET admin': {
+        $u = require_user(); if (!is_admin($u)) fail(403, 'This page is for the site owner.', 'admin');
+        header('Cache-Control: no-store'); header('X-Robots-Tag: noindex');
+        $t = now(); $rows = [];
+        $seen = []; foreach (q('SELECT user_id, MAX(seen) s, COUNT(*) n FROM devices GROUP BY user_id')->fetchAll() as $r) $seen[(int)$r['user_id']] = [(int)$r['s'], (int)$r['n']];
+        $inv = []; foreach (q('SELECT referred_by r, COUNT(*) n FROM users WHERE referred_by IS NOT NULL GROUP BY referred_by')->fetchAll() as $r) $inv[(int)$r['r']] = (int)$r['n'];
+        $kv = []; foreach (q("SELECT k, v FROM kv WHERE k LIKE 'subamt|%' OR k LIKE 'prowait|%'")->fetchAll() as $r) $kv[$r['k']] = json_decode((string)$r['v'], true);
+        $sum = ['total' => 0, 'paying' => 0, 'trial' => 0, 'free' => 0, 'waitlist' => 0, 'cancelling' => 0, 'pastDue' => 0, 'new7' => 0, 'new30' => 0, 'active7' => 0, 'mrr' => 0.0, 'monthly' => 0, 'yearly' => 0, 'founding' => 0];
+        foreach (q('SELECT * FROM users ORDER BY created DESC')->fetchAll() as $x) {
+            $id = (int)$x['id']; $st = (string)($x['sub_status'] ?? ''); $iv = (string)($x['sub_interval'] ?? ''); $amt = $kv["subamt|$id"] ?? ($iv === 'month' ? PRO_MONTH : null);
+            $wait = !empty($kv["prowait|$id"]);
+            if (in_array($st, ['active', 'past_due'], true) || ($st === 'trialing' && $x['stripe_sub'])) {
+                $kind = 'paying'; $sum['paying']++;
+                if ($st === 'past_due') $sum['pastDue']++;
+                if ((int)$x['cancel_at_end']) $sum['cancelling']++;
+                if ($iv === 'month') { $sum['monthly']++; $sum['mrr'] += (float)($amt ?? PRO_MONTH); }
+                else { $sum['yearly']++; $sum['mrr'] += (float)($amt ?? PRO_YEAR) / 12; if ((int)round((float)$amt) === PRO_FOUNDING) $sum['founding']++; }
+            } elseif ((int)$x['pro_until'] > $t) { $kind = 'trial'; $sum['trial']++; }
+            else { $kind = 'free'; $sum['free']++; }
+            if ($wait) $sum['waitlist']++;
+            $last = max((int)$x['last_login'], $seen[$id][0] ?? 0);
+            $sum['total']++; if ((int)$x['created'] > $t - 7 * 86400) $sum['new7']++; if ((int)$x['created'] > $t - 30 * 86400) $sum['new30']++; if ($last > $t - 7 * 86400) $sum['active7']++;
+            $d = json_decode((string)($x['data'] ?? ''), true) ?: [];
+            $rows[] = ['id' => $id, 'email' => $x['email'], 'kind' => $kind, 'status' => $st, 'interval' => $iv, 'amount' => $amt, 'cancelling' => (bool)(int)$x['cancel_at_end'],
+                'periodEnd' => (int)$x['period_end'], 'proUntil' => (int)$x['pro_until'], 'joined' => (int)$x['created'], 'lastActive' => $last, 'devices' => $seen[$id][1] ?? 0,
+                'watch' => count((array)($d['watch'] ?? [])), 'invited' => $inv[$id] ?? 0, 'referred' => $x['referred_by'] ? (int)$x['referred_by'] : null, 'waitlist' => $wait,
+                'monday' => (bool)(int)$x['digest'], 'alerts' => (bool)(int)$x['alerts'], 'stripe' => $x['stripe_customer'] ?: null];
+        }
+        $sum['mrr'] = round($sum['mrr'], 2);
+        out(['ok' => true, 'asOf' => $t, 'summary' => $sum, 'users' => $rows, 'foundingUntil' => founding_until(), 'proOpen' => payments_open(), 'announced' => pro_announced()]);
+    }
+
     // signed-in devices: list them, sign one out, or sign out all the others
     case 'GET devices': {
         $u = require_user(); $mine = h((string)($_COOKIE[cfg('cookie_name')] ?? ''));

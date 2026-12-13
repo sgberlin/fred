@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Members · Keel Ratings (owner)</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#0b1020;--card:#121a2e;--line:#24304a;--ink:#e8ecf4;--mut:#a3adc2;--brand:#dcae4f;--up:#45c48e;--down:#ff8f75;--chip:#182238;--on-brand:#151004;color-scheme:dark}
+@media (prefers-color-scheme:light){:root{--bg:#f5f6f9;--card:#fff;--line:#e3e7ef;--ink:#121826;--mut:#5f6b82;--brand:#8a5f0e;--up:#14804a;--down:#c2410c;--chip:#eef0f5;--on-brand:#fff;color-scheme:light}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+a{color:var(--brand);text-decoration:none}
+.wrap{max-width:1240px;margin:0 auto;padding:24px 20px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+h1{font:600 26px/1.2 Georgia,"Times New Roman",serif;margin:0}
+.mut{color:var(--mut)}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 18px}@media(max-width:640px){.tiles{grid-template-columns:repeat(2,1fr)}}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.tile b{display:block;font:600 26px/1.15 Georgia,serif;font-variant-numeric:tabular-nums}
+.tile span{font-size:13px;color:var(--mut)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
+.bar button,.btn{font:inherit;font-size:14px;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.bar button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:var(--on-brand);font-weight:600}
+.bar input{font:inherit;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-width:220px;flex:1;max-width:340px}
+.tbl{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:600;font-size:12.5px;color:var(--mut);cursor:pointer;user-select:none;position:sticky;top:0;background:var(--card)}
+th[aria-sort]::after{content:" ↓"}th[aria-sort=ascending]::after{content:" ↑"}
+tr:last-child td{border-bottom:0}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12.5px;font-weight:600;background:var(--chip)}
+.chip.paying{background:rgba(69,196,142,.16);color:var(--up)}.chip.trial{background:rgba(220,174,79,.18);color:var(--brand)}
+.chip.warn{background:rgba(255,143,117,.16);color:var(--down)}
+.msg{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;max-width:560px}
+.note{font-size:13px;color:var(--mut);margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>Members</h1><div class="mut" id="sub">Keel Ratings · owner only</div></div>
+    <div style="display:flex;gap:8px"><button class="btn" id="csv" hidden>Download CSV</button><button class="btn" id="reload" hidden>Refresh</button><a class="btn" href="app">Open Keel</a></div>
+  </header>
+  <div id="out"><p class="mut">Loading…</p></div>
+</div>
+<script src="js/admin.js" defer></script>
+</body>
+</html>

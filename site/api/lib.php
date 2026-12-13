@@ -5,6 +5,13 @@ declare(strict_types=1);
 if (PHP_SAPI !== 'cli' && basename($_SERVER['SCRIPT_FILENAME'] ?? '') === 'lib.php') { http_response_code(404); exit; }
 
 const SCHEMA_VERSION = 3;
+// The owner's dashboard (/admin): open only to these accounts, stored as SHA-256 fingerprints of the email address so the
+// address itself isn't in the code. More can be added in config.php as 'admins' => ['someone@example.com'].
+const ADMIN_FINGERPRINTS = ['2b5bd9ab4c48dec2753ad761c2c3742d968e0ae6bc74a0571f56183ac9cd3c2a'];
+function is_admin(array $u): bool {
+    $e = strtolower(trim((string)$u['email']));
+    return in_array(hash('sha256', $e), ADMIN_FINGERPRINTS, true) || in_array($e, array_map('strtolower', (array)cfg('admins', [])), true);
+}
 const MAX_DEVICES = 5;   // signed-in devices per account; a sixth sign-in signs out the one unused longest
 const PRO_HOURLY = 300;  // Pro detail lookups per account per hour (far above one person's use; stops scraping and group sharing)
 const SESSION_DAYS = 60;

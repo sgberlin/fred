@@ -697,8 +697,8 @@ AI_BOTS = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-User"
 
 def robots():
     # search engines and AI assistants are welcome everywhere except the account API
-    out = ["# Keel welcomes search engines and AI assistants. Cite us: https://keelratings.com", "User-agent: *", "Allow: /", "Disallow: /api/", ""]
-    for b in AI_BOTS: out += [f"User-agent: {b}", "Allow: /", "Disallow: /api/", ""]
+    out = ["# Keel welcomes search engines and AI assistants. Cite us: https://keelratings.com", "User-agent: *", "Allow: /", "Disallow: /api/", "Disallow: /admin", ""]
+    for b in AI_BOTS: out += [f"User-agent: {b}", "Allow: /", "Disallow: /api/", "Disallow: /admin", ""]
     return "\n".join(out + [f"Sitemap: {BASE}/sitemap.xml", ""])
 
 def share_row(url, text):
@@ -882,7 +882,7 @@ def version_assets():
             if not fn.endswith(".html"): continue
             fp = os.path.join(root, fn)
             with open(fp, encoding="utf-8") as f: src = f.read()
-            if tag and "js/tag.js" not in src:   # Google Tag Manager loader, as early in <head> as possible
+            if tag and "js/tag.js" not in src and fn != "admin.html":   # Google Tag Manager loader, as early in <head> as possible (never on the owner's members page)
                 rel = os.path.relpath(os.path.join(SITE, "js", "tag.js"), root).replace(os.sep, "/")
                 at = r"(<base [^>]*>)" if "<base " in src else r"(<head[^>]*>)"   # after <base>, so the path resolves against it
                 src = re.sub(at, lambda m: m.group(1) + f'\n<script src="{rel}"></script>', src, count=1)
