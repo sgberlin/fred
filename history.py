@@ -15,8 +15,7 @@ Stored as site/history.json:
 """
 import concurrent.futures as cf, datetime as dt, json, os, sys, time, urllib.request, zlib
 
-NQ = {"User-Agent": "Mozilla/5.0", "Accept": "application/json",
-      "Origin": "https://www.nasdaq.com", "Referer": "https://www.nasdaq.com/"}
+NQ = {"User-Agent": "KeelRatings/1.0 (+https://keelratings.com; info@keelratings.com)", "Accept": "application/json"}
 KEEP = 260  # trading days, about a year
 
 def _num(s):

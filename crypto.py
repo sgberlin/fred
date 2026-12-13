@@ -16,7 +16,7 @@ SKIP = {"usdt", "usdc", "dai", "fdusd", "usde", "usds", "pyusd", "tusd", "usdd",
 def _get(url):
     for i in range(3):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"}), timeout=30) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "KeelRatings/1.0 (+https://keelratings.com; info@keelratings.com)", "Accept": "application/json"}), timeout=30) as r:
                 return json.loads(r.read())
         except Exception:
             time.sleep(2 * (i + 1))

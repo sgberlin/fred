@@ -25,7 +25,7 @@ def load(name, default):
 
 def fetch(day):
     try:
-        req = urllib.request.Request(URL.format(day.strftime("%Y%m%d")), headers={"User-Agent": "Mozilla/5.0 (KeelStockScanner)"})
+        req = urllib.request.Request(URL.format(day.strftime("%Y%m%d")), headers={"User-Agent": "KeelRatings/1.0 (+https://keelratings.com; info@keelratings.com)"})
         with urllib.request.urlopen(req, timeout=60) as r:
             text = r.read().decode("utf-8", "replace")
     except Exception:

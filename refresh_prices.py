@@ -14,8 +14,7 @@ import bisect, datetime as dt, json, os, sys, time, urllib.request
 from zoneinfo import ZoneInfo
 
 ET = ZoneInfo("America/New_York")
-NQ = {"User-Agent": "Mozilla/5.0", "Accept": "application/json",
-      "Origin": "https://www.nasdaq.com", "Referer": "https://www.nasdaq.com/"}
+NQ = {"User-Agent": "KeelRatings/1.0 (+https://keelratings.com; info@keelratings.com)", "Accept": "application/json"}
 
 def fetch_json(url, headers=None, timeout=60):
     req = urllib.request.Request(url, headers=headers or NQ)

@@ -286,12 +286,12 @@ EMAIL_SAMPLE = ["AAPL", "MSFT", "JNJ", "KO", "XOM", "PG", "PEP", "JPM", "HD"]   
 def email_pro_images(rows, asof_txt):
     """Two pictures made from this run's real data, shown to free accounts in the Monday email: a portfolio X-ray of a
     sample portfolio, and one large company's last four earnings reports against forecasts. og/email-pro.json says
-    what they show (alt text) and when; cron.php reads it. Large type, so they stay readable on a phone."""
+    what they show (alt text) and when; cron.php reads it. Large type, so they stay readable on a phone.
+    (The earnings picture was dropped Dec 13, 2026: analyst forecasts came from Nasdaq, whose terms don't allow republishing.)"""
     try:
         from PIL import Image, ImageDraw, ImageFont
     except ImportError:
         return
-    import outlook as OL
     sans = os.path.join(FONTS, "InstrumentSans.ttf"); serif = os.path.join(FONTS, "InstrumentSerif-Regular.ttf")
     def font(path, size, wght=None):
         f = ImageFont.truetype(path, size)
@@ -301,7 +301,7 @@ def email_pro_images(rows, asof_txt):
         return f
     BG, CARD, INK, MUT, LINE, TEAL, CORAL, BRASS = "#0b1020", "#121a2e", "#e8ecf4", "#8f9bb3", "#24304a", "#45c48e", "#ff7b72", "#dcae4f"
     R = {r["t"]: r for r in rows}
-    DIV = (EXTRA.get("div") or {}).get("v", {}); OUT = (EXTRA.get("outlook") or {}).get("v", {})
+    DIV = (EXTRA.get("div") or {}).get("v", {}); RISK = (EXTRA.get("stats") or {}).get("v", {})
     H = load("etf_holdings.json") or {}
     etf = next((k for k in ("IVV", "VOO") if k in H), None)
     W = {t: w for t, w in (H.get(etf, {}).get("h") or [])} if etf else {}
@@ -324,19 +324,18 @@ def email_pro_images(rows, asof_txt):
     info = {"date": asof_txt}
     os.makedirs(os.path.join(SITE, "og"), exist_ok=True)
 
-    # 1. portfolio X-ray of the sample: yearly dividends, how much of an S&P 500 fund it already is, analysts' direction
+    # 1. portfolio X-ray of the sample: yearly dividends, how much of an S&P 500 fund it already is, how much it moves with the market
     pf = [t for t in EMAIL_SAMPLE if t in R and R[t]["px"] and (DIV.get(t) or [0])[0]][:5]
     if len(pf) == 5:
         inc = sum(10000 / R[t]["px"] * DIV[t][0] for t in pf if t in DIV and DIV[t] and DIV[t][0])
         share = sum(W.get(t, 0) for t in pf)
-        sig = [OL.signal(OUT.get(t))[0] for t in pf]
-        up, down = sig.count("rising"), sig.count("falling")
+        betas = [((RISK.get(t) or {}).get("r") or [None, None, None])[2] for t in pf]
+        beta = sum(betas) / len(betas) if all(b is not None for b in betas) else None
         im, d = canvas("PORTFOLIO X-RAY")
         d.text((56, 160), "Sample: $10,000 each in " + ", ".join(pf[:-1]) + " and " + pf[-1], font=font(sans, 30, 500), fill=MUT, anchor="ls")
         tiles = [(f"${inc:,.0f}", "in dividends", "a year"),
                  (f"{share:.1f}%", "of the S&P 500", "is these 5 stocks"),
-                 (f"{up} of {len(pf)}", "with forecasts", "rising this month" if up >= down else "")]
-        if up < down: tiles[2] = (f"{down} of {len(pf)}", "with forecasts", "falling this month")
+                 (f"{beta:.2f}×" if beta is not None else "–", "the market's moves", "last year (beta)")]
         tw, gap, y0, y1 = 344, 32, 200, 520
         for i, (big, l1, l2) in enumerate(tiles):
             x0 = 56 + i * (tw + gap)
@@ -346,34 +345,9 @@ def email_pro_images(rows, asof_txt):
             d.text((x0 + tw / 2, 462), l2, font=font(sans, 30, 500), fill=MUT, anchor="ms")
         im.save(os.path.join(SITE, "og", "email-pro-xray.png"), compress_level=6)
         info["xray"] = {"file": "email-pro-xray.png", "alt": f"Portfolio X-ray of a sample portfolio ($10,000 each in {', '.join(pf)}): "
-                        f"${inc:,.0f} a year in dividends; these 5 stocks are {share:.1f}% of the S&P 500 (by {etf}'s holdings); forecasts {tiles[2][2].split()[0]} for {tiles[2][0]}.",
+                        f"${inc:,.0f} a year in dividends; these 5 stocks are {share:.1f}% of the S&P 500 (by {etf}'s holdings); together they move {tiles[2][0]} as much as the S&P 500 (beta, last year).",
                         "inc": round(inc), "share": round(share, 1), "pf": pf}
 
-    # 2. earnings, quarter by quarter, for the largest company with four reports on record and mixed or clear results
-    cands = [r for r in sorted(rows, key=lambda r: -(r["cap"] or 0))[:40]
-             if len((OUT.get(r["t"]) or {}).get("s") or []) >= 4 and all(q[1] is not None and q[2] for q in OUT[r["t"]]["s"][:4])]
-    if cands:
-        r = cands[0]; qs = list(reversed(OUT[r["t"]]["s"][:4]))   # oldest first
-        im, d = canvas("EARNINGS, QUARTER BY QUARTER")
-        beats = sum(1 for q in qs if q[1] > q[2])
-        d.text((56, 160), f"{r['t']} · {short(r['n'])}: beat forecasts {beats} of the last 4 quarters", font=font(sans, 30, 500), fill=MUT, anchor="ls")
-        top = max(max(q[1], q[2]) for q in qs) or 1
-        base, hmax, cw = 500, 230, (W_ - 112) / 4
-        for i, (qtr, rep, est, pct_) in enumerate(qs):
-            cx = 56 + cw * i + cw / 2
-            he, hr = hmax * max(est, 0) / top, hmax * max(rep, 0) / top
-            d.rounded_rectangle((cx - 74, base - he, cx - 6, base), 10, fill="#2f3d5a")
-            col = TEAL if rep >= est else CORAL
-            d.rounded_rectangle((cx + 6, base - hr, cx + 74, base), 10, fill=col)
-            sp = ("+" if pct_ >= 0 else MINUS) + f"{abs(pct_):.0f}%" if pct_ is not None else ""
-            d.text((cx, base - max(he, hr) - 16), sp, font=font(sans, 34, 700), fill=col, anchor="ms")
-            d.text((cx, base + 42), qtr, font=font(sans, 28, 600), fill=INK, anchor="ms")
-        d.rounded_rectangle((W_ - 470, 186, W_ - 446, 210), 6, fill="#2f3d5a"); d.text((W_ - 436, 198), "Expected", font=font(sans, 26, 500), fill=MUT, anchor="lm")
-        d.rounded_rectangle((W_ - 290, 186, W_ - 266, 210), 6, fill=TEAL); d.text((W_ - 256, 198), "Reported EPS", font=font(sans, 26, 500), fill=MUT, anchor="lm")
-        im.save(os.path.join(SITE, "og", "email-pro-earnings.png"), compress_level=6)
-        info["earnings"] = {"file": "email-pro-earnings.png", "t": r["t"], "n": short(r["n"]), "beats": beats,
-                            "alt": f"{r['t']} earnings per share, reported against forecasts, for the last 4 quarters: "
-                                   + "; ".join(f"{q[0]}: ${q[1]:.2f} vs ${q[2]:.2f} expected" for q in qs) + "."}
     for k in ("xray", "earnings"):
         if k in info: info[k]["url"] = og_url(info[k]["file"])
     write("og/email-pro.json", json.dumps(info, separators=(",", ":")))
@@ -480,7 +454,7 @@ def prox_lines(p, px):
     li.append(("By price alone: " + "; ".join(pm) + ".") if pm else "No price move within 25% changes the rating on its own; it takes new filings.")
     return li
 
-FLAG_TESTS = [("accruals", "Profits backed by cash", "Sloan accruals"), ("beneish", "Earnings manipulation", "Beneish M-score"),
+FLAG_TESTS = [("accruals", "Profits backed by cash", "Sloan accruals"), ("beneish", "Beneish M-score", "Beneish M-score"),
               ("altman", "Bankruptcy risk", "Altman Z-score"), ("dilution", "Dilution", "share count"), ("receivables", "Receivables vs sales", "receivables"),
               ("debtdue", "Debt due within a year", "current debt vs cash")]
 def filing_url(cik, accn):
@@ -569,8 +543,7 @@ def source_link(t, fy):
 def credit_section(t):
     c = ((EXTRA.get("credit") or {}).get("v") or {}).get(t)
     if not c: return ""
-    m = (EXTRA.get("credit") or {}).get("m") or {}
-    head = f'<h2>Credit Mirror: default risk against the credit market <span class="mut" style="font-weight:400;font-size:13px">read from the stock price; junk-bond spread {m.get("hy", "")}% · not part of the score</span></h2>'
+    head = f'<h2>Credit Mirror: default risk against the credit market <span class="mut" style="font-weight:400;font-size:13px">read from the stock price · not part of the score</span></h2>'
     li = f'<li><span>Default risk: <b>{e(c["x"])}</b>; {CREDIT_X[c["x"]]}.</span></li>'
     return (head + f'<ul class="list">{li}</ul><p class="mut" style="font-size:13px;margin:8px 0 0">Keel\'s lens combining the Merton (1974) model and Bharath and Shumway\'s (2008) distance to default with the '
             'high-yield credit spread, explained in the <a href="../../methodology#lenses">methodology</a>. The distance to default, the one-year probability and how it compares with the junk-bond market are part of '
@@ -799,8 +772,7 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 <ul class="list">{''.join(comp) or '<li class="mut">No filing data yet.</li>'}{f'<li class="mut">Not enough data for: {e(", ".join(missing))}.</li>' if missing and comp else ''}</ul>
 </section><section><h2>Chart checks <span class="mut" style="font-weight:400;font-size:13px">{f'{chk} of 14 pass, {signed(chart_pts)} points' if chk is not None else 'not enough price history'}</span></h2>
 {('<ul class="list checks">' + "".join(f'<li><span class="up" aria-label="passes">✓</span><span>{e(c)}</span></li>' for c in passed_names) + "".join(f'<li><span class="dn" aria-label="fails">✗</span><span>{e(c)}</span></li>' for c in failed_names) + '</ul>') if chk is not None else ''}
-</section></div><div class="cols"><section>{outlook_section(t)}</section><section>{valuation_section(t)}</section></div><div class="cols"><section>{f'<h2>Also worth knowing</h2><ul class="list">{"".join(extra)}</ul>' if extra else ''}
-</section><section>{f'<h2>Rating history</h2><ul class="list">{hist}</ul>' if hist else ''}</section></div>
+</section></div><div class="cols"><section>{valuation_section(t)}{f'<h2>Rating history</h2><ul class="list">{hist}</ul>' if hist else ''}</section><section>{f'<h2>Also worth knowing</h2><ul class="list">{"".join(extra)}</ul>' if extra else ''}</section></div>
 {EXTRA["seo"].stock_extras(dict(r, _ev=events), url) if EXTRA.get("seo") else ""}
 <p class="mut" style="margin-top:26px;font-size:13px">The Keel Score adds up seven company checks from SEC filings and fourteen chart checks. Ratings come from where the score falls among all US-listed stocks each day. <a href="../../app#how">How the score works</a>.</p>
 </main>
@@ -813,7 +785,7 @@ ORG = {"@type": "Organization", "@id": "https://keelratings.com/about#org", "nam
 STATIC_PAGES = {
     "index.html": ("/", "Keel Ratings · every US stock, scored in the open", "Keel rates every US-listed stock every day from SEC filings, the price chart and insider buying, and shows every point behind each score. Free to use."),
     "app.html": ("/app", "Keel Ratings · stock rankings, live", "Rankings of every US-listed stock by the Keel Score: filters, plain-English screens, market map, fund ownership, short selling, dividends and more."),
-    "pricing.html": ("/pricing", "Keel Ratings pricing · free, or Pro for $15 a month", "Keel is free without signing up. Pro, $15 a month or $129 a year, adds unlimited alerts, the portfolio X-ray, earnings surprises and CSV export."),
+    "pricing.html": ("/pricing", "Keel Ratings pricing · free, or Pro for $15 a month", "Keel is free without signing up. Pro, $15 a month or $129 a year, adds unlimited alerts, the portfolio X-ray, the finance lenses and CSV export."),
     "methodology.html": ("/methodology", "How the Keel Score works · Keel Ratings methodology", "The Keel Score adds up company checks from SEC filings and fourteen chart checks. Every point, every threshold and every data source, explained."),
     "terms.html": ("/terms", "Terms of Service · Keel Ratings", "The terms for using Keel and Keel Pro, published by Lordan Labs LLC."),
     "privacy.html": ("/privacy", "Privacy Policy · Keel Ratings", "What Keel collects, why, and your choices. No ads, and we never sell your data."),

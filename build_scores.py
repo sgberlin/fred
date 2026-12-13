@@ -137,7 +137,7 @@ def balance(cik, interest=None, revenue=None):
 print("Downloading ticker list and prices...", flush=True)
 tx = get("https://www.sec.gov/files/company_tickers_exchange.json")
 nq = get("https://api.nasdaq.com/api/screener/stocks?tableonly=true&download=true",
-         headers={"User-Agent": "Mozilla/5.0", "Origin": "https://www.nasdaq.com", "Referer": "https://www.nasdaq.com/"})
+         headers={"User-Agent": "KeelRatings/1.0 (+https://keelratings.com; info@keelratings.com)"})
 import re
 def clean_name(n):
     n = re.split(r"\s+(?:Class [A-Z]\b|Series [A-Z]\b|Common Stock|Common Shares|Ordinary Shares|American Depositary|"
@@ -349,7 +349,7 @@ t0 = time.time()
 days = [today + dt.timedelta(days=k) for k in range(76) if (today + dt.timedelta(days=k)).weekday() < 5]
 def _cal(d):
     return d, get(f"https://api.nasdaq.com/api/calendar/earnings?date={d.isoformat()}",
-                  headers={"User-Agent": "Mozilla/5.0", "Origin": "https://www.nasdaq.com", "Referer": "https://www.nasdaq.com/"})
+                  headers={"User-Agent": "KeelRatings/1.0 (+https://keelratings.com; info@keelratings.com)"})
 earnings = {}
 with cf.ThreadPoolExecutor(6) as ex:
     for d, cal in ex.map(_cal, days):          # in date order, so each stock keeps its soonest date

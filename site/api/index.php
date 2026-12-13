@@ -233,7 +233,7 @@ try {
         out(['ok' => true, 'dataUpdated' => now()]);
     }
     // Pro detail for one stock: each check's next step (prox.json), the red-flag tests (redflags.json) and the
-    // quarter-by-quarter earnings surprises (outlook.json). Pro accounts only; the public files carry the summaries.
+    // lens details. Pro accounts only; the public files carry the summaries.
     // Macro Fingerprint for a whole portfolio at once (Pro): up to 200 tickers, one lookup against the hourly limit
     // the alerts Keel sent this account in the last 90 days (email or phone), newest first
     case 'GET alerts': {
@@ -255,12 +255,12 @@ try {
         $t = strtoupper(preg_replace('/[^A-Za-z0-9.\-]/', '', (string)($_GET['t'] ?? '')));
         $site = dirname(__DIR__);
         $rd = function (string $f) use ($site, $t) { $j = is_file("$site/$f") ? json_decode((string)file_get_contents("$site/$f"), true) : null; return $j['v'][$t] ?? null; };
-        $p = $rd('prox.json'); $o = $rd('outlook.json');
+        $p = $rd('prox.json');
         $L = is_file("$site/lenses.json") ? json_decode((string)file_get_contents("$site/lenses.json"), true) : null;
-        out(['ok' => true, 't' => $t, 'checks' => $p[6] ?? [], 'flags' => $rd('redflags.json'), 'surprises' => $o['s'] ?? [],
+        out(['ok' => true, 't' => $t, 'checks' => $p[6] ?? [], 'flags' => $rd('redflags.json'),
              'lens' => $L['v'][$t] ?? null, 'lensMarket' => $L['m'] ?? null, 'insider' => $rd('insider_sig.json'),
              'filing' => (function () use ($site, $t) { $j = is_file("$site/parthist.json") ? json_decode((string)file_get_contents("$site/parthist.json"), true) : null; return $j['fil'][$t] ?? null; })(),
-             'surprise' => $rd('surprise.json'), 'fingerprint' => $rd('fingerprint.json'), 'fpMarket' => (function () use ($site) { $j = is_file("$site/fingerprint.json") ? json_decode((string)file_get_contents("$site/fingerprint.json"), true) : null; return $j ? ['avg' => $j['avg'], 'moves' => $j['moves'], 'from' => $j['from'], 'to' => $j['to']] : null; })(), 'cycle' => $rd('cycle.json'), 'credit' => $rd('credit.json'), 'creditMarket' => (is_file("$site/credit.json") ? (json_decode((string)file_get_contents("$site/credit.json"), true)['m'] ?? null) : null)]);
+             'fingerprint' => $rd('fingerprint.json'), 'fpMarket' => (function () use ($site) { $j = is_file("$site/fingerprint.json") ? json_decode((string)file_get_contents("$site/fingerprint.json"), true) : null; return $j ? ['avg' => $j['avg'], 'moves' => $j['moves'], 'from' => $j['from'], 'to' => $j['to']] : null; })(), 'cycle' => $rd('cycle.json'), 'credit' => (function () use ($rd) { $c = $rd('credit.json'); if (is_array($c)) unset($c['vs']); return $c; })()]);   // no junk-bond spread figures: ICE BofA index data may not be republished
     }
 
     // "Tell me when Pro opens" for someone already signed in

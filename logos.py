@@ -20,8 +20,8 @@ from PIL import Image
 Image.MAX_IMAGE_PIXELS = 4_000_000
 SITE = sys.argv[1] if len(sys.argv) > 1 else "site"
 DIR = os.path.join(SITE, "logos")
-UA = {"User-Agent": "Mozilla/5.0 (KeelStockScanner; +https://sgberlin.github.io/fred/)", "Accept": "*/*"}
-NQ = {"User-Agent": "Mozilla/5.0", "Accept": "application/json", "Origin": "https://www.nasdaq.com", "Referer": "https://www.nasdaq.com/"}
+UA = {"User-Agent": "KeelRatings/1.0 (+https://keelratings.com; info@keelratings.com)", "Accept": "*/*"}
+NQ = {"User-Agent": "KeelRatings/1.0 (+https://keelratings.com; info@keelratings.com)", "Accept": "application/json"}
 HOST = re.compile(r"^(?=.{4,253}$)([a-z0-9-]{1,63}\.)+[a-z]{2,24}$")
 TICKER = re.compile(r"^[A-Z0-9][A-Z0-9.\-]{0,9}$")
 RETRY_DAYS = 30

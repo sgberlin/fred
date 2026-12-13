@@ -78,8 +78,8 @@ jobs:
             SSH="ssh -i $HOME/.ssh/keel -p $PORT -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=4"
             printf '%s\n' fundamentals.json spark.json history.json insiders.json foreign.json track.json scorehist.json \
               fx.json crypto.json scores.json live.json today.json economy.json attention.json wikimap.json feeds.json \
-              funds.json dividends.json shorts.json shorts_raw.json etfs.json etf_holdings.json social_state.json outlook.json \
-              redflags.json macro.json insider_hist.json lenses.json prox.json insider_sig.json credit.json parthist.json chksnap.json compass.json cycle.json fingerprint.json drift.json surprise.json logos.tar > /tmp/keep.txt
+              funds.json dividends.json shorts.json shorts_raw.json etfs.json etf_holdings.json social_state.json \
+              redflags.json macro.json insider_hist.json lenses.json prox.json insider_sig.json credit.json parthist.json chksnap.json compass.json cycle.json fingerprint.json logos.tar > /tmp/keep.txt
             ok=0; for n in 1 2 3 4; do timeout 600 rsync -az --timeout=120 --ignore-missing-args --files-from=/tmp/keep.txt -e "$SSH" "$USERNAME@$HOST:$DEST/" site/ && { ok=1; break; }; echo "attempt $n failed"; sleep 20; done
             # Hostinger's SSH is sometimes unreachable for a while: skip this run quietly (no publish, no failure email);
             # the next run, 15 minutes later, tries again, and /status shows it if data goes stale.
@@ -153,10 +153,8 @@ jobs:
           fi
           # ETFs: holdings from SEC N-PORT weekly, scores and prices every run
           if [ "${{ steps.mode.outputs.mode }}" != "crypto" ]; then python etfs.py site || echo "ETFs skipped this run"; fi
-          # analysts' estimates rotate through the stocks: a short turn every 15 minutes in market hours, longer turns in
-          # the morning rebuild and the two-hourly crypto runs (which also run on weekends), so every stock is checked daily
-          case "${{ steps.mode.outputs.mode }}" in full) OS=480;; crypto) OS=600;; *) OS=75;; esac
-          OUTLOOK_SECONDS=$OS python outlook.py site || echo "analyst estimates skipped this run"
+          # analysts' estimates (outlook.py) and Surprise Drift (surprise.py) are off since Dec 13, 2026: the forecasts came
+          # from Nasdaq, whose terms don't allow republishing. Turn them back on only with a licensed estimates source.
           # red flags from the filings (Sloan, Beneish, Altman, Piotroski...): each morning, from the SEC's XBRL frames
           if [ "${{ steps.mode.outputs.mode }}" = "full" ] || [ ! -f site/redflags.json ]; then SEC_USER_AGENT="${{ vars.SEC_USER_AGENT }}" python redflags.py site || echo "red flags skipped this run"; fi
           python stats.py site || echo "statistics skipped this run"
@@ -167,7 +165,6 @@ jobs:
           # the lens records move once a morning, in the full rebuild
           if [ "${{ steps.mode.outputs.mode }}" = "full" ]; then export KEEL_RECORD=1; fi
           python cycle.py site || echo "cycle compass skipped this run"
-          python surprise.py site || echo "surprise drift skipped this run"
           if [ "${{ steps.mode.outputs.mode }}" = "full" ] || [ ! -f site/fingerprint.json ]; then python fingerprint.py site || echo "macro fingerprint skipped this run"; fi
           # insider signals: each insider's Form 4 history, a few minutes at a time (morning rebuild and crypto runs)
           case "${{ steps.mode.outputs.mode }}" in full) IS=240;; crypto) IS=300;; *) IS=0;; esac

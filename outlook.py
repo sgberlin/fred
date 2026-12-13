@@ -25,8 +25,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 STALE_DAYS = 10
 WORKERS = 6
-UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36",
-      "Accept": "application/json", "Origin": "https://www.nasdaq.com", "Referer": "https://www.nasdaq.com/"}
+UA = {"User-Agent": "KeelRatings/1.0 (+https://keelratings.com; info@keelratings.com)",
+      "Accept": "application/json"}
 
 
 def _get(url, deadline):

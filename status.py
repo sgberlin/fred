@@ -70,9 +70,6 @@ def build(site, now=None):
     DV = _load(site, "dividends.json") or {}
     add("dividends", "Dividends", "Dividends paid per share", "SEC EDGAR", DV.get("asOf"), "each trading day",
         dt.datetime.combine(prev_trading(sess, 3), dt.time(0, 0), NY))
-    O = _load(site, "outlook.json") or {}
-    add("estimates", "Analysts' estimates", "Consensus forecasts and earnings surprises (not part of the score)", "Nasdaq",
-        O.get("asOf"), "a share of stocks every run, each stock about daily", now - dt.timedelta(days=2))
     FU = _load(site, "funds.json") or {}
     add("funds", "Fund ownership", "Shares held by investment funds (Form 13F, quarterly)", "SEC", FU.get("asOf"),
         "quarterly, about 2-3 months after each quarter", now - dt.timedelta(days=200))

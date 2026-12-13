@@ -508,7 +508,7 @@ const dy = s => { const d=DIV?.v?.[s.t]; if(!d||!s.px||(s.ccy&&s.ccy!=="USD")) r
 // 300%, which nearly always mean the stock changed its security code rather than funds buying
 const fbuy = t => { const f=FUNDS?.v?.[t]; if(!f||f[1]<20||!(f[3]>0)) return null; const c=(f[2]/f[3]-1)*100; return c<=300?c:null; };
 let OUTLOOK=null;
-const needOutlook = () => OUTLOOK ? Promise.resolve(OUTLOOK) : getJSON("outlook.json",true).then(x=>OUTLOOK=x||{v:{}});
+const needOutlook = () => Promise.resolve(OUTLOOK=OUTLOOK||{v:{}});   // analyst estimates removed (Nasdaq terms): nothing to load
 // analysts' full-year forecast over the past month: rising/falling at 1% or more (same rule as outlook.py)
 function estSignal(t){ const o=OUTLOOK?.v?.[t]; if(!o||!o.y) return [null,null]; const [now,,mo]=o.y; if(now==null||mo==null) return [null,null];
   if(Math.abs(mo)<0.05) return [now>mo+0.01?"rising":now<mo-0.01?"falling":"steady",null];
@@ -610,6 +610,7 @@ function ingest(d){ D=d; STOCKS=d.rows.map(mk); BY=Object.fromEntries(STOCKS.map
 // ===================== watchlist, filters =====================
 let watch = store.get("watch", []);
 const F = Object.assign({q:"",sector:"",size:"",min:"",trend:"",earn:false,mine:false,ins:false,foreign:false,att:false,div:false,fb:false,sr:false,est:false,cheap:false,gq:"",style:"",sort:"score",dir:-1,mode:innerWidth<760?"list":"cards"}, store.get("filters", {}), {q:"",shown:24,page:0});   // phones start with the compact list
+F.est=false;   // the estimates filter is gone (no analyst data); a saved one must not hide every stock
 // gq: grades that must be A or B, as letters: v value, g growth, p profitability, h health, m momentum
 const GQ = {v:[0,"Value"],g:[1,"Growth"],p:[2,"Profitability"],h:[3,"Health"],m:[4,"Momentum"]};
 const saveF = () => { store.set("filters",{sector:F.sector,size:F.size,min:F.min,trend:F.trend,sort:F.sort,dir:F.dir,mode:F.mode,earn:F.earn,mine:F.mine,ins:F.ins,foreign:F.foreign,att:F.att,div:F.div,fb:F.fb,sr:F.sr,est:F.est,cheap:F.cheap,gq:F.gq,style:F.style}); syncURL(); };
@@ -768,7 +769,7 @@ function controls(){
     <select id="fm" aria-label="Rating">${opt("","Any rating",F.min)}${RATINGS.slice(0,5).map(r=>opt(r,r+(r==="Flagship"?" only":" or better"),F.min)).join("")}</select>
     <select id="ft" aria-label="Trend">${opt("","Any trend",F.trend)}${opt("up","Trending up",F.trend)}${opt("sideways","Sideways",F.trend)}${opt("down","Trending down",F.trend)}</select>
     <select id="fo" aria-label="Sort by">${Object.entries(SORTS).map(([k,v])=>opt(k,"Sort: "+v[0],F.sort)).join("")}</select></div>
-   <div class="bar"><button class="pill" id="fi" aria-pressed="${F.ins}">Insider buying</button><button class="pill" id="fa" aria-pressed="${F.att}">Attention spike</button><button class="pill" id="fe" aria-pressed="${F.earn}">Earnings this week</button><button class="pill" id="fdv" aria-pressed="${F.div}">Pays dividends</button><button class="pill" id="ffb" aria-pressed="${F.fb}" title="More funds and at least 10% more shares held than the quarter before (SEC 13F)">Funds buying</button><button class="pill" id="fsr" aria-pressed="${F.sr}" title="Short share of trades this week well above its 20-day normal (FINRA)">Short selling rising</button><button class="pill" id="fes" aria-pressed="${F.est}" title="Analysts raised their full-year earnings forecast by 1% or more over the past month (Nasdaq)">Estimates rising</button><button class="pill" id="fch" aria-pressed="${F.cheap}" title="P/E lower than at least 70% of its industry">Cheap for its industry</button><button class="pill" id="ff" aria-pressed="${F.foreign}">Foreign companies</button><button class="pill" id="fw" aria-pressed="${F.mine}">★ Watchlist</button>
+   <div class="bar"><button class="pill" id="fi" aria-pressed="${F.ins}">Insider buying</button><button class="pill" id="fa" aria-pressed="${F.att}">Attention spike</button><button class="pill" id="fe" aria-pressed="${F.earn}">Earnings this week</button><button class="pill" id="fdv" aria-pressed="${F.div}">Pays dividends</button><button class="pill" id="ffb" aria-pressed="${F.fb}" title="More funds and at least 10% more shares held than the quarter before (SEC 13F)">Funds buying</button><button class="pill" id="fsr" aria-pressed="${F.sr}" title="Short share of trades this week well above its 20-day normal (FINRA)">Short selling rising</button><button class="pill" id="fch" aria-pressed="${F.cheap}" title="P/E lower than at least 70% of its industry">Cheap for its industry</button><button class="pill" id="ff" aria-pressed="${F.foreign}">Foreign companies</button><button class="pill" id="fw" aria-pressed="${F.mine}">★ Watchlist</button>
     <div class="tog" role="group" aria-label="Layout" style="margin-left:auto"><button data-mode="cards" aria-pressed="${F.mode==="cards"}">Cards</button><button data-mode="list" aria-pressed="${F.mode==="list"}">List</button><button data-mode="table" aria-pressed="${F.mode==="table"}">Table</button></div></div>
    ${F.gq?`<div class="bar">${[...F.gq].map(k=>`<button class="pill" aria-pressed="true" data-ungq="${k}" aria-label="Remove ${GQ[k][1]} filter">${GQ[k][1]} A or B <span aria-hidden="true">✕</span></button>`).join("")}</div>`:""}
    <div class="countrow"><p class="count" id="count"></p><button class="linkbtn" id="copylink" data-noopen>Copy link</button><button class="linkbtn" id="savescreen" data-noopen style="margin-left:4px">Save screen</button><button class="linkbtn" id="csvexp" data-noopen style="margin-left:4px">Export CSV</button></div><p id="promsg" class="promsg" role="status" hidden></p><div id="results"></div>`;
@@ -849,7 +850,7 @@ async function openStock(t){
   const fy=new Date(s.fy+"T12:00:00").toLocaleDateString("en-US",{month:"short",year:"numeric"});
   p.innerHTML = `<div class="dh">${logo(s.t,40)}<div style="flex:1;min-width:0"><h2 id="dtitle" style="font-size:20px">${esc(s.t)} <span class="mut" style="font-weight:400;font-size:15px">${esc(s.n)}</span></h2><div class="mut" style="font-size:13px">${esc([s.s,s.i].filter(Boolean).join(" · "))}</div></div>
      <button class="star" data-star="${esc(t)}" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} watchlist">${on?"★":"☆"}</button><button class="star" data-cmp="${esc(t)}" aria-pressed="${CMP.includes(t)}" aria-label="${CMP.includes(t)?"Remove from":"Add to"} compare" title="Compare">${CMPICON}</button>${NAVLIST.includes(t)?`<span class="dstep"><button data-step="-1" aria-label="Previous stock" title="Previous stock (←)" ${NAVLIST.indexOf(t)>0?"":"disabled"}>‹</button><button data-step="1" aria-label="Next stock" title="Next stock (→)" ${NAVLIST.indexOf(t)<NAVLIST.length-1?"":"disabled"}>›</button></span>`:""}<button class="x" data-close aria-label="Close">✕</button>
-     <nav class="dtabs" aria-label="Sections">${[["top","Score"],["lens","Lenses"],["dstyle","Risk"],["dout","Analysts"],["dval","Valuation"],["dhist","History"],["dfunds","Ownership"]].map(([k,l])=>`<button data-dtab="${k}">${l}</button>`).join("")}</nav></div>
+     <nav class="dtabs" aria-label="Sections">${[["top","Score"],["lens","Lenses"],["dstyle","Risk"],["dval","Valuation"],["dhist","History"],["dfunds","Ownership"]].map(([k,l])=>`<button data-dtab="${k}">${l}</button>`).join("")}</nav></div>
    <div style="display:flex;gap:18px;align-items:center;margin-top:18px;flex-wrap:wrap">${ring(s,96)}<div style="flex:1;min-width:200px"><span class="rt lg ${RCLS[r]}">${r}</span>
      <p style="margin:6px 0 0;color:var(--soft)">Ranks <b>${ord(rankOf(s))}</b> of ${fmt(STOCKS.length)}${s.irk&&s.i?` and <b>${ord(s.irk[0])}</b> of ${s.irk[1]} in ${esc(s.i)}`:""}${custom()?" under your weights":""}.</p>
      <p style="margin:4px 0 0"><b class="num" style="font-size:22px" data-px="${esc(s.t)}">${usd(s.px)}</b> ${chgSpan(s.chg)}</p>
@@ -862,11 +863,9 @@ async function openStock(t){
    <div class="dsec" id="disig"></div>
    <div class="dsec" id="dfil"></div>
    <div class="dsec" id="dcredit"></div>
-   <div class="dsec" id="dsur"></div>
    <div class="dsec" id="dfp"></div>
    <div class="dsec" id="dcycle"></div>
    <div class="dsec" id="dstyle">${styleSection(t)}</div>
-   <div class="dsec" id="dout"><h3>What analysts expect</h3><p class="empty">Loading…</p></div>
    <div class="dsec" id="dval"><h3>Valuation</h3><p class="empty">Loading…</p></div>
    <div class="dsec"><h3>Last 6 months ${s.r6!=null?`<span class="num ${s.r6>=0?"up":"dn"}">${pct(s.r6,1)}</span>`:""}</h3>${SPARK[t]?`<div class="chart">${sparkSVG(SPARK[t],t,600,200,true)}</div><div class="mut" style="display:flex;justify-content:space-between;font-size:12px"><span>6 months ago</span><span>Low ${usd(SPARK[t][0])} · High ${usd(SPARK[t][1])}</span><span>Today</span></div>`:`<p class="empty">Chart loading or not available.</p>`}</div>
    <div class="dsec" id="dhist"><h3>Score history</h3><p class="empty">Loading…</p></div>
@@ -894,7 +893,7 @@ async function openStock(t){
   const hs=own?own.s:((SH.s||{})[t]||[]), hd=own?own.d:(SH.dates||[]).slice(-hs.length), el=$("dhist");
   if(el){ const vals=hs.map((v,i)=>[hd[i],v]).filter(x=>x[1]!=null);
     el.innerHTML = `<h3>Score history <small>standard weights</small></h3>` + (vals.length<2 ? `<p class="empty">Scores are recorded every morning. This stock's history starts ${vals.length?new Date(vals[0][0]+"T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric"}):"with the next update"} and fills in from there.</p>` : histChart(vals)); }
-  fillFunds(t); fillShort(t); fillOutlook(t); fillValuation(t); fillProx(t); fillCycle(t);
+  fillFunds(t); fillShort(t); fillValuation(t); fillProx(t); fillCycle(t);
   if(!INS) INS = await getJSON("insiders.json") || {buys:[]};
   const buys=(INS.buys||[]).filter(b=>b[0]===t), di=$("dins");
   if(di) di.innerHTML = `<h3>Insider buying <small>last 90 days, open-market purchases (SEC Form 4)</small></h3>` + (buys.length ? `<div class="box boxlist"><ul class="list">${buys.slice(0,12).map(b=>`<li><span style="flex:1"><b>${esc(b[2])}</b> <span class="mut">${esc(b[3])}</span></span><span class="mut">${new Date(b[1]+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})}</span><span class="pt num">${fmt(b[4])} sh × ${usd(b[5])} = <b>${capf(b[4]*b[5])}</b></span></li>`).join("")}</ul></div>` : `<p class="empty">No open-market purchases by insiders in the last 90 days.</p>`);
@@ -902,26 +901,11 @@ async function openStock(t){
 const eps = v => v==null?"–":(v<0?"−":"")+"$"+Math.abs(v).toFixed(2);
 const chgWord = (now,old) => { if(now==null||old==null) return ""; if(Math.abs(now-old)<0.005) return `<span class="mut">unchanged</span>`;
   const up=now>old, p=Math.abs(old)>=0.05?` ${Math.abs((now-old)/Math.abs(old)*100).toFixed(1)}%`:""; return `<span class="${up?"up":"dn"}">${up?"up":"down"}${p}</span> from ${eps(old)}`; };
-// what analysts expect: consensus forecasts and how they moved, and the last four earnings surprises (Nasdaq; not part of the score)
-async function fillOutlook(t){
-  await needOutlook(); const el=$("dout"); if(!el||OPEN!==t) return;
-  const o=OUTLOOK.v?.[t], when=o?.d?dsDate(o.d):"";
-  const head=`<h3>What analysts expect <small>consensus forecasts, Nasdaq${when?", checked "+when:""} · not part of the score</small></h3>`;
-  if(!o){ el.innerHTML=head+`<p class="empty">Analyst estimates for this stock are being collected and should appear within a day.</p>`; return; }
-  if(!o.y){ el.innerHTML=head+`<p class="empty">No analyst estimates are published for this stock.</p>`; return; }
-  const [sig]=estSignal(t), sv=o.s||[], beats=sv.filter(x=>x[3]!=null&&x[3]>0).length;
-  const avg=sv.length?sv.reduce((a,x)=>a+(x[3]||0),0)/sv.length:null;
-  el.innerHTML=head+`<div class="box" style="padding:12px 14px">
-    <p style="margin:0;color:var(--soft)">${sig?`<span class="rt sm ${sig==="rising"?"r-steady":sig==="falling"?"r-choppy":"r-fair"}" style="margin-right:6px">Estimates ${sig}</span>`:""}For the fiscal year ending ${esc(o.fy||"")}, analysts expect <b>${eps(o.y[0])}</b> a share, ${chgWord(o.y[0],o.y[2])} a month ago.${o.q&&o.q[0]!=null?` For the quarter ending ${esc(o.fq||"")}: <b>${eps(o.q[0])}</b>, ${chgWord(o.q[0],o.q[2])} a month ago.`:""}</p>
-    ${sv.length?`<p style="margin:10px 0 6px;color:var(--soft)">Beat the forecast in <b>${beats} of the last ${sv.length}</b> quarters${avg!=null?`, by ${avg>=0?"":"−"}${Math.abs(avg).toFixed(1)}% on average`:""}.</p>
-    ${isPro()?`<div class="tbl"><table><thead><tr><th>Quarter</th><th class="n">Reported</th><th class="n">Expected</th><th class="n">Surprise</th></tr></thead><tbody>${sv.map(x=>`<tr><td>${esc(x[0])}</td><td class="n num">${eps(x[1])}</td><td class="n num">${eps(x[2])}</td><td class="n num ${x[3]>0?"up":x[3]<0?"dn":"mut"}">${x[3]==null?"–":pct(x[3],1)}</td></tr>`).join("")}</tbody></table></div>`:`<p class="mut" style="font-size:13px;margin:0">Quarter by quarter: reported, expected and surprise, with <a href="pricing" style="color:var(--brand-ink);font-weight:600;text-decoration:none">Keel Pro</a>${PROOPEN||ME&&ME.billing?"":" (coming soon)"}.</p>`}`:""}
-    <p class="mut" style="font-size:12px;margin:8px 0 0">Analysts' forecasts change as companies report and guide. Rising estimates have historically been one of the better-studied signals, but forecasts can be wrong.</p></div>`;
-}
 // valuation against its industry, all stocks and itself a year ago (stats.py)
 // What would change this rating (prox.py) and red flags from the filings (redflags.py). The public file
 // stocks/T/near.json has the summaries; each check's next step and the flag details come from the API, for Pro.
 const PROXN=["Earnings growth","Sales growth","Net margin","Free-cash-flow margin","Net debt to EBITDA","P/E","Change in share count"];
-const FLAGT=[["accruals","Profits backed by cash"],["beneish","Earnings manipulation"],["altman","Bankruptcy risk"],["dilution","Dilution"],["receivables","Receivables vs sales"],["debtdue","Debt due within a year"]];
+const FLAGT=[["accruals","Profits backed by cash"],["beneish","Beneish M-score"],["altman","Bankruptcy risk"],["dilution","Dilution"],["receivables","Receivables vs sales"],["debtdue","Debt due within a year"]];
 const proLink=what=>`<p class="mut" style="font-size:13px;margin:8px 0 0">${what}, with <a href="pricing" style="color:var(--brand-ink);font-weight:600;text-decoration:none">Keel Pro</a>${PROOPEN||ME&&ME.billing?"":" (coming soon)"}.</p>`;
 let PROD={};   // Pro detail per stock, from the API
 // The Keel Read: one plain sentence from fixed rules; the same rules as keel_read() in pages.py
@@ -1020,33 +1004,18 @@ async function fillProx(t){
   // Credit Mirror (credit.py): default risk read from the stock (Merton 1974; Bharath & Shumway 2008) against the junk-bond market
   const cm=$("dcredit");
   if(cm&&j.c){
-    const C=P&&P.credit, CM=P&&P.creditMarket;
+    const C=P&&P.credit;
     const XT={"very low":"the stock market sees almost no chance of default in the next year","low":"a small chance of default in the next year, well below what junk bonds are priced for","below junk average":"more risk than a solid borrower, but less than the average junk-rated company is priced for today","above junk average":"more default risk than the average junk-rated company is priced for today: a reason to look closely at its debt","no debt":"no debt on its latest balance sheet, so nothing to default on"};
     const pc=v=>v<0.01?"under 0.01%":v<1?v.toFixed(2)+"%":v>20?"above 20%":v.toFixed(1)+"%";   // the model ranks risk well but overstates exact odds for distressed companies
     const pro = C ? (C.dd==null?"":`<div class="box boxlist" style="margin-top:8px"><ul class="list">
         <li><span style="flex:1"><b>Distance to default</b> <span class="num">${C.dd.toFixed(1)}</span><br><span class="mut" style="font-size:13px">How many standard deviations the company's assets sit above its debt, a year out. Above 3 is comfortable; near 1 or below is fragile.</span></span></li>
-        <li><span style="flex:1"><b>One-year default probability</b> <span class="num ${j.c==="above junk average"?"dn":""}">${pc(C.pd)}</span><br><span class="mut" style="font-size:13px">Against ${CM?CM.hyPd.toFixed(1):"–"}% a year that junk bonds are priced for today (spread ${CM?CM.hy:"–"}% ÷ 60%)${C.vs!=null?`: ${C.vs<0.01?"a small fraction of":C.vs<1?`about ${Math.round(C.vs*100)}% of`:C.pd>20?"several times":`about ${C.vs.toFixed(1)}×`} the junk-bond rate`:""}.</span></span></li>
+        <li><span style="flex:1"><b>One-year default probability</b> <span class="num ${j.c==="above junk average"?"dn":""}">${pc(C.pd)}</span><br><span class="mut" style="font-size:13px">${j.c==="above junk average"?"Above":j.c==="no debt"?"Not comparable with":"Below"} the yearly default rate the junk-bond market is pricing today.</span></span></li>
         <li><span style="flex:1"><b>Inputs</b><br><span class="mut" style="font-size:13px">Debt that counts: $${fmt(Math.round(C.F/1e6))} million (due within a year + half the long-term debt) · debt ${C.lev}% of debt plus market value · stock volatility ${C.sE}% · past-year return ${C.mu>=0?"+":""}${C.mu}%.</span></span></li></ul></div>`)
       : proLink("The distance to default, the one-year probability and how it compares with the junk-bond market");
     cm.innerHTML=`<h3>Credit Mirror <small>default risk against the credit market · not part of the score</small></h3><div class="box boxlist"><ul class="list"><li><span>Default risk: <b>${esc(j.c)}</b>; ${XT[j.c]||""}.</span></li></ul></div>${pro}
       <p class="mut" style="font-size:12px;margin:6px 0 0">The stock is read as an option on the company's assets (Merton, 1974; Bharath and Shumway, 2008). A model reading for ranking risk, not a forecast.</p>`;
   } else cm?.remove();
-  fillFp(t, j, P); fillSur(t, j, P);
-}
-// Surprise Drift (surprise.py): post-earnings drift and analyst disagreement
-const SDS={"strong beat":"a <b>strong beat</b>, among the top 10% of surprises this season","beat":"a <b>beat</b>","in line":"<b>in line</b> with the forecast","miss":"a <b>miss</b>","strong miss":"a <b>strong miss</b>, among the bottom 10% of surprises this season"};
-const SDD={high:"<b>high</b> (top 20%): stocks analysts disagree on most have tended to do worse afterwards",low:"<b>low</b> (bottom 20%): analysts broadly agree",normal:"<b>normal</b>"};
-function fillSur(t, j, P){
-  const el=$("dsur"); if(!el) return; const l=j?.sd; if(!l||!(l[0]||l[2])){ el.remove(); return; }
-  const V=P&&P.surprise, money=v=>v==null?"–":(v<0?"−$":"$")+Math.abs(v).toFixed(2);
-  const free=[l[0]?`Last earnings report: ${SDS[l[0]]}. ${!l[0].startsWith("strong")?"Too small a surprise for the drift studies to say much.":l[1]?`${l[1]} of the 60 sessions left in which prices have tended to keep drifting the way of a large surprise.`:"The 60-session drift window has closed."}`:"", l[2]?`Analysts' disagreement about this year's earnings: ${SDD[l[2]]}.`:""].filter(Boolean);
-  const pro = V ? `<div class="box boxlist" style="margin-top:8px"><ul class="list">${V.su!=null?`
-      <li><span style="flex:1"><b>${esc(V.q)} quarter</b>, reported ${dshort(V.rep)}: ${money(V.eps)} a share against ${money(V.est)} expected (${pct(V.sp,1)})<br><span class="mut" style="font-size:13px">As a share of the price before the report, a bigger surprise than ${V.suP}% of this season's reports · beat in ${V.beats} of the last ${V.nq} quarters</span></span></li>
-      <li><span style="flex:1"><b>Market reaction</b> (report day and the next, against the S&amp;P 500): <b class="${V.react>=0?"up":"dn"}">${pct(V.react,1)}</b><br><b>Drift since</b>, ${V.day} session${V.day===1?"":"s"}: <b class="${V.drift>=0?"up":"dn"}">${pct(V.drift,1)}</b> against the S&amp;P 500</span></li>`:""}${V.disp!=null?`
-      <li><span style="flex:1"><b>Analysts' range for ${esc(V.fy)}</b>: ${money(V.lo)} to ${money(V.hi)} a share, consensus ${money(V.cons)}, ${V.n} analysts<br><span class="mut" style="font-size:13px">A spread of ${V.disp.toFixed(1)}% of the consensus, wider than ${V.dispP}% of stocks</span></span></li>`:""}</ul></div>`
-    : proLink("The size of the surprise, the market's reaction, the drift so far and the analysts' range");
-  el.innerHTML=`<h3>Surprise Drift <small>the last report and the analysts · not part of the score</small></h3><div class="box boxlist"><ul class="list">${free.map(x=>`<li><span>${x}</span></li>`).join("")}</ul></div>${pro}
-    <p class="mut" style="font-size:12px;margin:6px 0 0">Post-earnings drift (Bernard and Thomas, 1989) and analyst disagreement (Diether, Malloy and Scherbina, 2002): tendencies across many stocks, not a promise for one.</p>`;
+  fillFp(t, j, P);
 }
 // Macro Fingerprint (fingerprint.py): the stock's daily moves against rates, the dollar, oil and credit, beyond the market
 const FPN=["rates","dollar","oil","credit"], FPW={rates:"interest rates rise",dollar:"the dollar strengthens",oil:"oil prices rise",credit:"credit gets tighter (junk-bond spreads widen)"};
@@ -1294,32 +1263,30 @@ function renderRecord(){
   const last=ser.at(-1)||[null,0,0,0,0];
   const stat=(name,v,col)=>`<div class="box" style="padding:14px 16px"><span class="lab">${name}</span><div class="serif num" style="font-size:38px;color:${col}">${pct(v,1)}</div></div>`;
   $("view").innerHTML = `<div class="intro"><div><h1 class="serif">Does the score work? The record, in public.</h1>
-    <p>Every morning before the open we lock in the top 10% and bottom 10% of stocks by Keel Score, then track how they actually do, next to the S&amp;P 500. Nothing is back-filled, so the record can't benefit from hindsight. It started ${startTxt}.</p></div></div>
+    <p>Every morning before the open we lock in the top 10% and bottom 10% of stocks by Keel Score, then track how they do from that day's close, a price anyone reading the list could have traded at, next to the S&amp;P 500. Nothing is back-filled, so the record can't benefit from hindsight. It started ${startTxt}.${T?.reset?` <span class="mut">The first ${T.reset.sessions} session${T.reset.sessions===1?"":"s"} were measured from the close before each list was published, which a reader couldn't trade at, so the record was restarted on ${new Date(T.reset.date+"T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric"})}.</span>`:""}</p></div></div>
    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px" class="recstats">
     ${stat("Top 10% by Keel Score",last[1],"var(--teal)")}${stat("All scored stocks",last[3],"var(--soft)")}${stat("S&P 500 (SPY)",last[4],"var(--amb)")}${stat("Bottom 10%",last[2],"var(--coral)")}</div>
    <style>@media(max-width:800px){.recstats{grid-template-columns:repeat(2,minmax(0,1fr))!important}}</style>
    <section class="box sec"><h2>Cumulative return <small>equal-weighted, rebalanced daily, before trading costs</small></h2>
-    ${ser.length<2?`<p class="empty" style="padding:20px 0">Day one. The first picks are locked in (${fmt(T?.snap?.top?.length||0)} stocks in each group); the first result appears after the next session closes. Check back tomorrow, and every day after.</p>`:`<div style="position:relative;height:340px" id="recchart"></div><div class="mut" style="display:flex;gap:18px;flex-wrap:wrap;font-size:13px;margin-top:8px"><span><b style="color:var(--teal)">━</b> Top 10%</span><span><b style="color:var(--soft)">━</b> All scored</span><span><b style="color:var(--amb)">━</b> S&amp;P 500</span><span><b style="color:var(--coral)">━</b> Bottom 10%</span></div>`}</section>
+    ${ser.length<2?`<p class="empty" style="padding:20px 0">The first groups are locked in (${fmt(T?.snap?.top?.length||0)} stocks in each group). Each is held from the close of the day it is published, so the first result appears two sessions after the start. Check back each morning.</p>`:`<div style="position:relative;height:340px" id="recchart"></div><div class="mut" style="display:flex;gap:18px;flex-wrap:wrap;font-size:13px;margin-top:8px"><span><b style="color:var(--teal)">━</b> Top 10%</span><span><b style="color:var(--soft)">━</b> All scored</span><span><b style="color:var(--amb)">━</b> S&amp;P 500</span><span><b style="color:var(--coral)">━</b> Bottom 10%</span></div>`}</section>
    ${gradeRecord(T)}
    <section class="box sec" id="lensrec"></section>
-   <div class="grid2"><section class="box sec"><h2>Today's top picks <small>the highest-scored stocks this morning</small></h2><ul class="list">${(T?.topNow||[]).map(t=>stockLine(t)).join("")||`<li class="empty">Appears after the first morning update.</li>`}</ul></section>
-    <section class="box sec"><h2>The rules</h2><ul class="list" style="font-size:14px;color:var(--soft)"><li>Picks are made from the standard Keel Score, before the market opens, using only data available then.</li><li>Returns come from official closing prices: each pick is held for one session, then the groups are rebuilt.</li><li>Every stock in a group counts equally. No trading costs or taxes are taken off.</li><li>Past results don't promise future ones. This is a public experiment, not investment advice.</li></ul></section></div>`;
+   <div class="grid2"><section class="box sec"><h2>Today's top 10% <small>the highest-scored stocks this morning, not a recommendation</small></h2><ul class="list">${(T?.topNow||[]).map(t=>stockLine(t)).join("")||`<li class="empty">Appears after the first morning update.</li>`}</ul></section>
+    <section class="box sec"><h2>The rules</h2><ul class="list" style="font-size:14px;color:var(--soft)"><li>Groups are made from the standard Keel Score, before the market opens, using only data available then.</li><li>Returns come from official closing prices: each group is held from the close of the day it is published to the next close, then the groups are rebuilt.</li><li>Every stock in a group counts equally. No trading costs or taxes are taken off.</li><li>Past results don't promise future ones. This is a public experiment, not investment advice.</li></ul></section></div>`;
   if(ser.length>=2) drawRecord();
   fillLensRec();
 }
-// The Proving Ground: each lens's own forward record (compass.json, drift.json), next to the score's
+// The Proving Ground: each lens's own forward record (compass.json), next to the score's
 async function fillLensRec(){
-  const [C,D]=await Promise.all([getJSON("compass.json",true),getJSON("drift.json",true)]); const el=$("lensrec"); if(!el) return;
+  const C=await getJSON("compass.json",true); const el=$("lensrec"); if(!el) return;
   const rows=[], since=d=>d?new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"}):"";
   const add=(lens,grp,ser,k,ka)=>{ const l=ser?.at(-1); if(!l) return; const n=ser.length-1;
     rows.push(`<tr><td><b>${lens}</b><span class="mut grn">${grp}</span></td><td class="num">${n?`<span class="${l[k]>=0?"up":"dn"}">${pct(l[k],2)}</span>`:"–"}</td><td class="num">${n?`<b class="${l[k]-l[ka]>=0?"up":"dn"}">${l[k]-l[ka]>=0?"+":"−"}${Math.abs(l[k]-l[ka]).toFixed(2)}</b>`:"–"}</td><td class="num mut">${n?`${n} since ${since(ser[0][0])}`:`starts ${since(ser[0][0])}`}</td></tr>`); };
-  const cs=C?.rec?.series, ds=D?.rec?.series;
+  const cs=C?.rec?.series;
   add("Cycle Compass","stocks in the favoured sectors",cs,1,2);
-  add("Surprise Drift","strong beats, inside the window",ds,1,5); add("Surprise Drift","strong misses, inside the window",ds,2,5);
-  add("Surprise Drift","high analyst disagreement",ds,3,5); add("Surprise Drift","low analyst disagreement",ds,4,5);
   el.innerHTML=`<h2>The Proving Ground <small>each lens's own record, before any can join the score</small></h2>
    ${rows.length?`<div class="tbl"><table class="gr"><thead><tr><th>Lens and group</th><th class="num">Return</th><th class="num">vs all stocks</th><th class="num">Sessions</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`:`<p class="empty" style="padding:14px 0">The lens records start with the next morning update.</p>`}
-   <p class="mut" style="font-size:13px;margin-top:10px">Same rules as above: groups locked in before the open, equal weights, one session at a time, no costs, nothing back-filled. "vs all stocks" is in percentage points. A lens joins the Keel Score only after a full year of this record, announced in advance (<a href="methodology#lenses">the rules</a>).</p>`;
+   <p class="mut" style="font-size:13px;margin-top:10px">Same rules as above: groups locked in before the open and held from that day's close, equal weights, one session at a time, no costs, nothing back-filled. "vs all stocks" is in percentage points. A lens joins the Keel Score only after a full year of this record, announced in advance (<a href="methodology#lenses">the rules</a>).</p>`;
 }
 // B5: each grade's own record, forward only: A-grade stocks against F-grade stocks on the same check
 function gradeRecord(T){
@@ -1329,7 +1296,7 @@ function gradeRecord(T){
    : ser.length<2 ? `<p class="empty" style="padding:14px 0">The first groups are locked in (since ${since}); results appear after the next session closes.</p>`
    : `<div class="tbl"><table class="gr"><thead><tr><th>Grade</th><th class="num">Graded A</th><th class="num">Graded F</th><th class="num">Gap</th></tr></thead><tbody>${names.map((n,i)=>{ const a=last[keys.indexOf(i+"A")+1], f=last[keys.indexOf(i+"F")+1], d=a-f;
        return `<tr><td>${n}<span class="mut grn">${fmt(C.n?.[i+"A"]||0)} vs ${fmt(C.n?.[i+"F"]||0)} stocks</span></td><td class="num" style="color:${a>=0?"var(--teal)":"var(--coral)"}">${pct(a,2)}</td><td class="num" style="color:${f>=0?"var(--teal)":"var(--coral)"}">${pct(f,2)}</td><td class="num"><b style="color:${d>=0?"var(--teal)":"var(--coral)"}">${d>=0?"+":"−"}${Math.abs(d).toFixed(2)}</b></td></tr>`; }).join("")}</tbody></table></div>
-     <p class="mut" style="font-size:13px;margin-top:10px">Gap is in percentage points. ${ser.length-1} session${ser.length===2?"":"s"} since ${since}. Same rules as the main record: groups locked in before the open, equal weights, one session at a time, no costs. A few weeks of results say little; this table is here so you can watch each grade earn its place, or not.</p>`;
+     <p class="mut" style="font-size:13px;margin-top:10px">Gap is in percentage points. ${ser.length-1} session${ser.length===2?"":"s"} since ${since}. Same rules as the main record: groups locked in before the open and held from that day's close, equal weights, one session at a time, no costs. A few weeks of results say little; this table is here so you can watch each grade earn its place, or not.</p>`;
   return `<section class="box sec"><h2>Each grade's own record <small>does each part of the score work on its own?</small></h2>${body}</section>`;
 }
 function drawRecord(){
@@ -1392,28 +1359,28 @@ function checkPortfolio(){
     <section class="box sec"><h2>Sector mix</h2>${secs.map(([k,v])=>`<div style="display:grid;grid-template-columns:150px minmax(0,1fr) 44px;gap:10px;align-items:center;margin:6px 0;font-size:14px"><span>${esc(k)}</span><div style="height:10px;background:var(--card2);border-radius:5px"><div style="height:100%;width:${v*100}%;background:${v>.4?"var(--amb)":"var(--teal)"};border-radius:5px"></div></div><span class="num mut" style="text-align:right">${Math.round(v*100)}%</span></div>`).join("")}</section>
     <section class="box sec"><h2>Weakest links <small>and higher-rated stocks in the same industry</small></h2>${weak.length?weak.map(x=>`<div style="margin-bottom:12px"><ul class="list">${stockLine(x.s.t)}</ul>${better(x).length?`<p class="mut" style="font-size:13px;margin:4px 0 2px">Higher-rated in ${esc(x.s.i)}:</p><ul class="list">${better(x).map(o=>stockLine(o.t)).join("")}</ul>`:""}</div>`).join(""):`<p class="empty">Nothing rated below Sound. Nice.</p>`}</section>
     <section class="box sec"><h2>Coming up and worth knowing</h2><ul class="list">${earn.map(x=>stockLine(x.s.t,`<span class="tags"><span class="warn">${earnShort(x.s)}</span></span>`)).join("")}${ins.map(x=>stockLine(x.s.t,`<span class="tags"><span class="hot">Insiders bought ${capf(x.s.ins[1])}</span></span>`)).join("")}${!earn.length&&!ins.length?`<li class="empty">No earnings dates or insider buying among your holdings.</li>`:""}</ul></section></div>
-   <div class="grid2" style="margin-top:14px" id="pfx">${["Diversification and risk","Dividend income","Overlap with ETFs","What analysts expect","Hidden economic bets"].map((h,i)=>`<section class="box sec" id="pfx${i}"${i===4?' style="grid-column:1/-1"':""}><h2>${h}</h2><p class="empty">Loading…</p></section>`).join("")}</div>
+   <div class="grid2" style="margin-top:14px" id="pfx">${["Diversification and risk","Dividend income","Overlap with ETFs","Hidden economic bets"].map((h,i)=>`<section class="box sec" id="pfx${i}"${i===4?' style="grid-column:1/-1"':""}><h2>${h}</h2><p class="empty">Loading…</p></section>`).join("")}</div>
    <p class="mut" style="font-size:12px;margin-top:10px">A screen of public numbers, not investment advice. Consider your own goals, taxes and time horizon before changing anything.</p>`;
   if(isPro()) fillXray(rows, haveVal, haveVal?tot:null);
   else $("pfx").innerHTML=`<section class="box sec" style="grid-column:1/-1"><h2>Portfolio X-ray <span class="rt sm r-flag" style="margin-left:6px">Pro</span></h2>
-    <p style="margin:0;color:var(--soft)">How your holdings move together and with the market, what they pay you in dividends, how much each ETF already overlaps with them, and where analysts are raising or cutting forecasts. Part of <a href="pricing" style="color:var(--brand-ink);font-weight:600;text-decoration:none">Keel Pro</a>${PROOPEN||ME&&ME.billing?"":", coming soon"}.</p></section>`;
+    <p style="margin:0;color:var(--soft)">How your holdings move together and with the market, what they pay you in dividends, how much each ETF already overlaps with them, and which economic forces they lean on. Part of <a href="pricing" style="color:var(--brand-ink);font-weight:600;text-decoration:none">Keel Pro</a>${PROOPEN||ME&&ME.billing?"":", coming soon"}.</p></section>`;
 }
-// ---------- portfolio X-ray: risk, income, overlap with ETFs, analysts' estimates ----------
+// ---------- portfolio X-ray: risk, income, overlap with ETFs, hidden economic bets ----------
 let ETFH=null;
 const needEtfHold = () => ETFH ? Promise.resolve(ETFH) : Promise.all([getJSON("etf_holdings.json",true), ETFS?Promise.resolve(ETFS):getJSON("etfs.json",true)]).then(([h,e])=>{ ETFH=h||{}; ETFS=ETFS||e; return ETFH; });
 async function fillXray(rows, haveVal, total){
   const set=(i,html)=>{ const el=$("pfx"+i); if(el) el.innerHTML=el.querySelector("h2").outerHTML+html; };
-  // 5. hidden economic bets: the holdings' Macro Fingerprints, weighted, against the average stock
+  // 4. hidden economic bets: the holdings' Macro Fingerprints, weighted, against the average stock
   acctAPI("fingerprints?t="+encodeURIComponent(rows.map(x=>x.s.t).join(","))).then(R=>{
     const have=rows.filter(x=>R.v?.[x.s.t]), cover=have.reduce((a,x)=>a+x.w,0);
-    if(!have.length){ set(4,`<p class="empty">Not enough daily history for these holdings yet.</p>`); return; }
+    if(!have.length){ set(3,`<p class="empty">Not enough daily history for these holdings yet.</p>`); return; }
     const ex=FPN.map((n,i)=>have.reduce((a,x)=>a+x.w/cover*R.v[x.s.t][i][0],0));
     const big=FPN.map((n,i)=>({n,i,v:ex[i],d:ex[i]-(R.avg?.[i]||0)})).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d));
     const who=i=>have.map(x=>({x,c:x.w/cover*R.v[x.s.t][i][0]})).sort((a,b)=>Math.abs(b.c)-Math.abs(a.c)).slice(0,2).map(o=>o.x.s.t).join(", ");
-    set(4,`<p style="margin:0 0 8px;color:var(--soft)">Where your portfolio differs most from the average stock is <b>${big[0].n==="credit"?"credit conditions":big[0].n==="rates"?"interest rates":big[0].n==="oil"?"oil":"the dollar"}</b>: when ${FPS[big[0].n]}, it has tended to move <b>${pct(big[0].v,1)}</b> beyond the market, against ${pct(R.avg?.[big[0].i]||0,1)} for the average stock. Most of that comes from ${esc(who(big[0].i))}.</p>
+    set(3,`<p style="margin:0 0 8px;color:var(--soft)">Where your portfolio differs most from the average stock is <b>${big[0].n==="credit"?"credit conditions":big[0].n==="rates"?"interest rates":big[0].n==="oil"?"oil":"the dollar"}</b>: when ${FPS[big[0].n]}, it has tended to move <b>${pct(big[0].v,1)}</b> beyond the market, against ${pct(R.avg?.[big[0].i]||0,1)} for the average stock. Most of that comes from ${esc(who(big[0].i))}.</p>
       <ul class="list">${FPN.map((n,i)=>`<li><span style="flex:1">${FPM[n]}<br><span class="mut" style="font-size:13px">average stock ${pct(R.avg?.[i]||0,1)} · most from ${esc(who(i))}</span></span><b class="num ${fpc(ex[i])}">${pct(ex[i],1)}</b></li>`).join("")}</ul>
       <p class="mut" style="font-size:12px;margin:8px 0 0">Each holding's Macro Fingerprint, weighted by your holdings (${Math.round(cover*100)}% of the portfolio has one). Estimated from a year of daily moves: direction and size, not a forecast.</p>`);
-  }).catch(()=>set(4,`<p class="empty">Couldn't load this just now.</p>`));
+  }).catch(()=>set(3,`<p class="empty">Couldn't load this just now.</p>`));
   const line=x=>stockLine(x.s.t,`<span class="num mut">${Math.round(x.w*100)}%</span>`);
   // 1. diversification and risk: one-factor estimate from the last year of daily prices (stats.json)
   needStats().then(()=>{
@@ -1445,15 +1412,6 @@ async function fillXray(rows, haveVal, total){
     set(2,res.length?`<p style="margin:0 0 8px;color:var(--soft)">How much of your portfolio each fund also holds, in the same proportion.</p><ul class="list">${res.slice(0,5).map(([t,o,n])=>`<li><a href="etfs/${encodeURIComponent(t)}/" style="flex:1;min-width:0;color:var(--ink);font-weight:600;text-decoration:none">${esc(t)} <span class="mut" style="font-weight:400">${esc(n)}</span></a><span class="num"><b>${Math.round(o*100)}%</b></span></li>`).join("")}</ul>
       <p class="mut" style="font-size:12px;margin:8px 0 0">${res[0][1]>=.5?`More than half your portfolio is already in ${esc(res[0][0])}: owning both mostly doubles up. `:""}From each fund's latest SEC holdings report.</p>`
       :`<p class="empty">Your holdings overlap less than 1% with the ETFs Keel covers.</p>`);
-  });
-  // 4. what analysts expect for the holdings (outlook.json)
-  needOutlook().then(()=>{
-    const sig=rows.map(x=>({x, s:estSignal(x.s.t)})), up=sig.filter(p=>p.s[0]==="rising"), dn=sig.filter(p=>p.s[0]==="falling"), known=sig.filter(p=>p.s[0]);
-    if(!known.length){ set(3,`<p class="empty">Analyst estimates for these holdings are still being collected.</p>`); return; }
-    const share=L=>Math.round(L.reduce((a,p)=>a+p.x.w,0)*100);
-    set(3,`<p style="margin:0 0 8px;color:var(--soft)">Over the past month analysts raised full-year forecasts for <b>${up.length}</b> holding${up.length===1?"":"s"} (${share(up)}% of the portfolio) and cut them for <b>${dn.length}</b> (${share(dn)}%).</p>
-      <ul class="list">${[...up,...dn].sort((a,b)=>Math.abs(b.s[1]||0)-Math.abs(a.s[1]||0)).slice(0,6).map(p=>stockLine(p.x.s.t,`<span class="num ${p.s[0]==="rising"?"up":"dn"}">${p.s[1]!=null?pct(p.s[1],1):p.s[0]}</span>`)).join("")}</ul>
-      <p class="mut" style="font-size:12px;margin:8px 0 0">${known.length} of ${rows.length} holdings have estimates (Nasdaq). Forecasts change and can be wrong.</p>`);
   });
 }
 
@@ -1529,7 +1487,8 @@ function renderCrypto(){
    <ul class="cards">${C.coins.map(c=>`<li class="box card" data-coin="${esc(c.sym)}" tabindex="0"><div class="ch">${logo(c.sym,0,1)}<div><div class="tk">${esc(c.sym)}</div><div class="co">${esc(c.name)} · #${c.rank}</div></div><div class="pr"><b class="num">${usd(c.px)}</b>${chgSpan(c.d1)} <span class="mut" style="font-size:12px">24h</span></div></div>
      <div class="sc"><div class="ring" style="width:60px;height:60px"><span class="g${tgrade(c.passed)}" style="font-size:34px"><i>${tgrade(c.passed)}</i></span></div><div><b>Trend grade</b><div class="t2">${c.passed!=null?`${c.passed} of 14 chart checks pass · ${TRENDTXT[TREND(c.passed)]}`:"Not enough price history"}</div></div></div>
      <div class="sp"><div class="l"><span>6 months</span>${c.r6!=null?`<span class="num ${c.r6>=0?"up":"dn"}">${pct(c.r6,1)}</span>`:""}</div><div class="spark">${sparkSVG(c.spark,"c"+c.sym)}</div></div>
-     <div class="tags"><span>${capf(c.cap)}</span><span>7d ${pct(c.d7,1)}</span><span>30d ${pct(c.d30,1)}</span>${c.ath!=null?`<span>${pct(c.ath,0)} from record high</span>`:""}${c.rsi!=null?`<span>RSI ${Math.round(c.rsi)}</span>`:""}</div></li>`).join("")}</ul>`;
+     <div class="tags"><span>${capf(c.cap)}</span><span>7d ${pct(c.d7,1)}</span><span>30d ${pct(c.d30,1)}</span>${c.ath!=null?`<span>${pct(c.ath,0)} from record high</span>`:""}${c.rsi!=null?`<span>RSI ${Math.round(c.rsi)}</span>`:""}</div></li>`).join("")}</ul>
+   <p class="mut" style="font-size:12px;margin:12px 0 0">Data provided by <a href="https://www.coingecko.com" target="_blank" rel="noopener" style="color:var(--brand-ink)">CoinGecko</a>; daily history from Coinbase.</p>`;
 }
 function openCoin(sym){
   const c=CRYPTO?.coins?.find(x=>x.sym===sym); if(!c) return;
@@ -2027,7 +1986,7 @@ function renderAbout(){
   <div style="display:grid;gap:14px">
   ${sec("sources","Data sources",`<p>Keel uses only public, free sources, and shows how old every number is. Prices can be delayed by up to 15 minutes, sometimes more when GitHub's scheduler runs late.</p>
     <div class="tbl" style="margin-top:10px"><table><thead><tr><th>Source</th><th>What Keel takes</th><th>How often</th></tr></thead><tbody>${src.map(r=>`<tr><td><b>${r[0]}</b><br><span class="mut">${r[2]}</span></td><td style="white-space:normal">${r[1]}</td><td style="white-space:normal">${r[3]}</td></tr>`).join("")}</tbody></table></div>
-    <p style="margin-top:12px">The S&amp;P 500 is shown through the SPDR S&amp;P 500 ETF (SPY). Company icons and names belong to their owners and are shown only to identify each company; Keel isn't affiliated with any of them.</p>`)}
+    <p style="margin-top:12px">This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Crypto data provided by CoinGecko. The S&amp;P 500 is shown through the SPDR S&amp;P 500 ETF (SPY). Company icons and names belong to their owners and are shown only to identify each company; Keel isn't affiliated with any of them.</p>`)}
   ${sec("terms","Terms of use",`<p>Keel publishes general research from public data, not personalized investment advice, and isn't a broker: it never holds money or places trades. You decide what to do with it. Pro renews until you cancel, and you can cancel online anytime.</p><p style="margin-top:8px"><a href="terms">Read the Terms of Service ›</a> · <a href="disclaimer">Disclaimer ›</a></p>`)}
   ${sec("privacy","Privacy",`<ul><li><b>No account needed.</b> Without one, your watchlist, weights, filters and paper portfolio stay in this browser, and the portfolio check-up runs entirely on your device.</li><li><b>With an account,</b> Keel keeps your email address and what you choose to save. Stripe handles payments; Keel never sees card numbers.</li><li><b>No ads, never sold.</b> Keel measures visits with Google Analytics, with its advertising features off; you can turn it off on the Privacy page.</li></ul><p style="margin-top:8px"><a href="privacy">Read the Privacy Policy ›</a></p>`)}
   ${sec("support","Support",`<p>Found a wrong number, a missing company or a bug? <a href="contact">Send us a message</a> or write to <a href="mailto:info@keelratings.com">info@keelratings.com</a> with the ticker and what you expected.</p>
@@ -2211,7 +2170,6 @@ function parseScreen(q){
   if(has(/ (dividends?|income|yield|yielding|payers?) /)){ f.div=true; said.push("pays dividends"); if(!f.sort) f.sort="dy"; }
   if(has(/ (funds? buying|institutions? buying|institutional buying|smart money|funds piling) /)){ f.fb=true; said.push("funds buying"); }
   if(has(/ (shorted|short selling|short squeeze|shorts piling|bears) /)){ f.sr=true; said.push("short selling rising"); }
-  if(has(/ (estimates? (rising|up|raised)|rising estimates|upward revisions|revisions up|analysts? raising) /)){ f.est=true; said.push("estimates rising"); }
   if(has(/ (cheap (for|vs|versus) (its|their) (industry|peers)|cheaper than (its |their )?peers|undervalued vs peers) /)){ f.cheap=true; said.push("cheap for its industry"); }
   for(const [re,k,n] of [[/ (quality|compounders?|best businesses) /,"quality","quality compounders"],[/ (dividend growers?|raising dividends?|aristocrats?) /,"dividend_growers","dividend growers"],[/ (high income|high yield|income stocks) /,"income","high income"],[/ (low volatility|low vol|steady movers?|calm|defensive|safe) /,"low_volatility","steady movers"],[/ (cash rich|net cash|no debt) /,"net_cash","cash-rich"],[/ (buybacks?|buying back|repurchases?) /,"buybacks","buying back shares"],[/ (turnarounds?|recovering|back to profit) /,"turnaround","turnarounds"],[/ (risky|speculative|high risk|volatile) /,"high_risk","higher risk"]])
     if(has(re)){ f.style=k; said.push(n); if(k==="income"||k==="dividend_growers"){ delete f.div; } break; }

@@ -2,11 +2,13 @@
 Keel track record: how the highest- and lowest-scored stocks actually did afterwards.
 
 Every morning, before the open, we note the top 10% and bottom 10% of stocks by Keel Score
-(scored on data up to the previous close). The next morning we look up how each of those
-stocks did over that session, from official closing prices, and add the average to a running
-total next to the S&P 500 (SPY) and the average of all scored stocks. Equal weights, no
-trading costs. Nothing is back-filled: the record starts the day the site does, so it can
-never benefit from hindsight.
+(scored on data up to the previous close). Each list is held from the close of the session it
+is published in (a price a reader could actually trade at) to the next close, and the average
+is added to a running total next to the S&P 500 (SPY) and the average of all scored stocks.
+Equal weights, no trading costs. Nothing is back-filled.
+Method 2 (Dec 13, 2026): until then a list was measured from the close before it was published,
+which counted an overnight move no reader could get; the record was restarted, and TR["reset"]
+says so on the page.
 
 Also keeps each stock's score for the last 260 mornings, about a year (score history and "what changed").
 """
@@ -24,27 +26,40 @@ def load(p, empty):
     except Exception:
         return empty
 
+METHOD = 2   # held from the first close after publication (see the note above)
+
+def _avg(H, a, b, tickers):
+    rs = []
+    for t in tickers:
+        c = H["c"].get(t)
+        if c and c[a] and c[b]:
+            rs.append(c[b] / c[a] - 1)
+    return sum(rs) / len(rs) if rs else 0.0
+
 def update(TR, SH, scores, H, day):
-    """scores: {ticker: score} this morning. H: price history (with `day`'s closes). day: last session."""
+    """scores: {ticker: score} this morning. H: price history (with `day`'s closes). day: last session.
+    TR["snap"]: the list made this morning (published before `day`'s next session); TR["held"]: the list being held,
+    from the close of the session it was published in ("start") to the next close."""
     dates = H["dates"]
     idx = {d: i for i, d in enumerate(dates)}
+    if TR.get("method") != METHOD:
+        old = TR.get("series") or []
+        TR["reset"] = {"date": day, "from": TR.get("start"), "sessions": max(0, len(old) - 1)} if len(old) > 1 else None
+        TR["series"] = []; TR["method"] = METHOD
+        for k_ in ("start", "held"): TR.pop(k_, None)
     snap = TR.get("snap")
-    if snap and snap["date"] in idx and day in idx and day > snap["date"]:
-        a, b = idx[snap["date"]], idx[day]
-        def ret(tickers):
-            rs = []
-            for t in tickers:
-                c = H["c"].get(t)
-                if c and c[a] and c[b]:
-                    rs.append(c[b] / c[a] - 1)
-            return sum(rs) / len(rs) if rs else 0.0
-        r = {"top": ret(snap["top"]), "bottom": ret(snap["bottom"]), "all": ret(snap["all"]), "spy": ret(["SPY"])}
-        last = TR["series"][-1] if TR["series"] else [snap["date"], 0, 0, 0, 0]
-        cum = [round(((1 + last[i + 1] / 100) * (1 + r[k]) - 1) * 100, 3) for i, k in enumerate(("top", "bottom", "all", "spy"))]
-        TR["series"].append([day] + cum)
-    if not TR.get("series"):
-        TR["series"] = [[day, 0, 0, 0, 0]]
-        TR["start"] = day
+    if snap and snap["date"] != day and day in idx:
+        held = TR.get("held")
+        if held and held["start"] in idx and idx[day] > idx[held["start"]]:
+            a, b = idx[held["start"]], idx[day]
+            r = {"top": _avg(H, a, b, held["top"]), "bottom": _avg(H, a, b, held["bottom"]), "all": _avg(H, a, b, held["all"]), "spy": _avg(H, a, b, ["SPY"])}
+            last = TR["series"][-1]
+            TR["series"].append([day] + [round(((1 + last[i + 1] / 100) * (1 + r[k_]) - 1) * 100, 3) for i, k_ in enumerate(("top", "bottom", "all", "spy"))])
+        # the list made after snap["date"] was on the site during the session that has just closed: hold it from that close
+        TR["held"] = {"start": day, "top": snap["top"], "bottom": snap["bottom"], "all": snap["all"]}
+        if not TR.get("series"):
+            TR["series"] = [[day, 0, 0, 0, 0]]
+            TR["start"] = day
     ranked = sorted(scores, key=lambda t: -scores[t])
     k = max(1, len(ranked) // 10)
     if not snap or snap["date"] != day:
@@ -68,7 +83,7 @@ def update(TR, SH, scores, H, day):
 
 # ---------- each grade's live record (B5): forward only, started the first morning it ran ----------
 # TR["chk"] = {"start": day, "keys": ["0A","0F",...], "series": [[day, cum%...]], "n": {key: stocks in the group}}
-# chksnap.json = {"snap": {"date": day, "g": {key: [tickers]}}}
+# chksnap.json = {"snap": {"date": day, "g": {key: [tickers]}}, "held": {"start": session, "g": ...}} (same holding rule as update())
 GRADE_NAMES = ["Value", "Growth", "Profit", "Health", "Momentum"]
 CHK_KEYS = [f"{i}{g}" for i in range(5) for g in ("A", "F")]
 
@@ -78,19 +93,19 @@ def update_checks(TR, S, H, day, CS):
     dates = H["dates"]; idx = {d: i for i, d in enumerate(dates)}
     C = TR.setdefault("chk", {})
     C["keys"] = CHK_KEYS
+    if C.get("method") != METHOD:
+        C["series"] = []; C["method"] = METHOD; C.pop("start", None); CS.pop("held", None)
     snap = CS.get("snap")
-    if snap and snap["date"] in idx and day in idx and day > snap["date"]:
-        a, b = idx[snap["date"]], idx[day]
-        last = C["series"][-1] if C.get("series") else [snap["date"]] + [0] * len(CHK_KEYS)
-        row = [day]
-        for j, k in enumerate(CHK_KEYS):
-            rs = [H["c"][t][b] / H["c"][t][a] - 1 for t in snap["g"].get(k, []) if H["c"].get(t) and H["c"][t][a] and H["c"][t][b]]
-            r = sum(rs) / len(rs) if rs else 0.0
-            row.append(round(((1 + last[j + 1] / 100) * (1 + r) - 1) * 100, 3))
-        C.setdefault("series", []).append(row)
-    if not C.get("series"):
-        C["series"] = [[day] + [0] * len(CHK_KEYS)]
-        C["start"] = day
+    if snap and snap["date"] != day and day in idx:
+        held = CS.get("held")
+        if held and held["start"] in idx and idx[day] > idx[held["start"]]:
+            a, b = idx[held["start"]], idx[day]
+            last = C["series"][-1]
+            C["series"].append([day] + [round(((1 + last[j + 1] / 100) * (1 + _avg(H, a, b, held["g"].get(k, []))) - 1) * 100, 3) for j, k in enumerate(CHK_KEYS)])
+        CS["held"] = {"start": day, "g": snap["g"]}
+        if not C.get("series"):
+            C["series"] = [[day] + [0] * len(CHK_KEYS)]
+            C["start"] = day
     if not snap or snap["date"] != day:
         g = {k: [] for k in CHK_KEYS}
         for r in S["rows"]:

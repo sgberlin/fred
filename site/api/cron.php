@@ -361,12 +361,10 @@ function pro_pitch(array $u, array $pic, bool $alone = false): array {
         . $li('Insider Conviction.', 'Cluster buying, and which purchases break the buyer\'s own pattern.')
         . $li('Credit Mirror.', 'Each company\'s default risk read from its stock price, against what the junk-bond market charges today.')
         . $li('Fault Lines: red flags from the filings.', 'Six classic warning tests, from earnings quality to bankruptcy risk, each with its numbers and the filing.')
-        . $li('Portfolio X-ray.', 'Your yearly dividend income, how much of an index fund you already own, how your holdings move together, and where analysts are raising or cutting forecasts.')
-        . $li('Earnings, quarter by quarter.', 'Each company\'s reports against what analysts expected, for the stocks analysts cover.')
+        . $li('Portfolio X-ray.', 'Your yearly dividend income, how much of an index fund you already own, how your holdings move together, and the economic forces they lean on.')
         . $li('Alerts that work for you.', 'Rating changes on all your stocks, price targets, insider buying, earnings dates, stocks that newly match your saved screens, and stocks about to change rating.')
         . $li('The full Monday briefing.', 'Where funds are buying and the largest insider purchases each week.')
-        . '</table>'
-        . $img('earnings', $href);
+        . '</table>';
     if ($open) {
         $deal = founding_for($u)
             ? 'Founding price' . ($until ? ' until ' . (new DateTime($until))->format('F j') : '') . ': <b>$' . PRO_FOUNDING . ' a year</b> instead of $' . PRO_YEAR . ', kept for as long as you stay subscribed. Or $' . PRO_MONTH . ' a month.'
@@ -380,7 +378,7 @@ function pro_pitch(array $u, array $pic, bool $alone = false): array {
     $h .= '<table role="presentation" class="sum" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 0;background:#f6f1e6;border-radius:12px"><tr><td class="soft" style="padding:14px 16px;font-size:15px;color:#3a4356">' . $deal . '</td></tr></table>'
         . button($href, $cta) . ($note ? email_note($note) : '');
     $t = "\n" . ($open ? 'KEEL PRO IS OPEN' : 'COMING SOON: KEEL PRO') . "\nFree Keel shows you every score. Pro shows you what the scores mean for your own money.\n"
-        . "- Portfolio X-ray: dividend income, index-fund overlap, how your holdings move together, analysts' forecasts\n- Earnings, quarter by quarter, against forecasts\n"
+        . "- Portfolio X-ray: dividend income, index-fund overlap, how your holdings move together, economic exposures\n"
         . "- Alerts: rating changes on all your stocks, price targets, insider buying, earnings, saved-screen matches\n- The full Monday briefing\n"
         . strip_tags(html_entity_decode($deal, ENT_QUOTES)) . "\n$cta: $href\n";
     return [$h, $t];

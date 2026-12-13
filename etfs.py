@@ -160,7 +160,7 @@ def etf_quotes(syms):
     for i in range(0, len(syms), 20):
         part = "&".join("symbol=" + urllib.parse.quote(s.lower() + "|etf") for s in syms[i:i + 20])
         try:
-            req = urllib.request.Request("https://api.nasdaq.com/api/quote/watchlist?" + part, headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"})
+            req = urllib.request.Request("https://api.nasdaq.com/api/quote/watchlist?" + part, headers={"User-Agent": "KeelRatings/1.0 (+https://keelratings.com; info@keelratings.com)", "Accept": "application/json"})
             with urllib.request.urlopen(req, timeout=30) as r:
                 d = json.loads(r.read())
             for q in d.get("data") or []:
