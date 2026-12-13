@@ -384,7 +384,7 @@ a{color:var(--brand-ink)}
 main.wrap{padding-top:clamp(36px,5vw,64px);padding-bottom:80px}h1{font:400 clamp(36px,5vw,56px)/1.05 "Instrument Serif",Georgia,serif;margin:0 0 10px;letter-spacing:-.01em;text-wrap:balance}h2,h3{text-wrap:balance}p,li,dd,td{text-wrap:pretty}a{text-decoration:none}a:not([class]):hover{color:var(--ink)}
 h2{font-size:18px;margin:28px 0 10px}
 h1 .lg{width:44px;height:44px;border-radius:11px;background:#fff;object-fit:contain;vertical-align:-6px;margin-right:12px;box-shadow:inset 0 0 0 1px var(--line)}.mut{color:var(--mut)}.up{color:var(--teal)}.dn{color:var(--coral)}.num{font-variant-numeric:tabular-nums}
-.hero{display:flex;gap:22px;align-items:center;flex-wrap:wrap;margin-top:18px}.hero>div:last-child{flex:1 1 200px;min-width:0}
+.kread{margin:16px 0 0;padding:12px 16px;border:1px solid var(--line);border-left:3px solid var(--brand);border-radius:12px;background:var(--card);font-size:15.5px;line-height:1.5;max-width:880px;text-wrap:pretty}.kread b{display:block;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--brand-ink,var(--brand));margin-bottom:2px}.hero{display:flex;gap:22px;align-items:center;flex-wrap:wrap;margin-top:18px}.hero>div:last-child{flex:1 1 200px;min-width:0}
 .ring{position:relative;width:96px;height:96px;flex:none}.ring svg{position:absolute;inset:0}
 .ring span{position:absolute;inset:0;display:grid;place-items:center;font:400 44px/1 "Instrument Serif",Georgia,serif}
 .rt{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 14px;border-radius:999px;font-size:15px;font-weight:600;line-height:1}
@@ -547,6 +547,33 @@ def credit_section(t):
             'high-yield credit spread, explained in the <a href="../../methodology#lenses">methodology</a>. The distance to default, the one-year probability and how it compares with the junk-bond market are part of '
             '<a href="../../pricing">Keel Pro</a>.</p>')
 
+# The Keel Read: one plain sentence per stock from fixed rules (grades, chart, lens summaries); the same rules as keelRead() in app.html
+READ_POS = [(2, "highly profitable"), (1, "fast-growing"), (3, "financially strong"), (0, "cheaply priced")]
+READ_NEG = [(2, "weak profits"), (1, "shrinking sales or earnings"), (3, "a stretched balance sheet"), (0, "an expensive price")]
+READ_X = {"demanding": "the price assumes more growth than it has been delivering", "modest": "the price assumes less growth than it has been delivering",
+          "in line": "the price assumes about the growth it has been delivering"}
+def keel_read(g, passed, x=None, nflags=None, credit=None, cluster=False):
+    g = g or "-----"
+    pos = [w for i, w in READ_POS if g[i] == "A"][:2]
+    neg = [w for i, w in READ_NEG if g[i] in "DF"]
+    lead = f"A {', '.join(pos)} company" if pos else (f"A company with {' and '.join(neg[:2])}" if neg else "A middle-of-the-pack company on the fundamentals")
+    parts = [lead]
+    if x in READ_X: parts.append(READ_X[x])
+    if passed is not None: parts.append("the chart is trending up" if passed >= 10 else "the chart is trending down" if passed <= 4 else "the chart is mixed")
+    out = "; ".join(parts) + "."
+    watch = (neg[:2] if pos else []) + ([f"{nflags} accounting red flags"] if nflags and nflags >= 2 else []) + (["default risk above the junk-bond average"] if credit == "above junk average" else [])
+    if watch: out += " Watch: " + (", ".join(watch[:-1]) + " and " + watch[-1] if len(watch) > 1 else watch[0]) + "."
+    if cluster: out += " Several insiders have been buying together."
+    return out
+
+def stock_read(r):
+    t = r["t"]
+    ln = ((EXTRA.get("lenses") or {}).get("v") or {}).get(t) or {}
+    fl = ((EXTRA.get("flags") or {}).get("v") or {}).get(t) or {}
+    cr = ((EXTRA.get("credit") or {}).get("v") or {}).get(t) or {}
+    si = ((EXTRA.get("isig") or {}).get("v") or {}).get(t) or {}
+    return keel_read(r.get("g"), r.get("passed"), ln.get("x"), len(fl.get("flags") or []) if fl else None, cr.get("x"), bool(si.get("cluster")))
+
 def prox_section(t, px):
     p = ((EXTRA.get("prox") or {}).get("v") or {}).get(t)
     if not p: return ""
@@ -671,6 +698,7 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 <p style="margin:8px 0 0">Keel Score <b>{e(score_txt(r['score']))}</b>. Ranks <b>{ordinal(r['rank'])}</b> of {total:,} US-listed stocks{ind}.</p>
 <p class="mut" style="margin:2px 0 0;font-size:13px">{e(r['rating'])} means {e(RHELP[r['rating']])} of all stocks today.</p></div></div>
 <div class="grades">{''.join(f'<div><b class="g{x}">{x if x != "-" else "–"}</b><span>{g}</span></div>' for g, x in zip(["Value", "Growth", "Profit", "Health", "Momentum"], r['g'] or '-----'))}</div></div>
+<p class="kread"><b>The Keel Read</b>{e(stock_read(r))}</p>
 <div class="row"><a class="cta" href="../../app?s={e(t)}">Open live in Keel</a>{share_row(url, f"{t}: Keel Score {score_txt(r['score'])}, rated {r['rating']}. Every point of the score shown:")}{'<a class="btn2" href="feed.xml">Rating alerts (RSS)</a>' if has_feed else '<a class="btn2" href="../../feed.xml">All rating alerts (RSS)</a>'}</div>
 {f'<section class="proxs">{prox_section(t, r["px"])}</section>' if ((EXTRA.get("prox") or {}).get("v") or {}).get(t) else ""}
 {f'<section class="proxs">{flags_section(t)}</section>' if ((EXTRA.get("flags") or {}).get("v") or {}).get(t) else ""}

@@ -362,6 +362,7 @@ footer a{color:var(--soft);text-decoration:none}footer a:hover{color:var(--ink)}
 @media(max-width:900px){.legal{grid-template-columns:minmax(0,1fr)}.legal .toc{position:static;display:flex;flex-wrap:wrap}}
 
 
+.kread{margin:16px 0 0;padding:12px 16px;border:1px solid var(--line);border-left:3px solid var(--brand);border-radius:12px;background:var(--card);font-size:15px;line-height:1.5;text-wrap:pretty}.kread b{display:block;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--brand-ink);margin-bottom:2px}
 .wxmore{display:none}
 .mapbar{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;min-height:28px;padding:0 4px 8px;font-size:13.5px}
 .mapsec{position:absolute;left:2px;right:2px;top:0;height:18px;padding:1px 3px;border:0;background:none;text-align:left;font-size:11px;font-weight:700;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:zoom-in}
@@ -798,6 +799,7 @@ async function openStock(t){
      <p style="margin:6px 0 0;color:var(--soft)">Ranks <b>${ord(rankOf(s))}</b> of ${fmt(STOCKS.length)}${s.irk&&s.i?` and <b>${ord(s.irk[0])}</b> of ${s.irk[1]} in ${esc(s.i)}`:""}${custom()?" under your weights":""}.</p>
      <p style="margin:4px 0 0"><b class="num" style="font-size:22px" data-px="${esc(s.t)}">${usd(s.px)}</b> ${chgSpan(s.chg)}</p>
      ${STANDALONE?`<p style="margin:8px 0 0;font-size:13px"><a href="stocks/${encodeURIComponent(s.t)}/" style="color:var(--brand-ink);font-weight:600">${esc(s.t)}'s page</a> <span class="mut">· shareable, with rating alerts</span></p>`:""}</div></div>
+   <p class="kread" id="dread"><b>The Keel Read</b><span>${esc(keelRead(s,null))}</span></p>
    <div class="dsec"><h3>What drives the score</h3><div class="box" style="padding:12px 14px">${waterfall(s,true)}</div></div>
    <div class="dsec" id="dprox"></div>
    <div class="dsec" id="dflags"></div>
@@ -863,11 +865,26 @@ const PROXN=["Earnings growth","Sales growth","Net margin","Free-cash-flow margi
 const FLAGT=[["accruals","Profits backed by cash"],["beneish","Earnings manipulation"],["altman","Bankruptcy risk"],["dilution","Dilution"],["receivables","Receivables vs sales"],["debtdue","Debt due within a year"]];
 const proLink=what=>`<p class="mut" style="font-size:13px;margin:8px 0 0">${what}, with <a href="pricing" style="color:var(--brand-ink);font-weight:600;text-decoration:none">Keel Pro</a>${PROOPEN||ME&&ME.billing?"":" (coming soon)"}.</p>`;
 let PROD={};   // Pro detail per stock, from the API
+// The Keel Read: one plain sentence from fixed rules; the same rules as keel_read() in pages.py
+const READ_POS=[[2,"highly profitable"],[1,"fast-growing"],[3,"financially strong"],[0,"cheaply priced"]], READ_NEG=[[2,"weak profits"],[1,"shrinking sales or earnings"],[3,"a stretched balance sheet"],[0,"an expensive price"]];
+const READ_X={demanding:"the price assumes more growth than it has been delivering",modest:"the price assumes less growth than it has been delivering","in line":"the price assumes about the growth it has been delivering"};
+function keelRead(s,j){
+  const g=s.g||"-----", pos=READ_POS.filter(([i])=>g[i]==="A").map(x=>x[1]).slice(0,2), neg=READ_NEG.filter(([i])=>"DF".includes(g[i])).map(x=>x[1]);
+  const parts=[pos.length?`A ${pos.join(", ")} company`:neg.length?`A company with ${neg.slice(0,2).join(" and ")}`:"A middle-of-the-pack company on the fundamentals"];
+  const x=j&&j.x?j.x[0]:null; if(READ_X[x]) parts.push(READ_X[x]);
+  if(s.passed!=null) parts.push(s.passed>=10?"the chart is trending up":s.passed<=4?"the chart is trending down":"the chart is mixed");
+  let out=parts.join("; ")+".";
+  const nf=j&&j.f?j.f.n:null, watch=[...(pos.length?neg.slice(0,2):[]),...(nf>=2?[`${nf} accounting red flags`]:[]),...(j&&j.c==="above junk average"?["default risk above the junk-bond average"]:[])];
+  if(watch.length) out+=" Watch: "+(watch.length>1?watch.slice(0,-1).join(", ")+" and "+watch.at(-1):watch[0])+".";
+  if(j&&j.i&&j.i[0]) out+=" Several insiders have been buying together.";
+  return out;
+}
 async function proDetail(t){ if(!isPro()) return null; if(PROD[t]) return PROD[t]; try{ return PROD[t]=await acctAPI("pro?t="+encodeURIComponent(t)); }catch(e){ return null; } }
 async function fillProx(t){
   const el=$("dprox"); if(!el) return;
   const j=await getJSON(`stocks/${encodeURIComponent(t)}/near.json`,true); if(OPEN!==t) return;
-  if(!j||(!j.p&&!j.f)){ el.remove(); $("dflags")?.remove(); return; }
+  { const rd=$("dread")?.querySelector("span"), st=BY[t]; if(rd&&st&&j) rd.textContent=keelRead(st,j); }
+  if(!j||(!j.p&&!j.f&&!j.x&&!j.i&&!j.c)){ el.remove(); ["dflags","dlens","disig","dcredit"].forEach(id=>$(id)?.remove()); return; }
   const P=isPro()?await proDetail(t):null; if(OPEN!==t) return;
   const s=BY[t], pl=n=>`${n} point${n===1?"":"s"}`, fl=$("dflags");
   if(j.p){
