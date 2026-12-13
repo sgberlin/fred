@@ -845,6 +845,7 @@ async function openStock(t){
    <div class="dsec" id="disig"></div>
    <div class="dsec" id="dfil"></div>
    <div class="dsec" id="dcredit"></div>
+   <div class="dsec" id="dfp"></div>
    <div class="dsec" id="dcycle"></div>
    <div class="dsec" id="dstyle">${styleSection(t)}</div>
    <div class="dsec" id="dout"><h3>What analysts expect</h3><p class="empty">Loading…</p></div>
@@ -924,7 +925,7 @@ async function fillProx(t){
   const el=$("dprox"); if(!el) return;
   const j=await getJSON(`stocks/${encodeURIComponent(t)}/near.json`,true); if(OPEN!==t) return;
   { const rd=$("dread")?.querySelector("span"), st=BY[t]; if(rd&&st&&j) rd.textContent=keelRead(st,j); }
-  if(!j||(!j.p&&!j.f&&!j.x&&!j.i&&!j.c&&!j.lf)){ el.remove(); ["dflags","dlens","disig","dcredit","dfil"].forEach(id=>$(id)?.remove()); return; }
+  if(!j||(!j.p&&!j.f&&!j.x&&!j.i&&!j.c&&!j.lf&&!j.fp)){ el.remove(); ["dflags","dlens","disig","dcredit","dfil","dfp"].forEach(id=>$(id)?.remove()); return; }
   const P=isPro()?await proDetail(t):null; if(OPEN!==t) return;
   const s=BY[t], pl=n=>`${n} point${n===1?"":"s"}`, fl=$("dflags");
   if(j.p){
@@ -1010,6 +1011,22 @@ async function fillProx(t){
     cm.innerHTML=`<h3>Credit Mirror <small>default risk against the credit market · not part of the score</small></h3><div class="box boxlist"><ul class="list"><li><span>Default risk: <b>${esc(j.c)}</b>; ${XT[j.c]||""}.</span></li></ul></div>${pro}
       <p class="mut" style="font-size:12px;margin:6px 0 0">The stock is read as an option on the company's assets (Merton, 1974; Bharath and Shumway, 2008). A model reading for ranking risk, not a forecast.</p>`;
   } else cm?.remove();
+  fillFp(t, j, P);
+}
+// Macro Fingerprint (fingerprint.py): the stock's daily moves against rates, the dollar, oil and credit, beyond the market
+const FPN=["rates","dollar","oil","credit"], FPW={rates:"interest rates rise",dollar:"the dollar strengthens",oil:"oil prices rise",credit:"credit gets tighter (junk-bond spreads widen)"};
+const FPS={rates:"the 10-year yield rises 0.25 point",dollar:"the dollar rises 2%",oil:"oil rises 10%",credit:"junk-bond spreads widen 0.5 point"}, fpc=v=>Math.abs(v)<0.05?"mut":v>=0?"up":"dn";
+const FPM={rates:"10-year Treasury yield +0.25 point",dollar:"Dollar +2%",oil:"Oil +10%",credit:"Junk-bond spread +0.5 point"};
+const fpLine=top=>top[0]==="none"?"No clear link to interest rates, the dollar, oil or credit over the past year: beyond the market, it moves on its own news.":`Strongest link: it tends to <b>${top[1]>0?"rise":"fall"}</b> when ${FPW[top[0]]}, beyond what the market's own move explains.`;
+function fillFp(t, j, P){
+  const el=$("dfp"); if(!el) return; if(!j?.fp){ el.remove(); return; }
+  const F=P&&P.fingerprint, M=P&&P.fpMarket;
+  const pro = F ? `<div class="box boxlist" style="margin-top:8px"><ul class="list">${FPN.map((n,i)=>{ const [b,ts]=F[i], clear=Math.abs(ts)>=2;
+        return `<li><span style="flex:1">${FPM[n]}<br><span class="mut" style="font-size:13px">${clear?"A clear link":"No clear link"} · the average stock: ${M?pct(M.avg[i],1):"–"}</span></span><b class="num ${clear?(b>=0?"up":"dn"):"mut"}">${pct(b,1)}</b></li>`; }).join("")}
+       <li><span class="mut" style="font-size:13px">Together these four explain ${F[4].toFixed(1)}% of its daily moves beyond the market's, over ${F[5]} days${M?` (${dshort(M.from)} to ${dshort(M.to)})`:""}. Effects are estimated from daily moves and scaled up, so read them as direction and size, not a forecast.</span></li></ul></div>`
+    : proLink("How much it moves for a given change in rates, the dollar, oil and credit, and your portfolio's hidden bets");
+  el.innerHTML=`<h3>Macro Fingerprint <small>what moves it besides the market · not part of the score</small></h3><div class="box boxlist"><ul class="list"><li><span>${fpLine(j.fp)}</span></li></ul></div>${pro}
+    <p class="mut" style="font-size:12px;margin:6px 0 0">One regression of a year of daily returns on the market, the 10-year yield, the dollar, oil and the junk-bond spread (Ross, 1976; Chen, Roll and Ross, 1986).</p>`;
 }
 // Cycle Compass (cycle.py): the phase and sectors are public (compass.json); the stock's own record comes from the Pro API
 const CYC_TILT={1:"usually leads",[-1]:"usually lags",0:"has no usual lean"};
@@ -1324,7 +1341,7 @@ function checkPortfolio(){
     <section class="box sec"><h2>Sector mix</h2>${secs.map(([k,v])=>`<div style="display:grid;grid-template-columns:150px minmax(0,1fr) 44px;gap:10px;align-items:center;margin:6px 0;font-size:14px"><span>${esc(k)}</span><div style="height:10px;background:var(--card2);border-radius:5px"><div style="height:100%;width:${v*100}%;background:${v>.4?"var(--amb)":"var(--teal)"};border-radius:5px"></div></div><span class="num mut" style="text-align:right">${Math.round(v*100)}%</span></div>`).join("")}</section>
     <section class="box sec"><h2>Weakest links <small>and higher-rated stocks in the same industry</small></h2>${weak.length?weak.map(x=>`<div style="margin-bottom:12px"><ul class="list">${stockLine(x.s.t)}</ul>${better(x).length?`<p class="mut" style="font-size:13px;margin:4px 0 2px">Higher-rated in ${esc(x.s.i)}:</p><ul class="list">${better(x).map(o=>stockLine(o.t)).join("")}</ul>`:""}</div>`).join(""):`<p class="empty">Nothing rated below Sound. Nice.</p>`}</section>
     <section class="box sec"><h2>Coming up and worth knowing</h2><ul class="list">${earn.map(x=>stockLine(x.s.t,`<span class="tags"><span class="warn">${earnShort(x.s)}</span></span>`)).join("")}${ins.map(x=>stockLine(x.s.t,`<span class="tags"><span class="hot">Insiders bought ${capf(x.s.ins[1])}</span></span>`)).join("")}${!earn.length&&!ins.length?`<li class="empty">No earnings dates or insider buying among your holdings.</li>`:""}</ul></section></div>
-   <div class="grid2" style="margin-top:14px" id="pfx">${["Diversification and risk","Dividend income","Overlap with ETFs","What analysts expect"].map((h,i)=>`<section class="box sec" id="pfx${i}"><h2>${h}</h2><p class="empty">Loading…</p></section>`).join("")}</div>
+   <div class="grid2" style="margin-top:14px" id="pfx">${["Diversification and risk","Dividend income","Overlap with ETFs","What analysts expect","Hidden economic bets"].map((h,i)=>`<section class="box sec" id="pfx${i}"${i===4?' style="grid-column:1/-1"':""}><h2>${h}</h2><p class="empty">Loading…</p></section>`).join("")}</div>
    <p class="mut" style="font-size:12px;margin-top:10px">A screen of public numbers, not investment advice. Consider your own goals, taxes and time horizon before changing anything.</p>`;
   if(isPro()) fillXray(rows, haveVal, haveVal?tot:null);
   else $("pfx").innerHTML=`<section class="box sec" style="grid-column:1/-1"><h2>Portfolio X-ray <span class="rt sm r-flag" style="margin-left:6px">Pro</span></h2>
@@ -1335,6 +1352,17 @@ let ETFH=null;
 const needEtfHold = () => ETFH ? Promise.resolve(ETFH) : Promise.all([getJSON("etf_holdings.json",true), ETFS?Promise.resolve(ETFS):getJSON("etfs.json",true)]).then(([h,e])=>{ ETFH=h||{}; ETFS=ETFS||e; return ETFH; });
 async function fillXray(rows, haveVal, total){
   const set=(i,html)=>{ const el=$("pfx"+i); if(el) el.innerHTML=el.querySelector("h2").outerHTML+html; };
+  // 5. hidden economic bets: the holdings' Macro Fingerprints, weighted, against the average stock
+  acctAPI("fingerprints?t="+encodeURIComponent(rows.map(x=>x.s.t).join(","))).then(R=>{
+    const have=rows.filter(x=>R.v?.[x.s.t]), cover=have.reduce((a,x)=>a+x.w,0);
+    if(!have.length){ set(4,`<p class="empty">Not enough daily history for these holdings yet.</p>`); return; }
+    const ex=FPN.map((n,i)=>have.reduce((a,x)=>a+x.w/cover*R.v[x.s.t][i][0],0));
+    const big=FPN.map((n,i)=>({n,i,v:ex[i],d:ex[i]-(R.avg?.[i]||0)})).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d));
+    const who=i=>have.map(x=>({x,c:x.w/cover*R.v[x.s.t][i][0]})).sort((a,b)=>Math.abs(b.c)-Math.abs(a.c)).slice(0,2).map(o=>o.x.s.t).join(", ");
+    set(4,`<p style="margin:0 0 8px;color:var(--soft)">Where your portfolio differs most from the average stock is <b>${big[0].n==="credit"?"credit conditions":big[0].n==="rates"?"interest rates":big[0].n==="oil"?"oil":"the dollar"}</b>: when ${FPS[big[0].n]}, it has tended to move <b>${pct(big[0].v,1)}</b> beyond the market, against ${pct(R.avg?.[big[0].i]||0,1)} for the average stock. Most of that comes from ${esc(who(big[0].i))}.</p>
+      <ul class="list">${FPN.map((n,i)=>`<li><span style="flex:1">${FPM[n]}<br><span class="mut" style="font-size:13px">average stock ${pct(R.avg?.[i]||0,1)} · most from ${esc(who(i))}</span></span><b class="num ${fpc(ex[i])}">${pct(ex[i],1)}</b></li>`).join("")}</ul>
+      <p class="mut" style="font-size:12px;margin:8px 0 0">Each holding's Macro Fingerprint, weighted by your holdings (${Math.round(cover*100)}% of the portfolio has one). Estimated from a year of daily moves: direction and size, not a forecast.</p>`);
+  }).catch(()=>set(4,`<p class="empty">Couldn't load this just now.</p>`));
   const line=x=>stockLine(x.s.t,`<span class="num mut">${Math.round(x.w*100)}%</span>`);
   // 1. diversification and risk: one-factor estimate from the last year of daily prices (stats.json)
   needStats().then(()=>{

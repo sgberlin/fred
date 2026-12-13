@@ -13,5 +13,8 @@ c, j = ns["call"](A, "/api/pro?t=NVDA"); ok(c == 403, f"a free account is refuse
 c, j = ns["call"](A, "/api/trial", {}); ok(c == 200, "Pro trial started")
 c, j = ns["call"](A, "/api/pro?t=NVDA"); ok(c == 200 and j.get("checks") and j.get("flags") and "flags" in j["flags"] and j.get("lens") and "g" in j["lens"], f"Pro gets checks, flags and lenses ({c})")
 c, j = ns["call"](A, "/api/pro?t=LUMN"); ok(c == 200 and j.get("credit") and j["credit"].get("dd") is not None and (j.get("creditMarket") or {}).get("hyPd"), f"Pro gets the Credit Mirror ({c})")
+c, j = ns["call"](A, "/api/pro?t=XOM"); ok(c == 200 and len(j.get("fingerprint") or []) == 6 and (j.get("fpMarket") or {}).get("avg") and j.get("cycle"), f"Pro gets the Macro Fingerprint and Cycle Compass ({c})")
+c, j = ns["call"](A, "/api/fingerprints?t=XOM,KBH,NOPE"); ok(c == 200 and set(j.get("v") or {}) == {"XOM", "KBH"}, f"Pro gets a portfolio's fingerprints in one lookup ({c})")
 _, B = ns["client"](); c, j = ns["call"](B, "/api/pro?t=NVDA"); ok(c == 401, f"signed out is refused ({c})")
+c, j = ns["call"](B, "/api/fingerprints?t=XOM"); ok(c == 401, f"signed out is refused ({c})")
 print(f"{len(fails)} failures"); sys.exit(1 if fails else 0)

@@ -567,6 +567,24 @@ def credit_section(t):
             'high-yield credit spread, explained in the <a href="../../methodology#lenses">methodology</a>. The distance to default, the one-year probability and how it compares with the junk-bond market are part of '
             '<a href="../../pricing">Keel Pro</a>.</p>')
 
+# Macro Fingerprint (fingerprint.py): the strongest clear link is public; the numbers are Pro
+FP_NAMES = ["rates", "dollar", "oil", "credit"]
+FP_WHEN = {"rates": "interest rates rise", "dollar": "the dollar strengthens", "oil": "oil prices rise", "credit": "credit gets tighter (junk-bond spreads widen)"}
+def fp_top(t):
+    v = ((EXTRA.get("fp") or {}).get("v") or {}).get(t)
+    if not v: return None
+    j = max(range(4), key=lambda i: abs(v[i][1]))
+    return [FP_NAMES[j], 1 if v[j][0] > 0 else -1] if abs(v[j][1]) >= 2 else ["none", 0]
+def fp_line(top):
+    if top[0] == "none": return "No clear link to interest rates, the dollar, oil or credit over the past year: beyond the market, it moves on its own news."
+    return f'Strongest link: it tends to <b>{"rise" if top[1] > 0 else "fall"}</b> when {FP_WHEN[top[0]]}, beyond what the market\'s own move explains.'
+def fp_section(t):
+    top = fp_top(t)
+    if not top: return ""
+    head = '<h2>Macro Fingerprint: what moves it besides the market <span class="mut" style="font-weight:400;font-size:13px">the past year of daily moves · not part of the score</span></h2>'
+    return (head + f'<ul class="list"><li><span>{fp_line(top)}</span></li></ul><p class="mut" style="font-size:13px;margin:8px 0 0">Keel\'s lens on multi-factor pricing (Ross, 1976; Chen, Roll and Ross, 1986), explained in the '
+            '<a href="../../methodology#lenses">methodology</a>. How much it moves for a given change in rates, the dollar, oil and credit, and your portfolio\'s hidden bets, are part of <a href="../../pricing">Keel Pro</a>.</p>')
+
 # Cycle Compass (cycle.py): the phase is public (compass.json); each stock's own record is Pro
 CYCLE_TILT = {1: "usually leads", -1: "usually lags", 0: "has no usual lean"}
 def cycle_fit(sector):
@@ -744,6 +762,7 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 {f'<section class="proxs">{filing_section(t)}</section>' if latest_filing(t) else ""}
 {f'<section class="proxs">{credit_section(t)}</section>' if ((EXTRA.get("credit") or {}).get("v") or {}).get(t) else ""}
 {f'<section class="proxs">{insider_section(t)}</section>' if ((EXTRA.get("isig") or {}).get("v") or {}).get(t) else ""}
+{f'<section class="proxs">{fp_section(t)}</section>' if fp_top(t) else ""}
 {f'<section class="proxs">{cycle_section(t, r["s"])}</section>' if cycle_fit(r["s"]) is not None else ""}
 <div class="cols"><section><h2>Company checks <span class="mut" style="font-weight:400;font-size:13px">from SEC filings{(', fiscal year ended ' + fy.strftime('%b %Y')) if fy else ''}</span></h2>
 <ul class="list">{''.join(comp) or '<li class="mut">No filing data yet.</li>'}{f'<li class="mut">Not enough data for: {e(", ".join(missing))}.</li>' if missing and comp else ''}</ul>
@@ -1003,7 +1022,7 @@ def main():
     og = og_images(rows, D)
     logos = set(load("logos/index.json", []) or [])
     EXTRA.update(div=load("dividends.json"), funds=load("funds.json"), shorts=load("shorts.json"), outlook=load("outlook.json"), stats=load("stats.json"), prox=load("prox.json"), flags=load("redflags.json"), lenses=load("lenses.json"), isig=load("insider_sig.json"))
-    EXTRA.update(credit=load("credit.json"), parthist=load("parthist.json"), compass=load("compass.json"))
+    EXTRA.update(credit=load("credit.json"), parthist=load("parthist.json"), compass=load("compass.json"), fp=load("fingerprint.json"))
     import seo_pages
     write("stocks/page.css", CSS + seo_pages.EXTRA_CSS)
     try:
@@ -1031,7 +1050,8 @@ def main():
         fl_pub = {"fy": fl_["fy"], "cik": fl_["cik"], "src": fl_["src"], "n": len(fl_["flags"]), "z": "z" in fl_, "fs": fl_.get("fs") if fl_.get("fn") == 9 else None} if fl_ else None
         cr_ = ((EXTRA.get("credit") or {}).get("v") or {}).get(r["t"])
         lf_ = latest_filing(r["t"])
-        if px_ or fl_ or ln_ or is_ or cr_ or lf_: write(f"stocks/{r['t']}/near.json", json.dumps({"asOf": (EXTRA.get("prox") or {}).get("asOf"), "c": cr_["x"] if cr_ else None,
+        fp_ = fp_top(r["t"])
+        if px_ or fl_ or ln_ or is_ or cr_ or lf_ or fp_: write(f"stocks/{r['t']}/near.json", json.dumps({"asOf": (EXTRA.get("prox") or {}).get("asOf"), "c": cr_["x"] if cr_ else None, "fp": fp_,
             "lf": [lf_["d"], lf_["fy"], [c[:3] for c in lf_["ch"]]] if lf_ else None, "p": px_[:6] if px_ else None, "f": fl_pub, "x": [ln_["x"], ln_["rl"]] if ln_ else None, "i": [is_["cluster"], is_["buyers30"], is_["opp"], is_["routine"], len(is_["buys"])] if is_ else None}, separators=(",", ":")))
         keep.add(r["t"])
     # drop pages for stocks no longer scored

@@ -234,6 +234,15 @@ try {
     }
     // Pro detail for one stock: each check's next step (prox.json), the red-flag tests (redflags.json) and the
     // quarter-by-quarter earnings surprises (outlook.json). Pro accounts only; the public files carry the summaries.
+    // Macro Fingerprint for a whole portfolio at once (Pro): up to 200 tickers, one lookup against the hourly limit
+    case 'GET fingerprints': {
+        $u = require_user(); if (!is_pro($u)) fail(403, 'This is part of Keel Pro.', 'pro');
+        if (limited('pro|' . (int)$u['id'], (int)cfg('pro_hourly', PRO_HOURLY), 3600)) fail(429, 'That\'s a lot of Pro detail in one hour. Please try again a little later.', 'rate');
+        $ts = array_slice(array_unique(array_filter(array_map(fn($x) => strtoupper(preg_replace('/[^A-Za-z0-9.\-]/', '', $x)), explode(',', (string)($_GET['t'] ?? ''))))), 0, 200);
+        $f = dirname(__DIR__) . '/fingerprint.json'; $j = is_file($f) ? json_decode((string)file_get_contents($f), true) : null;
+        $v = []; foreach ($ts as $t) if (isset($j['v'][$t])) $v[$t] = $j['v'][$t];
+        out(['ok' => true, 'v' => (object)$v, 'avg' => $j['avg'] ?? null, 'moves' => $j['moves'] ?? null, 'from' => $j['from'] ?? null, 'to' => $j['to'] ?? null]);
+    }
     case 'GET pro': {
         $u = require_user(); if (!is_pro($u)) fail(403, 'This is part of Keel Pro.', 'pro');
         if (limited('pro|' . (int)$u['id'], (int)cfg('pro_hourly', PRO_HOURLY), 3600)) fail(429, 'That\'s a lot of Pro detail in one hour. Please try again a little later.', 'rate');
@@ -245,7 +254,7 @@ try {
         out(['ok' => true, 't' => $t, 'checks' => $p[6] ?? [], 'flags' => $rd('redflags.json'), 'surprises' => $o['s'] ?? [],
              'lens' => $L['v'][$t] ?? null, 'lensMarket' => $L['m'] ?? null, 'insider' => $rd('insider_sig.json'),
              'filing' => (function () use ($site, $t) { $j = is_file("$site/parthist.json") ? json_decode((string)file_get_contents("$site/parthist.json"), true) : null; return $j['fil'][$t] ?? null; })(),
-             'cycle' => $rd('cycle.json'), 'credit' => $rd('credit.json'), 'creditMarket' => (is_file("$site/credit.json") ? (json_decode((string)file_get_contents("$site/credit.json"), true)['m'] ?? null) : null)]);
+             'fingerprint' => $rd('fingerprint.json'), 'fpMarket' => (function () use ($site) { $j = is_file("$site/fingerprint.json") ? json_decode((string)file_get_contents("$site/fingerprint.json"), true) : null; return $j ? ['avg' => $j['avg'], 'moves' => $j['moves'], 'from' => $j['from'], 'to' => $j['to']] : null; })(), 'cycle' => $rd('cycle.json'), 'credit' => $rd('credit.json'), 'creditMarket' => (is_file("$site/credit.json") ? (json_decode((string)file_get_contents("$site/credit.json"), true)['m'] ?? null) : null)]);
     }
 
     // "Tell me when Pro opens" for someone already signed in
