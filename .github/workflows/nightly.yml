@@ -81,7 +81,7 @@ jobs:
               fx.json scores.json live.json today.json economy.json attention.json wikimap.json feeds.json \
               funds.json dividends.json etfs.json etf_holdings.json social_state.json \
               redflags.json macro.json insider_hist.json insider_sig.json parthist.json chksnap.json compass.json cycle.json \
-              lenses.json credit.json surprise.json logos.tar > /tmp/keep.txt
+              lenses.json credit.json surprise.json forecast.json logos.tar > /tmp/keep.txt
             ok=0; for n in 1 2 3 4; do timeout 600 rsync -az --timeout=120 --ignore-missing-args --files-from=/tmp/keep.txt -e "$SSH" "$USERNAME@$HOST:$DEST/" site/ && { ok=1; break; }; echo "attempt $n failed"; sleep 20; done
             # Hostinger's SSH is sometimes unreachable for a while: skip this run quietly (no publish, no failure email);
             # the fallback run or the site's hourly job tries again, and /status shows it if data goes stale.
@@ -170,6 +170,8 @@ jobs:
           python lenses.py site || echo "Price Promise skipped this run"
           python credit.py site || echo "Credit Mirror skipped this run"
           if [ "${{ steps.mode.outputs.mode }}" = "full" ] || [ ! -f site/surprise.json ]; then SEC_USER_AGENT="${{ vars.SEC_USER_AGENT }}" python surprise.py site || echo "Earnings Surprise skipped this run"; fi
+          # Earnings Outlook: a cross-sectional earnings model fitted on 10 years of SEC filings (about 100 SEC requests)
+          if [ "${{ steps.mode.outputs.mode }}" = "full" ] || [ ! -f site/forecast.json ]; then SEC_USER_AGENT="${{ vars.SEC_USER_AGENT }}" python forecast.py site || echo "Earnings Outlook skipped this run"; fi
           # the lens records move once a morning, in the full rebuild
           if [ "${{ steps.mode.outputs.mode }}" = "full" ]; then export KEEL_RECORD=1; fi
           python cycle.py site || echo "cycle compass skipped this run"

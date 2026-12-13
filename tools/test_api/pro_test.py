@@ -15,7 +15,7 @@ c, j = ns["call"](A, "/api/pro?t=NVDA"); ok(c == 200 and j.get("checks") and j.g
 c, j = ns["call"](A, "/api/pro?t=LUMN"); ok(c == 200 and not ({"hy", "hyDate", "hyPd"} & set(j.get("creditMarket") or {})) and "vs" not in (j.get("credit") or {}), f"no junk-bond spread figures (ICE data) ({c})")
 c, j = ns["call"](A, "/api/pro?t=XOM"); ok(c == 200 and j.get("checks") is not None, f"Pro detail works without price-based lenses ({c})")
 c, j = ns["call"](A, "/api/pro?t=AAPL"); ok(c == 200 and "surprises" not in j and not ({"cons", "est0", "hi", "lo", "dis", "react", "drift"} & set(j.get("surprise") or {})), f"no analyst estimates (Nasdaq data) ({c})")
-c, j = ns["call"](A, "/api/pro?t=AAPL"); ok(c == 200 and (j.get("surprise") or {}).get("sue") is not None and (j.get("credit") or {}).get("dd") is not None and (j.get("lens") or {}).get("g") is not None, f"Pro gets Earnings Surprise, Credit Mirror and Price Promise from free data ({c})")
+c, j = ns["call"](A, "/api/pro?t=AAPL"); ok(c == 200 and (j.get("surprise") or {}).get("sue") is not None and (j.get("credit") or {}).get("dd") is not None and (j.get("lens") or {}).get("g") is not None and (j.get("forecast") or {}).get("f1") is not None and (j.get("forecastModel") or {}).get("check"), f"Pro gets Earnings Surprise, Earnings Outlook, Credit Mirror and Price Promise from free data ({c})")
 c, j = ns["call"](A, "/api/fingerprints?t=XOM,KBH,NOPE"); ok(c == 200, f"portfolio fingerprints answer, empty without prices ({c})")
 _, B = ns["client"](); c, j = ns["call"](B, "/api/pro?t=NVDA"); ok(c == 401, f"signed out is refused ({c})")
 c, j = ns["call"](B, "/api/fingerprints?t=XOM"); ok(c == 401, f"signed out is refused ({c})")

@@ -583,6 +583,29 @@ def sd_section(t):
     return (head + '<ul class="list">' + "".join(f"<li><span>{x}</span></li>" for x in sd_lines(l)) + '</ul><p class="mut" style="font-size:13px;margin:8px 0 0">Keel\'s lens on standardized unexpected earnings, with no analysts\' forecasts (Foster, Olsen and Shevlin, 1984), and the drift that has tended to follow (Bernard and Thomas, 1989), explained in the '
             '<a href="../../methodology#lenses">methodology</a>. The earnings behind it, the size of the surprise, where it ranks this season and the company\'s record are part of <a href="../../pricing">Keel Pro</a>.</p>')
 
+# Earnings Outlook (forecast.py, SEC filings only): the direction and the model's own hit rates are public; the numbers are Pro
+FC_X = {"likely to rise": "next year's earnings per share are <b>likely to rise</b> by more than 10%",
+        "likely to fall": "next year's earnings per share are <b>likely to fall</b> by more than 10%",
+        "about flat": "next year's earnings per share are likely to be <b>about flat</b>, within 10%",
+        "into a loss": "the model expects next year to turn <b>into a loss</b>",
+        "back to profit": "the model expects next year to be <b>back to profit</b>",
+        "loss narrowing": "the model expects the loss to <b>narrow</b> next year",
+        "loss widening": "the model expects the loss to <b>widen</b> next year"}
+def fc_lab(t): return ((EXTRA.get("fc") or {}).get("lab") or {}).get(t)
+def fc_record():
+    ch = ((EXTRA.get("fc") or {}).get("m") or {}).get("check") or []
+    if not ch: return ""
+    up = ", ".join(f'{c["upHit"]:.0f}% in {c["year"]}' for c in ch); dn = ", ".join(f'{c["downHit"]:.0f}% in {c["year"]}' for c in ch)
+    bu = ", ".join(f'{c["baseUp"]:.0f}%' for c in ch); bd = ", ".join(f'{100 - c["baseUp"]:.0f}%' for c in ch)
+    return (f" Checked on data that existed at the time: when it called a rise of more than 10%, earnings rose {up} (against {bu} of all companies); "
+            f"when it called a fall, they fell {dn} (against {bd}). A direction, not a promise.")
+def fc_section(t):
+    l = fc_lab(t)
+    if not l or l not in FC_X: return ""
+    head = '<h2>Earnings Outlook: next year, from the filings <span class="mut" style="font-weight:400;font-size:13px">a statistical model, no analysts · not part of the score</span></h2>'
+    return (head + f'<ul class="list"><li><span>By Keel\'s model, {FC_X[l]}.</span></li></ul><p class="mut" style="font-size:13px;margin:8px 0 0">One regression fitted on 10 years of SEC filings for all companies (Hou, van Dijk and Zhang, 2012; Li and Mohanram, 2014), explained in the '
+            '<a href="../../methodology#lenses">methodology</a>.' + fc_record() + ' The forecast, the figures behind it and a model P/E are part of <a href="../../pricing">Keel Pro</a>.</p>')
+
 # Macro Fingerprint (fingerprint.py): the strongest clear link is public; the numbers are Pro
 FP_NAMES = ["rates", "dollar", "oil", "credit"]
 FP_WHEN = {"rates": "interest rates rise", "dollar": "the dollar strengthens", "oil": "oil prices rise", "credit": "credit gets tighter (junk-bond spreads widen)"}
@@ -781,6 +804,7 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 {f'<section class="proxs">{credit_section(t)}</section>' if ((EXTRA.get("credit") or {}).get("v") or {}).get(t) else ""}
 {f'<section class="proxs">{insider_section(t)}</section>' if ((EXTRA.get("isig") or {}).get("v") or {}).get(t) else ""}
 {f'<section class="proxs">{sd_section(t)}</section>' if sd_lab(t) else ""}
+{f'<section class="proxs">{fc_section(t)}</section>' if fc_lab(t) else ""}
 {f'<section class="proxs">{fp_section(t)}</section>' if fp_top(t) else ""}
 {f'<section class="proxs">{cycle_section(t, r["s"])}</section>' if cycle_fit(r["s"]) is not None else ""}
 <div class="cols"><section><h2>Company checks <span class="mut" style="font-weight:400;font-size:13px">from SEC filings{(', fiscal year ended ' + fy.strftime('%b %Y')) if fy else ''}{source_link(t, r.get('fy'))}</span></h2>
@@ -1041,6 +1065,7 @@ def main():
     og = og_images(rows, D)
     logos = set(load("logos/index.json", []) or [])
     EXTRA.update(div=load("dividends.json"), funds=load("funds.json"), shorts=load("shorts.json"), outlook=load("outlook.json"), stats=load("stats.json"), prox=load("prox.json"), flags=load("redflags.json"), lenses=load("lenses.json"), isig=load("insider_sig.json"))
+    EXTRA.update(fc=load("forecast.json"))
     EXTRA.update(delayed=load("delayed.json"), credit=load("credit.json"), parthist=load("parthist.json"), compass=load("compass.json"), fp=load("fingerprint.json"), sur=load("surprise.json"))
     import seo_pages
     write("stocks/page.css", CSS + seo_pages.EXTRA_CSS)
@@ -1069,8 +1094,8 @@ def main():
         fl_pub = {"fy": fl_["fy"], "cik": fl_["cik"], "src": fl_["src"], "n": len(fl_["flags"]), "z": "z" in fl_, "fs": fl_.get("fs") if fl_.get("fn") == 9 else None} if fl_ else None
         cr_ = ((EXTRA.get("credit") or {}).get("v") or {}).get(r["t"])
         lf_ = latest_filing(r["t"])
-        fp_, sd_ = fp_top(r["t"]), sd_lab(r["t"])
-        if px_ or fl_ or ln_ or is_ or cr_ or lf_ or fp_ or sd_: write(f"stocks/{r['t']}/near.json", json.dumps({"asOf": (EXTRA.get("prox") or {}).get("asOf"), "c": cr_["x"] if cr_ else None, "fp": fp_, "sd": sd_,
+        fp_, sd_, ef_ = fp_top(r["t"]), sd_lab(r["t"]), fc_lab(r["t"])
+        if px_ or fl_ or ln_ or is_ or cr_ or lf_ or fp_ or sd_ or ef_: write(f"stocks/{r['t']}/near.json", json.dumps({"asOf": (EXTRA.get("prox") or {}).get("asOf"), "c": cr_["x"] if cr_ else None, "fp": fp_, "sd": sd_, "ef": ef_,
             "lf": [lf_["d"], lf_["fy"], [c[:3] for c in lf_["ch"]]] if lf_ else None, "p": px_[:6] if px_ else None, "f": fl_pub, "x": [ln_["x"], ln_["rl"]] if ln_ else None, "i": [is_["cluster"], is_["buyers30"], is_["opp"], is_["routine"], len(is_["buys"])] if is_ else None}, separators=(",", ":")))
         keep.add(r["t"])
     # drop pages for stocks no longer scored

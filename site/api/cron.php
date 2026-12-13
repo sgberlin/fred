@@ -362,6 +362,7 @@ function pro_pitch(array $u, array $pic, bool $alone = false): array {
         . $li('Insider Conviction.', 'Cluster buying, and which purchases break the buyer\'s own pattern.')
         . $li('Credit Mirror.', 'Each company\'s default risk read from its stock, and where it ranks among all companies.')
         . $li('Earnings Surprise.', 'How far the last quarter broke from the company\'s own trend, and the drift window after it.')
+        . $li('Earnings Outlook.', 'Next year\'s earnings from a model fitted on 10 years of SEC filings, with the model\'s own record.')
         . $li('Fault Lines: red flags from the filings.', 'Six classic warning tests, from earnings quality to bankruptcy risk, each with its numbers and the filing.')
         . $li('Alerts that work for you.', 'Rating changes on all your stocks, insider buying, earnings dates, stocks that newly match your saved screens, and stocks about to change rating.')
         . $li('The full Monday briefing.', 'Where funds are buying and the largest insider purchases each week.')
