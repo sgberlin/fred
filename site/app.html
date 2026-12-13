@@ -1291,10 +1291,51 @@ async function fillCompass(){
    <p class="mut" style="font-size:13px;margin-top:8px">${hits.length?`The textbook called ${right} of ${hits.length} sectors right this time. `:""}"Month vs all" is the sector's average monthly return minus that of all stocks. A few months are a small sample; each phase is labelled as it was known then, with no hindsight.</p>`:`<p class="empty">None of the past year's months fell in this phase, so there's nothing to check yet.</p>`}
    <p class="mut" style="font-size:13px;margin:6px 0 0"><b>Forward record</b> (from ${R.start?dshort(R.start):"its first morning"}): ${rs.length>1?`the favoured sectors' stocks <b class="${rl[1]>=0?"up":"dn"}">${pct(rl[1],2)}</b> against all scored stocks <b class="${rl[2]>=0?"up":"dn"}">${pct(rl[2],2)}</b>, over ${rs.length-1} session${rs.length===2?"":"s"}.`:"the first result appears after the next session."} Method in the <a href="methodology#lenses">methodology</a>.</p>`;
 }
+// ===================== Market Risk (risk.py): warning lights with their own records; readings free, detail for Pro =====================
+let RISK=null, RISKD=null;
+const RSTC={calm:["Calm","var(--teal)"],watch:["Watch","var(--amb)"],warning:["Warning","var(--coral)"]};
+function lineSVG(pts, w=300, h=56, band){
+  if(!pts||pts.length<2) return "";
+  const vs=pts.map(p=>p[1]), lo=Math.min(...vs, band?band[0]:Infinity), hi=Math.max(...vs, band?band[1]:-Infinity), n=pts.length;
+  const x=i=>(i/(n-1)*w).toFixed(1), y=v=>(h-3-(v-lo)/((hi-lo)||1)*(h-6)).toFixed(1);
+  const ref=band?`<line x1="0" x2="${w}" y1="${y(band[1])}" y2="${y(band[1])}" stroke="var(--coral)" stroke-dasharray="3 3" stroke-width="1" opacity=".7"/>`:"";
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true" style="width:100%;height:${h}px">${ref}<path d="${pts.map((p,i)=>`${i?"L":"M"}${x(i)},${y(p[1])}`).join("")}" fill="none" stroke="var(--soft)" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`;
+}
+const recLine=(id,r)=>{ if(!r) return "";
+  if(r.recessions!=null) return `Since ${r.since}: ${r.signals} warnings, ${r.right} followed by a recession within ${r.within} months${id==="sahm"?" or during one":""}; it flagged ${r.caught} of ${r.recessions} recessions.`;
+  return `Since ${r.since}: ${r.signals} warnings, ${r.right} followed within ${r.within/12} years by a fall of 20% or more in US shares' value (Federal Reserve, quarterly); it flagged ${r.caught} of ${r.falls} such falls.${r.after&&r.after.top!=null?` In the 3 years after readings this high, shares' value grew ${r.after.top}% a year on average, against ${r.after.all}% after all quarters.`:""}`; };
+const RBAND={curve:[0,30],sahm:[0,.5],infl:[0,4],stress:[-2,1]};
+async function fillRisk(){
+  const v=$("view"); if(!v) return;
+  if(!RISK) RISK=await getJSON("risk.json",true); const R=RISK; if(!R||!R.i||(location.hash||"").split("?")[0]!=="#economy") return;
+  if(isPro()&&!RISKD){ try{ RISKD=await acctAPI("risk"); }catch(e){ RISKD=null; } }
+  const DD=RISKD&&RISKD.series, RC=RISKD&&RISKD.rec, C=R.ctx||{};
+  const card=x=>{ const [lab,col]=RSTC[x.st]||["",""], sr=DD&&DD[x.id];
+    return `<div class="box" style="padding:14px 16px;display:grid;gap:8px;border-top:3px solid ${col}">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>${esc(x.name)}</b><span style="font-size:12px;font-weight:700;color:${col}">${lab}</span></div>
+      <span class="serif num" style="font-size:32px;line-height:1">${x.id==="fed"?x.v.toFixed(2):x.v}${esc(x.unit)}</span>
+      <p style="margin:0;font-size:13px;color:var(--soft)">${esc(x.line)}</p>
+      ${sr&&Array.isArray(sr)&&sr.length>2?`<div>${lineSVG(x.id==="stress"?sr:sr.slice(-480),300,56,RBAND[x.id])}</div><p class="mut" style="font-size:11px;margin:-4px 0 0">${esc(sr[0][0].slice(0,4))} to now${RBAND[x.id]?" · dashed line: warning level":""}</p>`:""}
+      ${RC&&RC[x.id]?`<p style="margin:0;font-size:12.5px"><b>Its record.</b> <span class="mut">${esc(recLine(x.id,RC[x.id]))}</span></p>`:""}
+      <p class="mut" style="margin:0;font-size:12px">Latest: ${esc(x.id==="mvgdp"||x.id==="pp"?`Q${Math.floor((+String(x.date).slice(5,7)-1)/3)+1} ${String(x.date).slice(0,4)}`:/^\d{4}-\d{2}$/.test(x.date)?new Date(x.date+"-15T12:00:00").toLocaleDateString("en-US",{month:"long",year:"numeric"}):dday(String(x.date)))}</p></div>`; };
+  const fomc=DD&&DD.fomc, ai=DD&&DD.ai;
+  const extra = isPro() ? `${fomc&&fomc.new&&fomc.new.length?`<section class="box sec" style="margin-top:14px"><h2>What the Fed changed <small>sentences in the ${esc(fomc.date)} statement that weren't in the ${esc(fomc.prev)} one</small></h2><ul class="list">${fomc.new.map(t=>`<li><span>${esc(t.charAt(0).toUpperCase()+t.slice(1))}</span></li>`).join("")}</ul><p class="mut" style="font-size:12px;margin:8px 0 0">From the Federal Reserve's own statement (public domain).</p></section>`:""}
+     ${ai&&ai.rows?`<section class="box sec" style="margin-top:14px"><h2>The AI build-out, company by company <small>last 12 months, SEC filings</small></h2><ul class="list">${ai.rows.map(r=>`<li><span style="width:64px"><b>${esc(r.t)}</b></span><span style="flex:1" class="mut">${bigUsd(r.capex)} on buildings and equipment${r.capex0?`, ${r.capex>=r.capex0?"+":""}${Math.round((r.capex/r.capex0-1)*100)}% on a year before`:""}</span><span class="num">${Math.round(r.capex/r.ocf*100)}% of operating cash</span></li>`).join("")}</ul>${ai.nvda&&ai.nvda.rev?`<p class="mut" style="font-size:13px;margin:8px 0 0">Nvidia's revenue: ${bigUsd(ai.nvda.rev)} in the 12 months to ${esc(String(ai.nvda.to))}${ai.nvda.rev0?`, ${Math.round((ai.nvda.rev/ai.nvda.rev0-1)*100)}% more than a year earlier`:""}.</p>`:""}</section>`:""}`
+    : proLink("Each light's own record since the 1950s and 60s, its history chart, what the Fed changed in its latest statement and the AI build-out company by company");
+  const box=document.createElement("section"); box.id="riskbox";
+  box.innerHTML=`<h2 style="font-size:20px;margin:6px 0 4px">Market Risk <small class="mut" style="font-size:14px;font-weight:400">${R.lights.warning} warning, ${R.lights.watch} watch, of ${R.lights.n} lights</small></h2>
+    <p class="mut" style="font-size:13.5px;margin:0 0 12px;max-width:80ch">${esc(R.note)} Not a forecast and not advice.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px">${R.i.map(card).join("")}</div>
+    <div class="box" style="padding:12px 16px;margin-top:14px;font-size:13.5px"><b>Keel's own reading</b> <span class="mut">(context, no light)</span>: ${C.pe?`the ${fmt(C.n)} companies Keel rates are valued at <b>${C.pe}×</b> their latest yearly profits at the SEC's closes of ${C.pxAsOf?dday(C.pxAsOf):""}; `:""}${C.top10!=null?`the 10 largest (${(C.top10names||[]).map(esc).join(", ")}) are <b>${C.top10}%</b> of their total value; `:""}${C.fall!=null?`Keel's Earnings Outlook expects earnings to fall at <b>${C.fall}%</b> of companies and rise at ${C.rise}%.`:""}</div>
+    ${extra}
+    <p class="mut" style="font-size:12px;margin:10px 0 18px">Sources: FRED (Federal Reserve, Treasury, BLS, BEA, NBER), the Federal Reserve's FOMC statements, SEC filings. How each light works: <a href="methodology#risk">methodology</a>.</p>`;
+  $("riskbox")?.remove();
+  const intro=v.querySelector(".intro"); if(intro) intro.after(box); else v.prepend(box);
+}
 function renderEconomy(){
   const E=ECON;
   if(!E){ $("view").innerHTML=`<div class="intro"><div><h1 class="serif">The economy, before the headlines</h1><p>Leading signals from US agencies and the Federal Reserve, plus real business spending on AI from the Ramp AI Index.</p></div></div>
-    <section class="box sec"><h2>Waiting for data</h2><p style="color:var(--soft)">This page fills in after the site's next update with a free FRED key in place. In GitHub: Settings → Secrets and variables → Actions → New repository secret, named <b>FRED_API_KEY</b>. Get the key at fred.stlouisfed.org under My Account → API Keys.</p></section>`; return; }
+    <section class="box sec"><h2>Waiting for data</h2><p style="color:var(--soft)">This page fills in after the site's next update with a free FRED key in place. In GitHub: Settings → Secrets and variables → Actions → New repository secret, named <b>FRED_API_KEY</b>. Get the key at fred.stlouisfed.org under My Account → API Keys.</p></section>`; fillRisk(); return; }
   const lead=E.signals.filter(s=>s.group==="lead"), lag=E.signals.filter(s=>s.group!=="lead");
   const imp=lead.filter(s=>s.trend==="improving").length, wor=lead.filter(s=>s.trend==="worsening").length;
   const tcol = t => t==="improving"?"var(--teal)":t==="worsening"?"var(--coral)":"var(--mut)";
@@ -1326,7 +1367,7 @@ function renderEconomy(){
    <h2 style="font-size:20px;margin:22px 0 10px">Where things stand</h2>
    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px">${lag.map(card).join("")}</div>
    <p class="mut" style="font-size:12px;margin-top:14px">Signals from the US Department of Labor, Bureau of Labor Statistics, Census Bureau, Federal Reserve and the Federal Reserve Bank of Chicago, via ${esc(E.credits.fred)}. "Improving" and "worsening" compare the latest reading with three months earlier.</p>`;
-  fillCompass();
+  fillCompass(); fillRisk();
 }
 
 // ===================== Track record =====================
@@ -1898,7 +1939,7 @@ async function loadMe(){
   store.set("me", ME?{email:ME.email,plan:ME.plan}:null);
   if(!isPro()&&CMP.length>4){ CMP=CMP.slice(-4); store.set("cmp",CMP); }
   MEDONE=true; drawAcct(); if(ME) pullData();
-  const h=(location.hash||"").split("?")[0]; if(h==="#account") renderAccount(); else if(h==="#members") renderMembers(); else if(h==="#deals"&&/tab=(lbo|cheap)/.test(location.hash)) renderDeals(); else if(h==="#rankings"||h===""||h==="#scanner") { if($("watch")) $("watch").innerHTML=watchPanel(); }
+  const h=(location.hash||"").split("?")[0]; if(h==="#account") renderAccount(); else if(h==="#members") renderMembers(); else if(h==="#deals"&&/tab=(lbo|cheap)/.test(location.hash)) renderDeals(); else if(h==="#economy"&&isPro()) fillRisk(); else if(h==="#rankings"||h===""||h==="#scanner") { if($("watch")) $("watch").innerHTML=watchPanel(); }
   return ME;
 }
 // what an account keeps: watchlist, paper portfolio, saved screens

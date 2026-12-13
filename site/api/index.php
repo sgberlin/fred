@@ -249,6 +249,12 @@ try {
         $v = []; foreach ($ts as $t) if (isset($j['v'][$t])) $v[$t] = $j['v'][$t];
         out(['ok' => true, 'v' => (object)$v, 'avg' => $j['avg'] ?? null, 'moves' => $j['moves'] ?? null, 'from' => $j['from'] ?? null, 'to' => $j['to'] ?? null]);
     }
+    // Market Risk detail (Pro): each light's history, its record, the Fed's new sentences and the AI build-out table
+    case 'GET risk': {
+        $u = require_user(); if (!is_pro($u)) fail(403, 'This is part of Keel Pro.', 'pro');
+        $f = dirname(__DIR__) . '/risk_detail.json'; $j = is_file($f) ? json_decode((string)file_get_contents($f), true) : null;
+        out(['ok' => true, 'series' => $j['series'] ?? null, 'rec' => $j['rec'] ?? null, 'asOf' => $j['asOf'] ?? null]);
+    }
     // Deals screens (Pro): the buyout screen and the companies cheapest against their peers, from corpfin.json
     case 'GET dealscreens': {
         $u = require_user(); if (!is_pro($u)) fail(403, 'This is part of Keel Pro.', 'pro');

@@ -81,7 +81,7 @@ jobs:
               fx.json scores.json live.json today.json economy.json attention.json wikimap.json feeds.json \
               funds.json dividends.json etfs.json etf_holdings.json social_state.json \
               redflags.json macro.json insider_hist.json insider_sig.json parthist.json chksnap.json compass.json cycle.json \
-              lenses.json credit.json surprise.json forecast.json corpfin.json deals_store.json deals.json deals_pvt.json logos.tar > /tmp/keep.txt
+              lenses.json credit.json surprise.json forecast.json corpfin.json deals_store.json deals.json deals_pvt.json risk.json risk_detail.json logos.tar > /tmp/keep.txt
             ok=0; for n in 1 2 3 4; do timeout 600 rsync -az --timeout=120 --ignore-missing-args --files-from=/tmp/keep.txt -e "$SSH" "$USERNAME@$HOST:$DEST/" site/ && { ok=1; break; }; echo "attempt $n failed"; sleep 20; done
             # Hostinger's SSH is sometimes unreachable for a while: skip this run quietly (no publish, no failure email);
             # the fallback run or the site's hourly job tries again, and /status shows it if data goes stale.
@@ -176,6 +176,8 @@ jobs:
           SEC_USER_AGENT="${{ vars.SEC_USER_AGENT }}" DEALS_SECONDS=$DS python deals.py site || echo "deals skipped this run"
           # Deal Lens (corpfin.py, Pro): trading comparables, debt maturity ladders and the buyout screen
           if [ "${{ steps.mode.outputs.mode }}" = "full" ] || [ ! -f site/corpfin.json ]; then SEC_USER_AGENT="${{ vars.SEC_USER_AGENT }}" python corpfin.py site || echo "Deal Lens skipped this run"; fi
+          # Market Risk (risk.py): warning lights with their own records, from FRED, the Fed's statements and SEC filings
+          if [ "${{ steps.mode.outputs.mode }}" = "full" ] || [ ! -f site/risk.json ]; then SEC_USER_AGENT="${{ vars.SEC_USER_AGENT }}" python risk.py site || echo "Market Risk skipped this run"; fi
           # Earnings Outlook: a cross-sectional earnings model fitted on 10 years of SEC filings (about 100 SEC requests)
           if [ "${{ steps.mode.outputs.mode }}" = "full" ] || [ ! -f site/forecast.json ]; then SEC_USER_AGENT="${{ vars.SEC_USER_AGENT }}" python forecast.py site || echo "Earnings Outlook skipped this run"; fi
           # the lens records move once a morning, in the full rebuild
