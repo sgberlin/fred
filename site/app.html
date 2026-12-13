@@ -109,7 +109,8 @@ header nav a{flex:none}
 .fxrow{display:flex;gap:22px;flex-wrap:wrap;padding:10px 18px;border-top:1px solid var(--line);font-size:13px;color:var(--soft)}
 .fxrow b{color:var(--ink);font-weight:600}
 @media(max-width:1200px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}.stats>div:last-child{grid-column:span 2}.wx .top{grid-template-columns:minmax(0,1fr) auto}.wx .top .idx{grid-column:1/-1}}
-@media(max-width:700px){.wx .top{grid-template-columns:minmax(0,1fr)}.mkt{text-align:left}.idx{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stats.s4{grid-template-columns:repeat(4,minmax(0,1fr))}.stats.s4>div:last-child{grid-column:auto}
+@media(max-width:700px){.wx .top{grid-template-columns:minmax(0,1fr)}.mkt{text-align:left}.idx{grid-template-columns:repeat(2,minmax(0,1fr))}.stats,.stats.s4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <div class="wrap"><section class="box wx" id="wx" aria-label="Market weather"></section></div>
 
@@ -698,15 +699,18 @@ function renderWeather(){
 }
 // Without prices the strip shows what moves from filings: insider buying, new filings, earnings, the economy's rates
 function renderFiled(){
-  const ses=session(), insWeek=TODAY?.insiders?.length??0, fil=TODAY?.filings?.length??0, h=D.health;
+  const ses=session(), insWeek=TODAY?.insiders?.length??0, fil=TODAY?.filings?.length??0;
+  // estimated earnings reports in the next 30 days, largest companies first
+  const t0=etNow().date, t1=new Date(new Date(t0+"T12:00:00").getTime()+30*864e5).toISOString().slice(0,10);
+  const soon=STOCKS.filter(s=>s.e&&s.e[0]>=t0&&s.e[0]<=t1).sort((a,b)=>(b.cap||0)-(a.cap||0));
   $("wx").innerHTML = `<div class="top"><div class="idx">${FXD?.dollar?`<div><span class="lab" title="US dollar index, from ECB rates">Dollar index</span><b class="num">${FXD.dollar.v.toFixed(2)}</b><span class="c">${chgSpan(FXD.dollar.d1)} <span class="mut">today</span></span></div>`:""}</div>
     <div class="mood"><div><span class="lab">Free edition</span><strong>Rated from SEC filings</strong>
       <p>Every score comes from companies' own reports to the SEC. Prices, market values and chart checks are off: no source of daily stock prices is free to republish. <a href="methodology#prices">Why</a></p></div></div>
     <div class="mkt ${ses.k}" id="mktbox"><b>${ses.a}</b><span class="mut">${ses.b}</span></div></div>
-   <div class="stats">
+   <div class="stats s4">
     <div><span class="lab">Insider buying, 7 days</span><span class="v num">${insWeek}</span><span class="mut" style="font-size:12px">companies</span></div>
     <div><span class="lab">New filings today</span><span class="v num">${fil}</span><span class="mut" style="font-size:12px">10-K, 10-Q, 8-K</span></div>
-    <div><span class="lab">Earnings this week</span><span class="v num">${h.earningsWeek[0]}</span><span class="mut" style="font-size:12px">estimated · ${h.earningsWeek[1].slice(0,3).map(esc).join(", ")}</span></div>
+    <div><span class="lab">Earnings, next 30 days</span><span class="v num">${fmt(soon.length)}</span><span class="mut" style="font-size:12px">estimated${soon.length?" · "+soon.slice(0,3).map(s=>esc(s.t)).join(", "):""}</span></div>
     <div><span class="lab">Rating changes today</span><span class="v num">${(TODAY?.up?.length||0)+(TODAY?.down?.length||0)}</span><span class="mut" style="font-size:12px">up and down</span></div></div>
    ${FXD?`<div class="fxrow"><span class="lab" style="align-self:center">Currencies</span>${["EUR","JPY","GBP","CNY","CAD","MXN"].filter(c=>FXD.pairs[c]).map(c=>{const p=FXD.pairs[c]; return `<span><b>${p.label}</b> <span class="num">${p.v}</span> ${chgSpan(p.d1)}</span>`;}).join("")}<span class="mut">ECB daily rates</span></div>`:""}`;
 }
