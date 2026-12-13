@@ -967,7 +967,7 @@ def write_htaccess():
             if "src=" in attrs or "ld+json" in attrs: continue
             hashes.add("'sha256-" + base64.b64encode(hashlib.sha256(body.encode()).digest()).decode() + "'")
     cfgj = load("config.json", {}) or {}
-    connect = ["'self'"]
+    connect = ["'self'", "https://api.massive.com"]   # a reader's own Massive account (app#myprices): their browser fetches their own closes
     if cfgj.get("relay"): connect.append(cfgj["relay"].rstrip("/"))
     if cfgj.get("api", "").startswith("http"): connect.append(cfgj["api"].rstrip("/"))
     scripts = ["'self'"] + sorted(hashes)

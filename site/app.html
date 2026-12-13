@@ -706,7 +706,7 @@ function renderFiled(){
   const soon=STOCKS.filter(s=>s.e&&s.e[0]>=t0&&s.e[0]<=t1).sort((a,b)=>(b.cap||0)-(a.cap||0));
   $("wx").innerHTML = `<div class="top"><div class="idx">${FXD?.dollar?`<div><span class="lab" title="US dollar index, from ECB rates">Dollar index</span><b class="num">${FXD.dollar.v.toFixed(2)}</b><span class="c">${chgSpan(FXD.dollar.d1)} <span class="mut">today</span></span></div>`:""}</div>
     <div class="mood"><div><span class="lab">Free edition</span><strong>Rated from SEC filings</strong>
-      <p>Every score comes from companies' own reports to the SEC. No source of daily stock prices is free to republish, so the prices shown are the SEC's delayed closes${DLY?.asOf?` (latest ${new Date(DLY.asOf+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})})`:""}. <a href="methodology#prices">Why</a></p></div></div>
+      <p>Every score comes from companies' own reports to the SEC. ${DLY?.src==="mine"?`The prices here are your own, from your Massive account (closes of ${new Date(DLY.asOf+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})}), and stay in this browser. <a href="#myprices">Settings</a>`:`No source of daily stock prices is free to republish, so the prices shown are the SEC's delayed closes${DLY?.asOf?` (latest ${new Date(DLY.asOf+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})})`:""}. <a href="#myprices">See fresher ones with your own free data</a> · <a href="methodology#prices">Why</a>`}</p></div></div>
     <div class="mkt ${ses.k}" id="mktbox"><b>${ses.a}</b><span class="mut">${ses.b}</span></div></div>
    <div class="stats s4">
     <div><span class="lab">Insider buying, 7 days</span><span class="v num">${insWeek}</span><span class="mut" style="font-size:12px">companies</span></div>
@@ -1483,10 +1483,104 @@ const mapSize = s => PRICES ? s.cap : (dly(s.t)?.[5] || 0);
 function dlyLine(t){ const x=dly(t); if(!x) return "";
   const [px,d,m1,m3,m12,cap]=x, when=new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
   const mv=[["1 month",m1],["3 months",m3],["12 months",m12]].filter(z=>z[1]!=null).map(([l,v])=>`${l} <span class="${v>=0?"up":"dn"}">${pct(v,1)}</span>`).join(" · ");
-  return `<p class="mut" style="margin:4px 0 0;font-size:13px"><b class="num" style="color:var(--ink);font-size:15px">${usd(px)}</b> close on ${when}${mv?" · "+mv:""}${cap?` · about ${capf(cap)} market value`:""} · <a href="methodology#delayed">delayed SEC data</a></p>`; }
+  return `<p class="mut" style="margin:4px 0 0;font-size:13px"><b class="num" style="color:var(--ink);font-size:15px">${usd(px)}</b> close on ${when}${mv?" · "+mv:""}${cap?` · about ${capf(cap)} market value`:""} · ${DLY.src==="mine"?`<a href="#myprices">your own Massive data</a>`:`<a href="methodology#delayed">delayed SEC data</a> · <a href="#myprices">see fresher prices</a>`}</p>`; }
 const mapVal = s => !PRICES ? (mapBy==="m1"?dly(s.t)?.[2]:mapBy==="m3"?dly(s.t)?.[3]:mapBy==="m12"?dly(s.t)?.[4]:null) : mapBy==="chg"?s.chg:mapBy==="w1"?s.per?.[0]:mapBy==="m1"?s.per?.[1]:mapBy==="ytd"?s.per?.[2]:null;
+// Your own prices. Keel can't republish daily prices for free, but a reader may connect their own free Massive account
+// (massive.com, Stocks Basic). Their browser asks Massive for end-of-day closes and keeps them in this browser only:
+// the key and the prices are never sent to Keel, never synced to their account and never shown to anyone else.
+let SECDLY=null;                                   // the SEC's delayed closes, kept so the reader's own can be swapped in and out
+const MYPX={busy:false, step:"", err:"", calls:[]};
+const MAPI="https://api.massive.com";
+const addDays=(d,n)=>new Date(new Date(d+"T12:00:00Z").getTime()+n*864e5).toISOString().slice(0,10);
+const isWeekend=d=>{ const w=new Date(d+"T12:00:00Z").getUTCDay(); return w===0||w===6; };
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function massiveDay(key,date){
+  for(let tries=0;;tries++){
+    const now=Date.now(); MYPX.calls=MYPX.calls.filter(t=>now-t<61e3);
+    if(MYPX.calls.length>=5){ MYPX.step=`Waiting for Massive's free limit of 5 requests a minute…`; myPxDraw(); await sleep(61e3-(now-MYPX.calls[0])+250); continue; }
+    MYPX.calls.push(Date.now());
+    let r; try{ r=await fetch(`${MAPI}/v2/aggs/grouped/locale/us/market/stocks/${date}?adjusted=true`,{headers:{Authorization:"Bearer "+key},cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"}); }
+    catch(e){ throw new Error("Couldn't reach Massive. Check your connection and try again."); }
+    if(r.status===429){ if(tries>3) throw new Error("Massive is busy. Try again in a minute."); MYPX.calls=[Date.now(),Date.now(),Date.now(),Date.now(),Date.now()]; continue; }
+    if(r.status===401) throw new Error("Massive didn't accept that key. Copy it again from the Keys page of your Massive dashboard.");
+    if(r.status===403) return null;                 // the free plan doesn't cover this day yet (today's close opens after midnight Eastern)
+    if(!r.ok) throw new Error(`Massive answered with an error (${r.status}). Try again later.`);
+    const j=await r.json().catch(()=>({})), out={}, known=MYPX.known;
+    for(const x of j.results||[]){ const t=String(x.T||"").replace(".","-"); if(known.has(t)&&x.c>0) out[t]=x.c; }
+    return Object.keys(out).length?out:null;
+  }
+}
+// the nearest trading day on or before d (cached days never change; empty days are remembered once they're safely past)
+async function findDay(key,cache,d,back){
+  const today=etNow().date;
+  for(let i=0;i<=back;i++,d=addDays(d,-1)){
+    if(isWeekend(d)) continue;
+    if(d in cache.days){ if(cache.days[d]) return [d,cache.days[d]]; continue; }
+    MYPX.step=`Fetching closes for ${new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}…`; myPxDraw();
+    const got=await massiveDay(key,d);
+    if(got||d<addDays(today,-3)){ cache.days[d]=got||0; myPxSave(cache); }
+    if(got) return [d,got];
+  }
+  return [null,null];
+}
+function myPxSave(c){ try{ localStorage.setItem("keel-mpx",JSON.stringify(c)); }catch(e){} }
+function applyMyPrices(L,last,olds){
+  const v={};
+  for(const t in last){ const px=last[t], s=SECDLY?.v?.[t];
+    const ch=o=>o[1]?.[t]?+((px/o[1][t]-1)*100).toFixed(2):null;
+    // market value: Massive's close times the share count behind the SEC's own figure; a ratio this far off is most likely a split
+    const sh=s&&s[5]&&s[0]?s[5]/s[0]:null, rr=s&&s[0]?px/s[0]:1, cap=sh&&rr<2.5&&rr>0.4?Math.round(sh*px):null;
+    v[t]=[px,L,ch(olds[0]),ch(olds[1]),ch(olds[2]),cap]; }
+  DLY={asOf:L, src:"mine", source:"Your own Massive account (end-of-day closes)", v};
+}
+async function loadMyPrices(){
+  const key=store.get("mkey",""); if(!key||MYPX.busy||!STOCKS.length) return;
+  MYPX.busy=true; MYPX.err=""; MYPX.known=new Set(STOCKS.map(s=>s.t)); myPxDraw();
+  try{
+    let cache; try{ cache=JSON.parse(localStorage.getItem("keel-mpx")); }catch(e){}
+    if(!cache||cache.k!==key.slice(-4)) cache={k:key.slice(-4),days:{}};
+    const [L,last]=await findDay(key,cache,addDays(etNow().date,-1),7);
+    if(!L) throw new Error("Massive returned no closes for the past week. Try again later.");
+    const olds=[]; for(const n of [30,91,365]) olds.push(await findDay(key,cache,addDays(L,-n),6));
+    const keep=new Set([L,...olds.map(o=>o[0])]);
+    for(const d in cache.days) if(!keep.has(d)&&(cache.days[d]||d<addDays(L,-400))) delete cache.days[d];
+    myPxSave(cache); applyMyPrices(L,last,olds); MYPX.step="";
+  }catch(e){ MYPX.err=e.message; MYPX.step=""; }
+  finally{ MYPX.busy=false; }
+  renderWeather(); const h=(location.hash||"").slice(1).split("?")[0]; if(h==="map"||h==="myprices") route(); else myPxDraw();
+}
+function myPxDraw(){ const b=$("mpxstat"); if(!b) return; const mine=DLY?.src==="mine";
+  b.className="fmsg"+(MYPX.err?" err":mine&&!MYPX.busy?" ok":"");
+  b.textContent = MYPX.err || MYPX.step || (mine?`Connected. Showing closes of ${new Date(DLY.asOf+"T12:00:00").toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric"})} for ${fmt(Object.keys(DLY.v).length)} stocks.`:store.get("mkey","")?"Connected.":"");
+}
+function renderMyPrices(){
+  const key=store.get("mkey",""), mine=DLY?.src==="mine";
+  $("view").innerHTML=`<div class="intro"><div><h1 class="serif">Your own prices</h1><p>Keel can't republish daily stock prices for free. You can still see them here with your own free data account: your browser fetches last night's closes from Massive and keeps them on this device. Keel never receives your key or the prices.</p></div></div>
+   <div class="acct-grid">
+    <section class="box asec" style="grid-column:1/-1"><h2>${key?"Your Massive account":"Connect your free Massive account"}</h2>
+     ${key?`<p>Your key ending in <b class="num">${esc(key.slice(-4))}</b> is saved in this browser only.</p>`:`<ol style="margin:8px 0 14px 20px;line-height:1.7">
+      <li>Create a free account at <a href="https://massive.com/" target="_blank" rel="noopener noreferrer">massive.com</a>. The free Stocks Basic plan is all you need: $0, no card.</li>
+      <li>Copy your API key from the Keys page of your Massive dashboard.</li>
+      <li>Paste it here and press Connect.</li></ol>
+     <form class="reflink" id="mkeyform" autocomplete="off"><input id="mkey" type="password" autocomplete="off" spellcheck="false" placeholder="Your Massive API key" aria-label="Your Massive API key" maxlength="100"><button class="btnp" type="submit">Connect</button></form>`}
+     <p id="mpxstat" class="fmsg" role="status" aria-live="polite"></p>
+     ${key?`<div class="abtns"><button class="btn2" data-mpx="refresh"${MYPX.busy?" disabled":""}>Check for new closes</button>${mine?`<a class="btn2" href="#map" style="text-decoration:none">Open the market map</a>`:""}<button class="btn2 danger" data-mpx="off">Disconnect and forget the key</button></div>`:""}
+    </section>
+    <section class="box asec"><h2>What you'll see</h2><ul class="alist">${["Last night's closing price for every rated stock, ready after midnight Eastern","Moves over 1, 3 and 12 months","The market map sized by those closes and colored by those moves","The same in every stock's panel"].map(x=>`<li>${chk}<span>${x}</span></li>`).join("")}</ul></section>
+    <section class="box asec"><h2>Your data, your use</h2><p>Massive's free plan is for your own personal use, and that's how it works here: the prices are fetched by your browser, stay on this device, aren't added to your Keel account and aren't shown to anyone else. Keel's ratings never use them. The first load takes about a minute because the free plan allows 5 requests a minute; after that it's quicker. Keel isn't affiliated with Massive.</p></section>
+   </div>`;
+  myPxDraw();
+}
+document.addEventListener("submit", e=>{ if(e.target.id!=="mkeyform") return; e.preventDefault();
+  const k=($("mkey").value||"").trim(); if(!/^[A-Za-z0-9_\-]{16,100}$/.test(k)){ MYPX.err="That doesn't look like a Massive API key. Copy it again from the Keys page of your dashboard."; myPxDraw(); return; }
+  store.set("mkey",k); MYPX.err=""; renderMyPrices(); loadMyPrices().then(()=>{ if(MYPX.err&&/didn't accept/.test(MYPX.err)){ const er=MYPX.err; store.set("mkey",""); renderMyPrices(); MYPX.err=er; myPxDraw(); } });
+});
+document.addEventListener("click", e=>{ const b=e.target.closest("[data-mpx]"); if(!b) return; e.preventDefault();
+  if(b.dataset.mpx==="refresh"){ loadMyPrices(); b.disabled=true; return; }
+  if(b.dataset.mpx==="off"){ try{ localStorage.removeItem("keel-mkey"); localStorage.removeItem("keel-mpx"); }catch(x){} DLY=SECDLY; MYPX.err=""; renderWeather(); renderMyPrices(); }
+});
 function renderMap(){ const MB=PRICES?MAPBY:MAPBY_DLY; if(!MB[mapBy]) mapBy=PRICES?"chg":"score";
-  $("view").innerHTML = `<div class="intro"><div><h1 class="serif">Market map</h1><p>${PRICES?"The 500 largest US-listed stocks by sector, sized by market value":`The 500 largest US-listed stocks by sector, sized by market value at the SEC's latest published closes (${DLY?.asOf?new Date(DLY.asOf+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"}):""}, <a href="methodology#delayed">delayed</a>). Foreign companies are left out: their US shares often stand for several of their own`}. Tap a sector to zoom in, then any box to open the stock.</p></div>
+  $("view").innerHTML = `<div class="intro"><div><h1 class="serif">Market map</h1><p>${PRICES?"The 500 largest US-listed stocks by sector, sized by market value":`The 500 largest US-listed stocks by sector, sized by market value at ${DLY?.src==="mine"?`the closes of ${new Date(DLY.asOf+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})} from <a href="#myprices">your own Massive account</a>, with share counts from SEC filings`:`the SEC's latest published closes (${DLY?.asOf?new Date(DLY.asOf+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"}):""}, <a href="methodology#delayed">delayed</a>; <a href="#myprices">see fresher ones</a>)`}. Foreign companies are left out: their US shares often stand for several of their own`}. Tap a sector to zoom in, then any box to open the stock.</p></div>
    <div class="tog" role="group" aria-label="Color by">${Object.entries(MB).map(([k,v])=>`<button data-mapby="${k}" aria-pressed="${mapBy===k}">${v[0]}</button>`).join("")}</div></div>
    <div class="box" style="padding:8px"><div id="mapbar" class="mapbar"></div><div id="map" style="position:relative;height:min(72vh,760px);min-height:420px"></div></div>
    <p class="mut" style="font-size:12px;margin-top:8px">${mapBy==="score"?"Colored by Keel rating: Flagship in brass, then darker for each step down, with Choppy and Rough in coral.":`Coral to green: −${MB[mapBy][2]}% to +${MB[mapBy][2]}% ${MB[mapBy][1]}${PRICES?"":", to the SEC's latest close"}.`}</p>`;
@@ -1756,6 +1850,7 @@ function renderAccount(){
     <section class="box asec"><h2>Notifications</h2><div id="pushbox"><p class="mut">Checking this device…</p></div>
       <div style="margin-top:12px">${[["insider","Insider buying","When an officer or director buys a stock you follow"],["earnings","Earnings tomorrow","The evening before a stock you follow reports"],["flagship","New Flagship stocks","When any stock reaches the top 2%"],["near","About to change rating",PRICES?"When a stock you follow is 1 point or a 2% price move from a new rating":"When a stock you follow is 1 point from a new rating"]].map(([k,n,d])=>`<label class="tgl"><input type="checkbox" data-kind="${k}" ${pro&&((store.get("kinds",{})||{})[k]??(k==="near"))?"checked":""} ${pro?"":"disabled"}><span><b>${n}${pro?"":` <span class="rt r-flag" style="height:20px;font-size:11px">Pro</span>`}</b><span class="mut">${d}</span></span></label>`).join("")}
       ${PRICES?`<p class="mut" style="font-size:13px;margin-top:6px">Price alerts: open any stock and set a price above or below.${pro?"":` <a href="#account?upgrade=1">Part of Pro</a>.`}</p>`:""}</div></section>
+    ${PRICES?"":`<section class="box asec"><h2>Your own prices</h2><p>${DLY?.src==="mine"?`Connected: closes from your own Massive account, kept in this browser only.`:`See last night's closes with your own free Massive account. The key and the prices stay in this browser.`} <a href="#myprices">${DLY?.src==="mine"?"Settings":"Set it up"}</a></p></section>`}
     <section class="box asec"><h2>Synced to your account</h2><p>Watchlist: <b>${watch.length}</b> stock${watch.length===1?"":"s"} · Portfolio: <b>${(store.get("holdings",[])||[]).length?`${store.get("holdings",[]).length} holdings`:`<a href="#portfolio">not saved</a>`}</b>${PRICES?` · Paper portfolio: <b>${store.get("paper",null)?"yes":"not started"}</b>`:""} · Saved screens: <b>${scr.length}</b>${PRICES?` · Price alerts: <b>${Object.keys(store.get("targets",{})||{}).length}</b>`:""}</p>
       ${scr.length?`<ul class="list" style="margin-top:8px">${scr.map((x,i)=>`<li><a href="${esc(x.q)}" style="flex:1;color:var(--ink);font-weight:600;text-decoration:none">${esc(x.n)}</a>${pro?`<button class="linkbtn" data-scralert="${i}" aria-pressed="${!!x.a}" title="An email and phone notification when a stock newly matches this screen (checked hourly)">${x.a?"Alerts on":"Alert me"}</button>`:""}<button class="linkbtn" data-delscreen="${i}">Remove</button></li>`).join("")}</ul>${pro?`<p class="mut" style="font-size:13px;margin-top:6px">With alerts on, you get an email and a phone notification when a stock newly matches a screen. Checked every hour.</p>`:""}`:`<p class="mut" style="font-size:14px;margin-top:6px">${pro?"Save any screen from the Rankings page with Save screen.":"Pro can save screens from the Rankings page."}</p>`}</section>
     <section class="box asec" style="grid-column:1/-1"><h2>Account</h2><div class="abtns"><button class="btn2" data-acct="logout">Sign out</button><a class="btn2" href="${esc((window.KEELAPI||"api"))}/export" download>Download my data</a><button class="btn2 danger" data-acct="delask">Delete account</button></div>
@@ -2115,7 +2210,7 @@ function drawMembers(){
       .map(x=>{ x=String(x??""); if(/^[=+\-@]/.test(x)) x="'"+x; return /[",\n]/.test(x)?`"${x.replace(/"/g,'""')}"`:x; }).join(",")));
     const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"})); a.download=`keel-members-${new Date().toISOString().slice(0,10)}.csv`; a.click(); };
 }
-const VIEWS = {members:renderMembers,etfs:renderEtfs,watchlist:renderWatchlist,account:renderAccount,rankings:renderScanner,scanner:renderScanner,today:renderToday,economy:renderEconomy,record:renderRecord,portfolio:renderPortfolio,map:renderMap,crypto:renderCrypto,earnings:renderEarnings,how:renderHow,sources:renderAbout,terms:renderAbout,privacy:renderAbout,support:renderAbout,compare:renderCompare,paper:renderPaper};
+const VIEWS = {members:renderMembers,etfs:renderEtfs,watchlist:renderWatchlist,account:renderAccount,rankings:renderScanner,scanner:renderScanner,today:renderToday,economy:renderEconomy,record:renderRecord,portfolio:renderPortfolio,map:renderMap,crypto:renderCrypto,earnings:renderEarnings,how:renderHow,sources:renderAbout,terms:renderAbout,privacy:renderAbout,support:renderAbout,compare:renderCompare,paper:renderPaper,myprices:renderMyPrices};
 function route(){ let h=(location.hash||"#rankings").slice(1); HQ=new URLSearchParams(h.includes("?")?h.slice(h.indexOf("?")+1):""); h=h.split("?")[0]; if(h==="scanner") h="rankings"; if(h==="crypto"||(!PRICES&&h==="paper")||(!PRICES&&h==="map"&&!DLY)) h="rankings"; const v=VIEWS[h]?h:"rankings";
   const navv = v==="paper"?"portfolio":v==="compare"?"rankings":v;
   document.querySelectorAll("header nav a").forEach(a=>a.setAttribute("aria-current", a.getAttribute("href")==="#"+navv?"page":"false"));
@@ -2302,7 +2397,7 @@ if(document.documentElement.dataset.theme==="light"){ $("theme").setAttribute("a
 Promise.all([getJSON("scores.json"),getJSON("today.json"),getJSON("track.json"),getJSON("fx.json"),getJSON("delayed.json",true),getJSON("economy.json"),getJSON("attention.json"),getJSON("vendors.json"),getJSON("logos/index.json",true),getJSON("dividends.json",true)]).then(([d,t,tr,fx,cr,ec,at,ve,lg,dv])=>{
   ECON=ec; if(Array.isArray(lg)) LOGOS=new Set(lg); DIV=dv; ATT=(at&&at.a)||{}; VEND=ve&&ve.v?ve:null;
   if(!d){ $("view").innerHTML=`<h1 style="padding:40px 0">Scores didn't load. Refresh the page to try again.</h1>`; return; }
-  TODAY=t; TRACK=tr; FXD=fx; DLY=cr&&cr.v?cr:null; ingest(d); readURL(); renderWeather(); tick(); route();
+  TODAY=t; TRACK=tr; FXD=fx; DLY=SECDLY=cr&&cr.v?cr:null; ingest(d); readURL(); renderWeather(); tick(); route(); if(!PRICES) loadMyPrices();
   if(F.fb||F.sr||F.style||F.est||F.cheap||["fb","sv"].includes(F.sort)) Promise.all([F.fb?needFunds():0,F.sr?needShorts():0,F.style||F.cheap?needStats():0,F.est?needOutlook():0,sortNeeds(F.sort)]).then(()=>{ if(["","#rankings","#scanner"].includes(location.hash)) renderResults(); });
   const want=(new URLSearchParams(location.search).get("s")||"").toUpperCase(); if(want&&BY[want]) openStock(want);
   if(!STANDALONE) document.querySelectorAll("footer .pub").forEach(a=>a.remove()); $("fyear").textContent=new Date().getFullYear();
