@@ -5,9 +5,8 @@ Keel Score builder: free data only, no API keys.
 Sources
   - SEC EDGAR XBRL "frames" (data.sec.gov): official company financials, free, no key.
     The SEC asks for a User-Agent with contact info and at most 10 requests/second.
-  - Nasdaq stock screener (api.nasdaq.com): last price, market cap and sector for
-    every listed stock in one request. Public but unofficial: if it fails, the build
-    still runs and the valuation check is skipped.
+  - SEC company records (secmeta.py): industry (SIC), sector, earnings report dates, shares outstanding.
+  - Prices: only a source free to republish (pricesrc.py). None today, so the last stored closes are used.
 
 Output (in the site folder)
   fundamentals.json  financial checks per stock; changes only when companies file
@@ -134,26 +133,43 @@ def balance(cik, interest=None, revenue=None):
         return debt - cash
     return None
 
-print("Downloading ticker list and prices...", flush=True)
+print("Downloading ticker list...", flush=True)
 tx = get("https://www.sec.gov/files/company_tickers_exchange.json")
-nq = get("https://api.nasdaq.com/api/screener/stocks?tableonly=true&download=true",
-         headers={"User-Agent": "KeelRatings/1.0 (+https://keelratings.com; info@keelratings.com)"})
 import re
 def clean_name(n):
     n = re.split(r"\s+(?:Class [A-Z]\b|Series [A-Z]\b|Common Stock|Common Shares|Ordinary Shares|American Depositary|"
                  r"Depositary Shares|Shares of Beneficial|Units?\b|Warrants?\b|\(The\))", n)[0]
     return n.strip(" ,")
+UPPER_KEEP = {"AG", "SA", "NV", "SE", "PLC", "LP", "LLC", "II", "III", "REIT", "USA", "US", "AI", "ETF", "IBM", "AT&T", "CVS", "3M", "UPS", "AMD", "HP", "PG&E", "NRG", "DTE", "CMS", "MSCI"}
+def nice_name(n):
+    """SEC names are sometimes all capitals ("AAR CORP"): write those as a person would."""
+    n = clean_name(n or "")
+    if n and n.upper() == n:
+        n = " ".join(w if w in UPPER_KEEP else w.capitalize() for w in n.split())
+        n = re.sub(r"\b(Corp|Inc|Co|Ltd)\b(?!\.)", r"\1.", n)
+    return n
 
+# prices: the last stored daily closes (history.json); market value = SEC shares outstanding x price
+import history, secmeta, pricesrc
+H = history.load(os.environ.get("KEEL_HISTORY") or os.path.join(SITE, "history.json"))
+SM = secmeta.load(os.path.join(SITE, "secmeta.json"))
+listed = [(cik, t) for cik, name, t, exch in tx["data"] if exch in ("Nasdaq", "NYSE", "CBOE") and t]
+print("Reading SEC company records...", flush=True)
+secmeta.update(SM, list(dict.fromkeys(c for c, _ in listed)), log=lambda m: print(m, flush=True))
+secmeta.update_shares(SM, log=lambda m: print(m, flush=True))
+secmeta.save(SM, os.path.join(SITE, "secmeta.json"))
+SEC_TABLE = secmeta.sectors()
 prices = {}
-for r in ((nq or {}).get("data") or {}).get("rows", []) or []:
-    try:
-        sym = r["symbol"].replace("/", "-").strip()
-        prices[sym] = {"px": float(r["lastsale"].replace("$", "").replace(",", "")),
-                       "cap": float(r["marketCap"] or 0), "sec": r.get("sector") or "",
-                       "name": clean_name(r.get("name") or "")}
-    except (ValueError, KeyError, AttributeError):
-        pass
-print(f"  {len(tx['data'])} SEC tickers, {len(prices)} Nasdaq prices", flush=True)
+for cik, name, t, exch in tx["data"]:
+    sym = t.replace(".", "-")
+    c = [x for x in (H["c"].get(sym) or []) if x] if pricesrc.NAME else []
+    if sym in prices or (pricesrc.NAME and not c):
+        continue
+    meta = SM["c"].get(str(cik)) or {}
+    sh = SM["sh"].get(str(cik))
+    prices[sym] = {"px": c[-1] if c else None, "cap": (sh[0] * c[-1]) if sh and c else 0,
+                   "sec": secmeta.sector_of(meta.get("sic"), SEC_TABLE), "name": nice_name(meta.get("name") or name)}
+print(f"  {len(tx['data'])} SEC tickers, {len(prices)} listed" + (" with a stored close" if pricesrc.NAME else ""), flush=True)
 
 # ---------- scoring ----------
 def latest_pair(series, cik):
@@ -272,13 +288,13 @@ for cik, name, ticker, exch in tx["data"]:
 
     if sum(x is not None for x in f) < 5:
         why[ticker] = "too little data"; continue
-    if prices and not p:
+    if pricesrc.NAME and prices and not p:
         why[ticker] = "no price"; continue
     seen.add(cik)
     p = p or {"name": "", "sec": "", "cap": 0, "px": 0}
     rows.append({"t": ticker, "n": p["name"] or name, "s": p["sec"], "cap": round(p["cap"]), "px": p["px"],
                  "fy": end, "f": f, "score": 0, "eps": None if eps is None else round(eps, 4), "ni": ni,
-                 "cik": cik, "ccy": "USD"})
+                 "cik": cik, "ccy": "USD", "rev": round(rev)})
 
 for t in (os.environ.get("KEEL_WHY") or "").split(","):
     if t:
@@ -298,7 +314,7 @@ if FX:
     with open(os.path.join(SITE, "fx.json"), "w") as fh:
         json.dump({k: v for k, v in FX.items() if k != "toUSD"}, fh, separators=(",", ":"))
 FS = foreign.load(os.environ.get("KEEL_FOREIGN") or os.path.join(SITE, "foreign.json"))
-fc = foreign.candidates(tx, {r["t"] for r in rows}, prices)
+fc = foreign.candidates(tx, {r["t"] for r in rows}, prices, store=FS)
 print(f"Reading foreign/other-currency companies ({len(fc)} candidates)...", flush=True)
 foreign.update(FS, fc, UA, log=lambda m: print(m, flush=True))
 foreign.save(FS, os.path.join(SITE, "foreign.json"))
@@ -337,37 +353,38 @@ for t, cik, name in fc:
     if sum(x is not None for x in f) < 5:
         continue
     rows.append({"t": t, "n": p["name"] or name, "s": p["sec"], "cap": round(p["cap"]), "px": p["px"],
-                 "fy": d["end"], "f": f, "score": 0, "eps": None, "ni": d["ni"], "cik": cik, "ccy": ccy})
+                 "fy": d["end"], "f": f, "score": 0, "eps": None, "ni": d["ni"], "cik": cik, "ccy": ccy,
+                 "rev": round(d["rev"] * ((FX or {}).get("toUSD", {}).get(ccy) or 0)) if ccy != "USD" else round(d["rev"])})
     nf += 1
 print(f"  added {nf} foreign/other-currency companies; {len(rows)} in all", flush=True)
 
-# ---------- upcoming earnings dates (Nasdaq calendar, one request per weekday) ----------
-# Nasdaq can take ~10 s to answer each day, so the ~54 days are fetched 6 at a time (about 1.5 min, not 9).
-import concurrent.futures as cf
-print("Downloading earnings calendar...", flush=True)
-t0 = time.time()
-days = [today + dt.timedelta(days=k) for k in range(76) if (today + dt.timedelta(days=k)).weekday() < 5]
-def _cal(d):
-    return d, get(f"https://api.nasdaq.com/api/calendar/earnings?date={d.isoformat()}",
-                  headers={"User-Agent": "KeelRatings/1.0 (+https://keelratings.com; info@keelratings.com)"})
-earnings = {}
-with cf.ThreadPoolExecutor(6) as ex:
-    for d, cal in ex.map(_cal, days):          # in date order, so each stock keeps its soonest date
-        for r in (((cal or {}).get("data") or {}).get("rows") or []):
-            sym = (r.get("symbol") or "").replace("/", "-")
-            when = {"time-pre-market": "before open", "time-after-hours": "after close"}.get(r.get("time"), "")
-            earnings.setdefault(sym, [d.isoformat(), when])
-print(f"  {len(earnings)} upcoming earnings dates ({time.time() - t0:.0f}s)", flush=True)
+# ---------- earnings dates (SEC 8-K Item 2.02): the next one estimated from a year earlier ----------
+earnings, last_report = {}, {}
+for r in rows:
+    ed = (SM["c"].get(str(r["cik"])) or {}).get("ed") or []
+    nr = secmeta.next_report(ed, today)
+    if nr: earnings[r["t"]] = nr
+    if ed: last_report[r["t"]] = ed[0]
+print(f"  {len(earnings)} estimated earnings dates in the next 90 days (from last year's reports)", flush=True)
 
 # ---------- price history and chart-check inputs ----------
-import history, technicals, refresh_prices
-H = history.load(os.environ.get("KEEL_HISTORY") or os.path.join(SITE, "history.json"))
+import technicals, refresh_prices, pricesrc, status
+from zoneinfo import ZoneInfo
 print("Updating price history...", flush=True)
 tick = [r["t"] for r in rows]
-day, quotes = history.last_session(tick, refresh_prices.screener(), refresh_prices.live_quotes(tick, log=lambda m: print(m, flush=True)))
-history.update(H, tick, quotes, day or today.isoformat(), log=lambda m: print(m, flush=True))
-history.save(H, os.path.join(SITE, "history.json"))
+day = status.last_session(dt.datetime.now(ZoneInfo("America/New_York"))).isoformat()
 tech, sparks = {}, {}
+if pricesrc.NAME:
+    history.update(H, tick, pricesrc.closes(tick + ["SPY"], day), day, log=lambda m: print(m, flush=True))
+    history.save(H, os.path.join(SITE, "history.json"))
+else:
+    # No source of daily prices that may be republished (see pricesrc.py): no chart checks, no sparklines, and the
+    # older history (from Nasdaq, whose terms don't allow republishing) is not used or published.
+    H = {"dates": [], "c": {}, "v": {}}
+    for f in ("history.json", "spark.json"):
+        try: os.remove(os.path.join(SITE, f))
+        except OSError: pass
+    print("  no free price source: no chart checks or price history", flush=True)
 for r in rows:
     c, v = H["c"].get(r["t"]), H["v"].get(r["t"])
     if c:
@@ -378,16 +395,18 @@ for r in rows:
             if sp:
                 sparks[r["t"]] = sp
 spy_base = technicals.base(H["c"].get("SPY") or [], H["v"].get("SPY") or [])
-with open(os.path.join(SITE, "spark.json"), "w") as fh:
-    json.dump({"asOf": today.isoformat(), "s": sparks}, fh, separators=(",", ":"))
+if pricesrc.NAME:
+    with open(os.path.join(SITE, "spark.json"), "w") as fh:
+        json.dump({"asOf": today.isoformat(), "s": sparks}, fh, separators=(",", ":"))
 print(f"  chart-check inputs for {len(tech)} stocks", flush=True)
 
 # fundamentals.json: everything that only changes when companies file. The 15-minute
 # refresh (refresh_prices.py) adds prices, the valuation check and ranks on top of it.
 fund = {"asOf": today.isoformat(),
-        "fields": ["ticker", "name", "sector", "fiscalYearEnd", "factors", "eps", "lastPrice", "lastMarketCap", "netIncome", "cik", "currency"],
-        "rows": [[r["t"], r["n"], r["s"], r["fy"], r["f"], r["eps"], r["px"], round(r["cap"]), r["ni"], r["cik"], r["ccy"]] for r in rows],
+        "fields": ["ticker", "name", "sector", "fiscalYearEnd", "factors", "eps", "lastPrice", "lastMarketCap", "netIncome", "cik", "currency", "revenueUSD"],
+        "rows": [[r["t"], r["n"], r["s"], r["fy"], r["f"], r["eps"], r["px"], round(r["cap"]), r["ni"], r["cik"], r["ccy"], r.get("rev")] for r in rows],
         "earnings": {r["t"]: earnings[r["t"]] for r in rows if r["t"] in earnings},
+        "lastReport": last_report,
         "tech": tech, "spy": spy_base, "fx": (FX or {}).get("toUSD", {})}
 os.makedirs(SITE, exist_ok=True)
 with open(os.path.join(SITE, "fundamentals.json"), "w") as fh:
@@ -411,14 +430,22 @@ with open(os.path.join(SITE, "scores.json")) as fh:
 ix = {k: i for i, k in enumerate(S["fields"])}
 TR = track.load(os.environ.get("KEEL_TRACK") or os.path.join(SITE, "track.json"), {"series": []})
 SH = track.load(os.environ.get("KEEL_SCOREHIST") or os.path.join(SITE, "scorehist.json"), {})
-track.update(TR, SH, {r[ix["t"]]: r[ix["score"]] for r in S["rows"]}, H, H["dates"][-1])
+sess = H["dates"][-1] if H["dates"] else day   # without prices, the last session by the calendar (status.py)
+FORMULA = "prices" if pricesrc.NAME else "filings"
+if SH.get("formula", "prices") != FORMULA:
+    # The score's formula changed (Dec 13, 2026: from filings only, with no valuation or chart checks). Older scores
+    # aren't comparable, so the score history restarts and no rating changes are reported for the switch itself.
+    SH = {"formula": FORMULA, "restarted": sess}
+    _ph = track.load(os.path.join(SITE, "parthist.json"), {})
+    track.save({"fil": _ph.get("fil") or {}}, os.path.join(SITE, "parthist.json"))   # keeps what each latest filing changed
+track.update(TR, SH, {r[ix["t"]]: r[ix["score"]] for r in S["rows"]}, H, sess)
 CS = track.load(os.path.join(SITE, "chksnap.json"), {})
-track.update_checks(TR, S, H, H["dates"][-1], CS)   # each grade's own live record (B5)
+track.update_checks(TR, S, H, sess, CS)   # each grade's own live record (B5)
 track.save(CS, os.path.join(SITE, "chksnap.json"))
 track.save(TR, os.path.join(SITE, "track.json"))
 track.save(SH, os.path.join(SITE, "scorehist.json"))
 PH = track.load(os.path.join(SITE, "parthist.json"), {})   # each stock's checks per morning: why ratings change, what a new filing changed
-track.update_parts(PH, S, H["dates"][-1])
+track.update_parts(PH, S, sess)
 track.save(PH, os.path.join(SITE, "parthist.json"))
 print(f"Track record: {len(TR['series'])} sessions since {TR.get('start')}", flush=True)
 refresh_prices.main(SITE)   # once more, so "what changed" sees today's score history
@@ -446,10 +473,4 @@ with open(os.path.join(SITE, "attention.json"), "w") as fh:
 import vendors
 vendors.build(SITE)   # does nothing until vendor-spend data access is set up (see vendors.py)
 
-# ---------- crypto ----------
-import crypto
-cr = crypto.build()
-if cr:
-    with open(os.path.join(SITE, "crypto.json"), "w") as fh:
-        json.dump(cr, fh, separators=(",", ":"))
-    print(f"Crypto: {len(cr['coins'])} coins", flush=True)
+# crypto: dropped Dec 13, 2026 (no crypto price source is free to republish commercially)

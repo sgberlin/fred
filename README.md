@@ -17,14 +17,14 @@ A free stock scanner that shows its working. Every US-listed stock gets a Keel S
 | **Earnings** | Upcoming reports with each company's rating. |
 | **Economy** | Leading signals that tend to turn before jobs, earnings and stock prices: jobless claims, the yield curve, financial conditions, the Sahm recession rule, building permits and retail sales, plus unemployment, inflation and the Fed's rate. Each shows its trend, any warning level and its next release date. There's also a **Ramp AI Index** panel: the share of US businesses actually paying for AI (from 70,000+ businesses' card and bill-pay spending), the OpenAI vs Anthropic vs xAI race, and adoption by company size and industry. |
 | **Attention** | How many people read each company's Wikipedia article each day. Spikes (2× the usual readers or more) show as a tag on cards, a filter, a "Today" section and a 30-day chart in each stock's panel. It's a signal only, not part of the score. |
-| **Market weather** | The S&P 500 (through SPY), the Nasdaq Composite, a US dollar index, Bitcoin, a market health reading, breadth, highs and lows, the share of stocks above their 20-, 50- and 200-day averages, unusual volume, insider buying, earnings this week, and the major currencies. |
+| **Free edition strip** | Insider buying, new filings, estimated earnings dates, rating changes and ECB currency rates. (The market weather needed prices and is off since Dec 13, 2026.) |
 
 The design works in light and dark mode.
 
 ## Where the data comes from (all free, no keys)
 
 - **SEC EDGAR**: company financials. The bulk tables are used for US-format filers. Each company's own data is used for foreign companies and those reporting in other currencies (TSMC, ASML, Novo Nordisk, SAP and so on). Form 4 filings are used for insider buying, and the live filing feed for "Today".
-- **Nasdaq's public quote pages**: live prices (20 stocks per request), market cap, sector and industry, a year of daily prices, earnings dates and market hours.
+- **SEC company facts** (`secmeta.py`): industry codes (SIC, grouped into sectors by `tools/sic_sectors.json`), earnings-release dates from 8-K filings, and shares outstanding. Since Dec 13, 2026 Keel uses only data that is public domain or free to republish, so it shows no stock prices: Nasdaq, FINRA and CoinGecko data were dropped (see `pricesrc.py`).
 - **European Central Bank** (through Frankfurter): daily exchange rates, for the currency strip, the dollar index and converting foreign profits for the P/E.
 - **CoinGecko and Coinbase/Kraken**: crypto rankings, prices and daily history.
 - **FRED** (Federal Reserve Bank of St. Louis), with a **free API key**: the economy signals and the Ramp AI Index. Ramp's terms are "Copyright Ramp Business Corporation. Citation required," and the site shows that credit wherever the numbers appear.
@@ -35,7 +35,7 @@ The design works in light and dark mode.
 | File | Runs | Does |
 |---|---|---|
 | `build_scores.py` | every weekday before the open | SEC financials, foreign companies, earnings dates, currencies, the last session's closes, chart-check inputs, insider filings, track record, crypto |
-| `refresh_prices.py` | every 15 min in market hours | live prices, re-scores, ranks, market weather, the "Today" feed |
+| `refresh_prices.py` | with each rebuild | re-scores and ranks, the "Today" feed; prices only once `pricesrc.py` names a source free to republish (none since Dec 13, 2026) |
 | `crypto.py` | every 2 hours, every day | crypto prices and trend grades |
 | `history.py`, `technicals.py`, `insiders.py`, `foreign.py`, `fx.py`, `track.py` | called by the above | price history, chart checks, Form 4, foreign filers, currencies, track record |
 | `economy.py` | each morning, then every 3 hours | FRED signals and the Ramp AI Index (needs `FRED_API_KEY`) |
@@ -82,7 +82,6 @@ There are also **14 chart checks**: price above its 20-, 50- and 200-day average
 - Banks and insurers have no free cash flow or debt-to-EBITDA, so they're scored on the remaining checks.
 - Foreign companies reporting in currencies the ECB doesn't publish (such as TSMC in Taiwan dollars) have no valuation check. Some file their annual report late in the year, so their figures can be a year old.
 - A company whose ticker moves to a brand-new SEC registration (after a holding-company reorganization, for example) drops out until that registration files its first report.
-- Nasdaq's endpoints are public but unofficial and could change. If a refresh fails, the site keeps its last good data.
 - The VIX "fear gauge" isn't in the free feeds.
 - Not investment advice.
 

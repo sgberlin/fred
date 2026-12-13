@@ -29,14 +29,14 @@
     if (H.spy) items.push(`<li><a href="app#rankings"><b>S&amp;P 500</b><span class="num">${px(H.spy.px)}</span><span class="num ${cls(H.spy.chg)}">${pct(H.spy.chg)}</span><span class="mut">SPY</span></a></li>`);
     if (H.comp) items.push(`<li><a href="app#rankings"><b>Nasdaq</b><span class="num">${fmt(Math.round(H.comp.px))}</span><span class="num ${cls(H.comp.chg)}">${pct(H.comp.chg)}</span></a></li>`);
     if (H.btc) items.push(`<li><a href="app#crypto"><b>Bitcoin</b><span class="num">$${fmt(Math.round(H.btc.px))}</span><span class="num ${cls(H.btc.chg)}">${pct(H.btc.chg)}</span></a></li>`);
-    if (H.adv != null) items.push(`<li><a href="app#map"><b>Breadth</b><span class="up num">${fmt(H.adv)} up</span><span class="dn num">${fmt(H.dec)} down</span></a></li>`);
+    if (H.adv != null && H.prices !== false) items.push(`<li><a href="app#map"><b>Breadth</b><span class="up num">${fmt(H.adv)} up</span><span class="dn num">${fmt(H.dec)} down</span></a></li>`);
     for (const [t, a, b] of H.up || []) items.push(`<li><a href="stocks/${encodeURIComponent(t)}/"><b>${esc(t)}</b><span class="mut">upgraded</span><span class="rt ${RCLS[b]}">${esc(b)}</span><span class="mut">from ${esc(a)}</span></a></li>`);
-    for (const t of H.flag || []) { const s = IDX[t]; if (s) items.push(`<li><a href="stocks/${encodeURIComponent(t)}/"><b>${esc(t)}</b><span class="num">${px(s.px)}</span><span class="num ${cls(s.chg)}">${pct(s.chg)}</span><span class="rt r-flag">Flagship</span></a></li>`); }
+    for (const t of H.flag || []) { const s = IDX[t]; if (s) items.push(`<li><a href="stocks/${encodeURIComponent(t)}/"><b>${esc(t)}</b>${s.px != null ? `<span class="num">${px(s.px)}</span><span class="num ${cls(s.chg)}">${pct(s.chg)}</span>` : `<span class="mut">${esc(s.n || "")}</span>`}<span class="rt r-flag">Flagship</span></a></li>`); }
     const ul = items.join("");
     $("tkrail").innerHTML = `<ul>${ul}</ul><ul aria-hidden="true">${ul.replace(/<a /g, '<a tabindex="-1" ')}</ul>`;
     $("tkrail").style.setProperty("--tkdur", Math.max(40, items.length * 5) + "s");
     $("livedot").classList.toggle("off", !open);
-    $("livetxt").innerHTML = `${fmt(H.total)} US stocks rated · ${open ? "live" : "updated " + new Date(H.asOf).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`;
+    $("livetxt").innerHTML = `${fmt(H.total)} US stocks rated · ${open && H.prices !== false ? "live" : "updated " + new Date(H.asOf).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`;
   }
   $("tkpause")?.addEventListener("click", e => {
     const p = $("tk").classList.toggle("paused"); e.currentTarget.setAttribute("aria-pressed", p);
@@ -66,11 +66,11 @@
     if (s.passed != null) why.push(`${s.passed} of 14 chart checks pass`);
     if (s.pts) { const best = GN.map((g, i) => [g, s.pts[i]]).filter(x => x[1] != null).sort((a, b) => b[1] - a[1]);
       if (best.length) { const [g, v] = best[0]; if (v > 0) why.push(`Strongest: ${g.toLowerCase()} (+${v} points)`); const w = best.at(-1); if (w[1] < 0) why.push(`Weakest: ${w[0].toLowerCase()} (${score(w[1])} points)`); } }
-    $("dcard").innerHTML = `<div class="sc">${logo(t, s, 44)}<div><h2 class="h3">${esc(s.n)}</h2><p class="num" style="font-size:14px"><b>${px(s.px)}</b> <span class="${cls(s.chg)}">${pct(s.chg)}</span> <span class="mut">· ${esc(t)}${s.s ? " · " + esc(s.s) : ""}</span></p></div>${ring(s)}</div>
+    $("dcard").innerHTML = `<div class="sc">${logo(t, s, 44)}<div><h2 class="h3">${esc(s.n)}</h2><p class="num" style="font-size:14px">${s.px != null ? `<b>${px(s.px)}</b> <span class="${cls(s.chg)}">${pct(s.chg)}</span> ` : ""}<span class="mut">${s.px != null ? "· " : ""}${esc(t)}${s.s ? " · " + esc(s.s) : ""}</span></p></div>${ring(s)}</div>
       <p style="margin:12px 0 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="rt ${RCLS[s.rating]}">${esc(s.rating)}</span><span class="mut" style="font-size:14px">Ranks <b style="color:var(--ink)">${ord(s.rank)}</b> of ${fmt(H.total)} · ${esc(s.rating)} means the ${RHELP[s.rating]}</span></p>
-      <div class="grades" style="margin-top:12px">${GN.map((g, i) => { const x = (s.g || "-----")[i]; return `<div><b class="g${x}">${x === "-" ? "–" : x}</b><span>${g}</span></div>`; }).join("")}</div>
+      <div class="grades" style="margin-top:12px${H.prices === false ? ";grid-template-columns:repeat(3,minmax(0,1fr))" : ""}">${GN.map((g, i) => { if (H.prices === false && (i === 0 || i === 4)) return ""; const x = (s.g || "-----")[i]; return `<div><b class="g${x}">${x === "-" ? "–" : x}</b><span>${g}</span></div>`; }).join("")}</div>
       <ul class="why" style="margin-top:12px">${why.map(w => `<li><span class="mut">›</span>${esc(w)}</li>`).join("")}</ul>
-      <div class="foot" style="margin-top:12px"><span>Prices can be delayed up to 15 minutes</span><a href="stocks/${encodeURIComponent(t)}/" style="font-weight:600">See every point ›</a></div>`;
+      <div class="foot" style="margin-top:12px"><span>${H.prices === false ? "Rated from SEC filings" : "Prices can be delayed up to 15 minutes"}</span><a href="stocks/${encodeURIComponent(t)}/" style="font-weight:600">See every point ›</a></div>`;
     waterfall(t, s);
   }
   function loadFull() {
@@ -88,6 +88,7 @@
     const names = ["Value", "Growth", "Profitability", "Health", "Momentum", "Insider buying"], span = 8;
     $("wft").innerHTML = `${esc(s.n)} <span class="mut" style="font-size:15px">(${esc(t)}) · Keel Score ${score(s.score)}</span>`;
     $("wfrows").innerHTML = names.map((n, i) => {
+      if (H.prices === false && (i === 0 || i === 4)) return "";
       const v = s.pts[i];
       if (v == null) return `<div class="row"><span>${n}</span><span class="mut" style="font-size:13px">not enough data</span><span></span></div>`;
       const w = Math.min(50, Math.abs(v) / span * 50);
@@ -125,7 +126,7 @@
     ticker(); wireDemo();
     setInterval(() => fetch("home.json", { cache: "no-store" }).then(r => r.json()).then(h2 => { H = h2; IDX = {}; for (const [t, row] of Object.entries(h2.v)) { const o = {}; h2.f.forEach((k, i) => { o[k] = row[i]; }); IDX[t] = o; } ticker(); }).catch(() => {}), 5 * 60 * 1000);
   }).catch(() => {
-    $("tkrail").innerHTML = `<ul><li><a href="app"><span class="dot off"></span>Live prices are in the rankings ›</a></li></ul>`;
+    if ($("tkrail")) $("tkrail").innerHTML = `<ul><li><a href="app"><span class="dot off"></span>Today's ratings are in the rankings ›</a></li></ul>`;
     $("dcard").innerHTML = `<p class="mut">Today's scores are in the <a href="app">rankings</a>.</p>`;
   });
 })();

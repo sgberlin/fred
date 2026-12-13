@@ -16,16 +16,16 @@ nav: developers
 
 <h2 id="tools">Tools</h2>
 <div class="tw"><table><thead><tr><th>Tool</th><th>What it returns</th></tr></thead><tbody>
-<tr><td><code>get_stock</code></td><td>One stock's Keel Score, rating, rank, grades, every company and chart check behind the score, dividend yield, fund ownership, short selling, insider buying and next earnings date.</td></tr>
+<tr><td><code>get_stock</code></td><td>One stock's Keel Score, rating, rank, grades, every company check behind the score, annual sales, fund ownership, insider buying and the estimated next earnings date. Keel shows no prices, so price fields are empty.</td></tr>
 <tr><td><code>compare_stocks</code></td><td>Two to six stocks side by side.</td></tr>
-<tr><td><code>screen_stocks</code></td><td>Stocks by minimum rating, sector, market value, dividends or insider buying; sorted by score, size, yield or today's move.</td></tr>
+<tr><td><code>screen_stocks</code></td><td>Stocks by minimum rating, sector, annual sales or insider buying; sorted by score or size.</td></tr>
 <tr><td><code>get_etf</code>, <code>list_etfs</code></td><td>ETFs scored by their holdings, with the ratings inside each fund.</td></tr>
 <tr><td><code>rating_changes</code></td><td>Recent upgrades and downgrades, for all stocks or one.</td></tr>
 <tr><td><code>market_summary</code></td><td>Today's market weather, breadth and the score each rating starts at.</td></tr>
 </tbody></table></div>
 
 <h2 id="data">Open data files</h2>
-<p>The same data the site uses, refreshed every 15 minutes in market hours. Please cache them and identify your app in the User-Agent.</p>
+<p>The same data the site uses, refreshed every weekday morning. Please cache them and identify your app in the User-Agent.</p>
 <ul>
 <li><a href="scores.json"><code>/scores.json</code></a>: every rated stock, one row each; the field names are in <code>fields</code>.</li>
 <li><a href="today.json"><code>/today.json</code></a>: today's rating changes, insider buying, new filings and earnings.</li>

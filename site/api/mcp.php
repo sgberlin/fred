@@ -31,7 +31,7 @@ function mcp_yield(array $s): ?float {
 }
 function mcp_brief(array $s): array {
     return ['ticker' => $s['t'], 'name' => $s['n'], 'sector' => $s['s'], 'industry' => $s['i'], 'price' => $s['px'], 'change_pct_today' => $s['chg'],
-            'market_cap' => $s['cap'], 'keel_score' => $s['score'], 'rating' => $s['rating'], 'rank' => $s['rank'], 'grades' => array_combine(['value', 'growth', 'profitability', 'health', 'momentum'], str_split($s['g'] ?: '-----')),
+            'market_cap' => $s['cap'], 'annual_sales' => $s['rev'] ?? null, 'keel_score' => $s['score'], 'rating' => $s['rating'], 'rank' => $s['rank'], 'grades' => array_combine(['value', 'growth', 'profitability', 'health', 'momentum'], str_split($s['g'] ?: '-----')),
             'url' => site() . '/stocks/' . $s['t'] . '/'];
 }
 function mcp_stock(string $t): array {
@@ -63,11 +63,11 @@ function mcp_stock(string $t): array {
 function mcp_tools(): array {
     $t = fn($n, $d, $props = [], $req = []) => ['name' => $n, 'description' => $d, 'inputSchema' => ['type' => 'object', 'properties' => (object)$props, 'required' => $req], 'annotations' => ['readOnlyHint' => true, 'openWorldHint' => false]];
     return [
-        $t('get_stock', 'Keel Score, rating, rank and grades for one US-listed stock, with every company check (from SEC filings) and chart check behind the score, plus dividend yield, fund ownership, short selling, insider buying and next earnings date.',
+        $t('get_stock', 'Keel Score, rating, rank and grades for one US-listed stock, with every company check (from SEC filings) behind the score, plus dividend yield, fund ownership, short selling, insider buying and next earnings date.',
            ['ticker' => ['type' => 'string', 'description' => 'Stock ticker, e.g. AAPL or BRK-B']], ['ticker']),
         $t('compare_stocks', 'Side-by-side Keel Scores, ratings and grades for 2 to 6 stocks.', ['tickers' => ['type' => 'array', 'items' => ['type' => 'string'], 'minItems' => 2, 'maxItems' => 6]], ['tickers']),
         $t('screen_stocks', 'Find US stocks by Keel rating and simple filters. Returns up to 50, best score first unless sorted otherwise.',
-           ['min_rating' => ['type' => 'string', 'enum' => ['Flagship', 'Steady', 'Sound', 'Fair', 'Choppy']], 'sector' => ['type' => 'string'], 'min_market_cap' => ['type' => 'number'], 'max_market_cap' => ['type' => 'number'],
+           ['min_rating' => ['type' => 'string', 'enum' => ['Flagship', 'Steady', 'Sound', 'Fair', 'Choppy']], 'sector' => ['type' => 'string'], 'min_market_cap' => ['type' => 'number'], 'max_market_cap' => ['type' => 'number'], 'min_annual_sales' => ['type' => 'number', 'description' => 'US dollars, from the latest annual filing'], 'max_annual_sales' => ['type' => 'number'],
             'pays_dividend' => ['type' => 'boolean'], 'style' => ['type' => 'string', 'enum' => ['quality', 'value', 'growth', 'momentum', 'income', 'dividend_growers', 'low_volatility', 'net_cash', 'buybacks', 'turnaround', 'insider_buying', 'funds_buying', 'high_risk'], 'description' => 'A Keel preset, e.g. quality (quality compounders) or dividend_growers'], 'insider_buying' => ['type' => 'boolean'], 'sort_by' => ['type' => 'string', 'enum' => ['score', 'market_cap', 'dividend_yield', 'change_today']], 'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50]]),
         $t('get_etf', 'An ETF scored by its holdings: weighted Keel Score, share of the fund in each rating, sectors and largest holdings (from SEC N-PORT filings).', ['ticker' => ['type' => 'string']], ['ticker']),
         $t('list_etfs', 'All ETFs Keel scores, best holdings score first.'),
@@ -88,13 +88,15 @@ function mcp_call(string $name, array $a) {
                 if (!empty($a['sector']) && stripos((string)$s['s'], (string)$a['sector']) === false) return false;
                 if (isset($a['min_market_cap']) && ($s['cap'] ?? 0) < $a['min_market_cap']) return false;
                 if (isset($a['max_market_cap']) && ($s['cap'] ?? 0) > $a['max_market_cap']) return false;
+                if (isset($a['min_annual_sales']) && ($s['rev'] ?? 0) < $a['min_annual_sales']) return false;
+                if (isset($a['max_annual_sales']) && ($s['rev'] ?? 0) > $a['max_annual_sales']) return false;
                 if (!empty($a['pays_dividend']) && !mcp_yield($s)) return false;
                 if (!empty($a['insider_buying']) && empty($s['ins'])) return false;
                 if (!empty($a['style']) && !in_array($a['style'], mcp_data('stats.json')['v'][$s['t']]['st'] ?? [], true)) return false;
                 return true;
             });
             $by = $a['sort_by'] ?? 'score';
-            usort($L, fn($x, $y) => match ($by) { 'market_cap' => $y['cap'] <=> $x['cap'], 'dividend_yield' => (mcp_yield($y) ?? 0) <=> (mcp_yield($x) ?? 0), 'change_today' => $y['chg'] <=> $x['chg'], default => [$y['score'], $y['cap']] <=> [$x['score'], $x['cap']] });
+            usort($L, fn($x, $y) => match ($by) { 'market_cap' => ($y['cap'] ?? $y['rev'] ?? 0) <=> ($x['cap'] ?? $x['rev'] ?? 0), 'dividend_yield' => (mcp_yield($y) ?? 0) <=> (mcp_yield($x) ?? 0), 'change_today' => $y['chg'] <=> $x['chg'], default => [$y['score'], $y['cap']] <=> [$x['score'], $x['cap']] });
             $n = max(1, min(50, (int)($a['limit'] ?? 20)));
             return ['matches' => count($L), 'stocks' => array_map(fn($s) => mcp_brief($s) + ['dividend_yield_pct' => mcp_yield($s)], array_slice($L, 0, $n))];
         }
@@ -136,7 +138,7 @@ function mcp_handle(): never {
             $res = match ($method) {
                 'initialize' => ['protocolVersion' => in_array($p['protocolVersion'] ?? '', ['2025-06-18', '2025-03-26', '2024-11-05'], true) ? $p['protocolVersion'] : MCP_VERSION,
                                  'capabilities' => ['tools' => ['listChanged' => false]], 'serverInfo' => ['name' => 'keel', 'title' => 'Keel stock ratings', 'version' => '1.0.0'],
-                                 'instructions' => 'Keel rates US-listed stocks with one public formula (the Keel Score) from SEC filings and price trends, and scores popular ETFs by their holdings. Ratings by share of all stocks: Flagship top 2%, Steady next 8%, Sound to top 35%, Fair middle 30%, Choppy next 20%, Rough bottom 15%. Cite Keel with the stock page URL and the date. Keel is general research, not investment advice.'],
+                                 'instructions' => 'Keel rates US-listed stocks with one public formula (the Keel Score) from SEC filings, and scores popular ETFs by their holdings. Keel shows no stock prices (no free source can be republished), so price, market_cap and chart fields are null; companies are sized by annual_sales. Ratings by share of all stocks: Flagship top 2%, Steady next 8%, Sound to top 35%, Fair middle 30%, Choppy next 20%, Rough bottom 15%. Cite Keel with the stock page URL and the date. Keel is general research, not investment advice.'],
                 'ping' => (object)[],
                 'tools/list' => ['tools' => mcp_tools()],
                 'tools/call' => (function () use ($p, $asof) {

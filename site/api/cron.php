@@ -156,7 +156,7 @@ if ($only === 'all' || $only === 'alerts') {
             if (!empty($kinds['insider'])) foreach ($watchAll as $t) if (isset($newIns[$t])) { $x = $newIns[$t];
                 $hits[] = [$t, $SX[$t]['n'] ?? $t, 'insider bought <b>$' . number_format((float)$x['usd']) . '</b>' . (!empty($x['who'][0]) ? ' · ' . esc((string)$x['who'][0]) : ''), '#12805f']; }
             if (!empty($kinds['earnings']) && $earnDay) foreach ($watchAll as $t) { $e = $SX[$t]['e'] ?? null;
-                if ($e && ($e[0] ?? '') === $earnDay) $hits[] = [$t, $SX[$t]['n'], 'reports earnings ' . (et(strtotime($earnDay . 'T12:00:00Z'))->format('l')) . (!empty($e[1]) ? ' ' . esc((string)$e[1]) : ''), '#5f6b82']; }
+                if ($e && ($e[0] ?? '') === $earnDay) $hits[] = [$t, $SX[$t]['n'], (!empty($e[2]) ? 'is expected to report earnings ' : 'reports earnings ') . (et(strtotime($earnDay . 'T12:00:00Z'))->format('l')) . (!empty($e[1]) ? ' ' . esc((string)$e[1]) : '') . (!empty($e[2]) ? ' (estimated from last year\'s date)' : ''), '#5f6b82']; }
             if (!empty($kinds['flagship'])) foreach (array_slice($newFlag, 0, 5) as $i) if (!in_array($i['t'], $watchAll, true))
                 $hits[] = [$i['t'], $i['n'], 'became <b>Flagship</b> (top 2%) from ' . esc($i['from']), '#8a5f0e'];
             // about to change rating (prox.py): newly within 1 point or a 2% price move of a new rating; on unless turned off
@@ -343,6 +343,7 @@ if ($only === 'all') { kv_set('cron_at', now()); log_line('github: ' . gh_tick()
 // The Keel Pro section of the Monday email, for free accounts: a "coming soon" teaser while Pro is closed, the offer once
 // it opens. Pictures come from this week's build (og/email-pro.json, real data); every claim matches the pricing page.
 function pro_pitch(array $u, array $pic, bool $alone = false): array {
+    if (keel_free()) return ['', ''];   // Keel is free for now: no Pro offer in emails
     $site = esc(site()); $open = pro_announced(); $until = $open && founding_open() ? founding_until() : null;
     $img = function (string $k, string $href) use ($pic): string {
         if (empty($pic[$k]['url'])) return '';

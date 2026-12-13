@@ -71,11 +71,12 @@ def rating_chip(r):
 
 def table(rows, total, cols=("price", "chg", "cap"), extra=None, up="../../"):
     e = P.e
+    if rows and all(r.get("px") is None for r in rows): cols = tuple(c for c in cols if c not in ("price", "chg", "cap")) + ("sales",)
     head = '<tr><th>#</th><th>Stock</th><th>Rating</th><th class="n">Score</th>' + "".join(
-        f'<th class="n">{h}</th>' for h in ([{"price": "Price", "chg": "Today", "cap": "Market value"}[c] for c in cols] + ([extra[0]] if extra else []))) + "</tr>"
+        f'<th class="n">{h}</th>' for h in ([{"price": "Price", "chg": "Today", "cap": "Market value", "sales": "Annual sales"}[c] for c in cols] + ([extra[0]] if extra else []))) + "</tr>"
     body = []
     for i, r in enumerate(rows, 1):
-        cells = {"price": P.price(r["px"]), "chg": P.pct(r["chg"]), "cap": P.capf(r["cap"])}
+        cells = {"price": P.price(r["px"]), "chg": P.pct(r["chg"]), "cap": P.capf(r["cap"]), "sales": P.capf(r.get("rev"))}
         cc = "up" if (r["chg"] or 0) > 0 else "dn" if (r["chg"] or 0) < 0 else "mut"
         body.append(f'<tr><td class="mut">{i}</td><td><a href="{up}stocks/{e(r["t"])}/">{e(r["t"])}</a> <span class="co">{e(P.short(r["n"]))}</span></td><td>{rating_chip(r["rating"])}</td>'
                     f'<td class="n">{e(P.score_txt(r["score"]))}</td>' + "".join(f'<td class="n{" " + cc if c == "chg" else ""}">{e(cells[c])}</td>' for c in cols)
@@ -110,8 +111,8 @@ GOOD = ("Flagship", "Steady", "Sound")
 
 def lists(rows, D, total, rules):
     dy, fbuy, funds_buying, short_rising = rules
-    by_cap = lambda xs: sorted(xs, key=lambda r: -(r["cap"] or 0))
-    by_score = lambda xs: sorted(xs, key=lambda r: (-r["score"], -(r["cap"] or 0)))
+    by_cap = lambda xs: sorted(xs, key=lambda r: -(r["cap"] or r.get("rev") or 0))
+    by_score = lambda xs: sorted(xs, key=lambda r: (-r["score"], -(r["cap"] or r.get("rev") or 0)))
     g = lambda r, i: (r.get("g") or "-----")[i]
     L = [
         ("flagship-stocks", "Flagship stocks: the top 2% by Keel Score", "Every US-listed stock rated Flagship today, the top 2% of all stocks by the Keel Score, largest first.",
@@ -139,14 +140,25 @@ def lists(rows, D, total, rules):
         ("short-selling-rising", "Stocks with short selling rising", "Stocks whose share of short sales this week is well above their own 20-day normal (FINRA daily data), largest first.",
          by_cap([r for r in rows if short_rising(r) and (r["cap"] or 0) >= 1e9])[:60], None),
         ("lowest-rated-large-caps", "Lowest-rated large companies", "US companies worth $10 billion or more with the lowest Keel Scores: the ones to research most carefully.",
-         sorted([r for r in rows if (r["cap"] or 0) >= 1e10], key=lambda r: (r["score"], -(r["cap"] or 0)))[:40], None),
+         sorted([r for r in rows if (r["cap"] or 0) >= 1e10], key=lambda r: (r["score"], -(r["cap"] or r.get("rev") or 0)))[:40], None),
     ]
     ST = CTX.get("stats") or {}
     for k, name, desc, _ in ST.get("styles", []):
         picked = by_score([r for r in rows if k in ((ST["v"].get(r["t"]) or {}).get("st") or [])])
         if k != "high_risk": picked = picked[:80]
-        else: picked = sorted(picked, key=lambda r: -(r["cap"] or 0))[:80]
+        else: picked = sorted(picked, key=lambda r: -(r["cap"] or r.get("rev") or 0))[:80]
         L.append((f"style-{k.replace('_', '-')}", name, desc + ". Ranked by Keel Score.", picked, None))
+    if not any(r.get("px") is not None for r in rows):   # no free price source: size by annual sales from SEC filings
+        rv = lambda r: r.get("rev") or 0
+        L[1:1] = [
+            ("best-rated-large-companies", "Best-rated large companies", "US companies with annual sales of $10 billion or more, ranked by Keel Score.",
+             by_score([r for r in rows if rv(r) >= 1e10])[:60], None),
+            ("best-rated-mid-size-companies", "Best-rated mid-size companies", "US companies with annual sales of $1 billion to $10 billion, ranked by Keel Score.",
+             by_score([r for r in rows if 1e9 <= rv(r) < 1e10])[:60], None),
+            ("best-rated-small-companies", "Best-rated small companies", "US companies with annual sales of $100 million to $1 billion, ranked by Keel Score.",
+             by_score([r for r in rows if 1e8 <= rv(r) < 1e9])[:60], None),
+            ("lowest-rated-large-companies", "Lowest-rated large companies", "US companies with annual sales of $10 billion or more and the lowest Keel Scores: the ones to research most carefully.",
+             sorted([r for r in rows if rv(r) >= 1e10], key=lambda r: (r["score"], -rv(r)))[:40], None)]
     return [x for x in L if x[3]]
 
 def build_lists(rows, D, total, rules, asof):
@@ -172,7 +184,7 @@ def build_sectors(rows, total, asof):
     urls, cards = [], []
     for s, rs in sorted(sec.items()):
         if len(rs) < 5: continue
-        sl = slug(s); rs = sorted(rs, key=lambda r: (-r["score"], -(r["cap"] or 0)))
+        sl = slug(s); rs = sorted(rs, key=lambda r: (-r["score"], -(r["cap"] or r.get("rev") or 0)))
         mix = collections.Counter(r["rating"] for r in rs)
         inds = collections.defaultdict(list)
         for r in rs:
@@ -192,13 +204,13 @@ def build_sectors(rows, total, asof):
     return urls + ["/sectors/"]
 
 def pairs(rows, top=400, per=2, cap=700):
-    big = sorted([r for r in rows if r.get("i")], key=lambda r: -(r["cap"] or 0))[:top]
+    big = sorted([r for r in rows if r.get("i")], key=lambda r: -(r["cap"] or r.get("rev") or 0))[:top]
     by_ind = collections.defaultdict(list)
-    for r in sorted(rows, key=lambda r: -(r["cap"] or 0)):
-        if r.get("i") and (r["cap"] or 0) >= 1e9: by_ind[r["i"]].append(r)
+    for r in sorted(rows, key=lambda r: -(r["cap"] or r.get("rev") or 0)):
+        if r.get("i") and (r["cap"] or (r.get("rev") or 0) / 2) >= 1e9 / (1 if r["cap"] else 2): by_ind[r["i"]].append(r)
     seen, out = set(), []
     for r in big:
-        peers = sorted([o for o in by_ind[r["i"]] if o["t"] != r["t"]], key=lambda o: abs((o["cap"] or 1) / (r["cap"] or 1) - 1))[:per]
+        peers = sorted([o for o in by_ind[r["i"]] if o["t"] != r["t"]], key=lambda o: abs((o["cap"] or o.get("rev") or 1) / (r["cap"] or r.get("rev") or 1) - 1))[:per]
         for o in peers:
             a, b = sorted([r["t"], o["t"]], key=lambda t: t)
             if (a, b) in seen: continue
@@ -220,17 +232,18 @@ def build_compare(rows, total, rules, asof):
                     win = (x > y) if better == "high" else (x < y); ba, bb = (' class="best"', "") if win else ("", ' class="best"')
             return f'<tr><th>{label}</th><td{ba}>{va}</td><td{bb}>{vb}</td></tr>'
         g = lambda r, i: (r.get("g") or "-----")[i].replace("-", "–")
+        priced = A.get("px") is not None and B.get("px") is not None
         rule_rows = "".join(row(P.RULES[i], lambda r, i=i: (P.signed(r["f"][i][0]) + " pts") if r["f"][i] else "–", "high", lambda r, i=i: r["f"][i][0] if r["f"][i] else None) for i in range(7))
         tbl = (f'<div class="tw"><table class="t"><thead><tr><th></th><th><a href="../../stocks/{e(a)}/">{e(a)}</a> <span class="co">{e(P.short(A["n"]))}</span></th><th><a href="../../stocks/{e(b)}/">{e(b)}</a> <span class="co">{e(P.short(B["n"]))}</span></th></tr></thead><tbody>'
                + row("Keel rating", lambda r: rating_chip(r["rating"]))
                + row("Keel Score", lambda r: e(P.score_txt(r["score"])), "high", lambda r: r["score"])
                + row("Rank of " + f"{total:,}", lambda r: P.ordinal(r["rank"]), "low", lambda r: r["rank"])
-               + row("Price", lambda r: e(P.price(r["px"])))
-               + row("Market value", lambda r: e(P.capf(r["cap"])))
-               + "".join(row(GN, lambda r, i=i: g(r, i), "low", lambda r, i=i: "ABCDF".find(g(r, i)) if g(r, i) in "ABCDF" else None) for i, GN in enumerate(P.GRADES))
+               + ((row("Price", lambda r: e(P.price(r["px"])))
+                   + row("Market value", lambda r: e(P.capf(r["cap"])))) if priced else row("Annual sales", lambda r: e(P.capf(r.get("rev")))))
+               + "".join(row(GN, lambda r, i=i: g(r, i), "low", lambda r, i=i: "ABCDF".find(g(r, i)) if g(r, i) in "ABCDF" else None) for i, GN in enumerate(P.GRADES) if priced or i not in (0, 4))
                + rule_rows
-               + row("Chart checks passed", lambda r: f'{r["passed"]} of 14' if r.get("passed") is not None else "–", "high", lambda r: r.get("passed"))
-               + row("Dividend yield", lambda r: f"{dy(r):.2f}%" if dy(r) else "–")
+               + ((row("Chart checks passed", lambda r: f'{r["passed"]} of 14' if r.get("passed") is not None else "–", "high", lambda r: r.get("passed"))
+                   + row("Dividend yield", lambda r: f"{dy(r):.2f}%" if dy(r) else "–")) if priced else "")
                + "</tbody></table></div>")
         hi, lo = (A, B) if A["score"] >= B["score"] else (B, A)
         wins = lambda X, Y: [GN for i, GN in enumerate(P.GRADES) if g(X, i) in "ABCDF" and g(Y, i) in "ABCDF" and "ABCDF".find(g(X, i)) < "ABCDF".find(g(Y, i))]
@@ -240,7 +253,7 @@ def build_compare(rows, total, rules, asof):
         if wa or wb:
             summary += " " + " ".join(x for x in [f"{e(a)} grades better on {', '.join(wa).lower()}." if wa else "", f"{e(b)} grades better on {', '.join(wb).lower()}." if wb else ""] if x)
         title = f"{a} vs {b}: Keel Score comparison"
-        desc = P.fit(f"{a} vs {b}: {P.short(A['n'])} and {P.short(B['n'])} side by side on the Keel Score.", "Rating, grades, company checks and chart checks.", "Updated daily.")
+        desc = P.fit(f"{a} vs {b}: {P.short(A['n'])} and {P.short(B['n'])} side by side on the Keel Score.", "Rating, grades, company checks and chart checks." if priced else "Rating, grades and company checks from SEC filings.", "Updated daily.")
         body = (f'<p class="crumbs"><a href="../">Comparisons</a> · {e(A.get("i") or "")}</p><h1>{e(a)} vs {e(b)}</h1><p class="lede">{summary} As of {e(asof)}.</p>' + tbl
                 + f'<div class="row"><a class="cta" href="../../app?c={e(a)},{e(b)}#compare">Compare live, add more</a>{P.share_row(f"{P.BASE}/compare/{sl}/", title)}</div>'
                 + '<p class="mut" style="font-size:13px;margin-top:14px">Bold marks the better figure in each row. A comparison of public data, not a recommendation to buy or sell either stock.</p>')
@@ -362,7 +375,7 @@ def stock_extras(r, url):
     snippet = f'<a href="{url}"><img src="{P.BASE}/badges/{t}.svg" alt="{t} Keel Score" width="220" height="40"></a>'
     out.append(f'<section class="embed"><h2>Put {e(t)}\'s Keel Score on your site</h2><p style="margin:0 0 8px"><img src="../../badges/{e(t)}.svg" alt="" width="220" height="40"></p>'
                f'<textarea readonly aria-label="Embed code" id="emb">{e(snippet)}</textarea><p style="margin:6px 0 0"><button class="btn2" type="button" data-copytext="emb">Copy embed code</button> '
-               f'<span class="mut" style="font-size:13px">Updates by itself every 15 minutes in market hours. Free to use with the link.</span></p></section>')
+               f'<span class="mut" style="font-size:13px">Updates by itself every weekday. Free to use with the link.</span></p></section>')
     return '<div class="cols">' + "".join(out) + "</div>"
 
 def build_etfs(rows, total):
@@ -398,13 +411,15 @@ def build_etfs(rows, total):
             body = body.replace('<div class="row">', '<h2>Overlaps most with</h2><p class="lede">Share of this fund\'s rated holdings that the other fund also holds, by weight.</p><p>' + " · ".join(f'<a href="../{e(o)}/">{e(o)}</a> {p}%' for o, p in ov) + '</p><div class="row">', 1)
         P.write(f"etfs/{t}/index.html", frame(title, desc, f"etfs/{t}/", body))
         urls.append(f"/etfs/{t}/")
-    rowsh = "".join(f'<tr><td><a href="{e(t)}/">{e(t)}</a> <span class="co">{e(x["what"])}</span></td><td class="n">{e(P.price(x["px"])) if x.get("px") else "–"}</td>'
-                    f'<td class="n {"up" if (x["chg"] or 0) > 0 else "dn" if (x["chg"] or 0) < 0 else "mut"}">{e(P.pct(x["chg"])) if x.get("chg") is not None else ""}</td><td class="n"><b>{e(P.score_txt(x["score"]))}</b></td><td>{rating_chip(x["rating"])}</td>'
+    epx = any(x.get("px") for x in V.values())
+    rowsh = "".join(f'<tr><td><a href="{e(t)}/">{e(t)}</a> <span class="co">{e(x["what"])}</span></td>'
+                    + (f'<td class="n">{e(P.price(x["px"])) if x.get("px") else "–"}</td><td class="n {"up" if (x["chg"] or 0) > 0 else "dn" if (x["chg"] or 0) < 0 else "mut"}">{e(P.pct(x["chg"])) if x.get("chg") is not None else ""}</td>' if epx else "")
+                    + f'<td class="n"><b>{e(P.score_txt(x["score"]))}</b></td><td>{rating_chip(x["rating"])}</td>'
                     f'<td class="n">{good(x):.0f}%</td><td style="min-width:140px">{mixbar(x["mix"])}</td></tr>'
                     for t, x in sorted(V.items(), key=lambda kv: -kv[1]["score"]))
     P.write("etfs/index.html", frame("ETFs scored by their holdings · Keel Ratings", "Popular US ETFs ranked by the holdings-weighted Keel Score of the stocks they own, from SEC N-PORT filings.", "etfs/",
         f'<h1>ETFs, scored by what they hold</h1><p class="lede">Each ETF\'s score is the weighted average Keel Score of the stocks it owns, from its latest SEC N-PORT filing. Higher means the fund holds better-rated stocks today.</p>'
-        f'<div class="tw"><table class="t"><thead><tr><th>ETF</th><th class="n">Price</th><th class="n">Today</th><th class="n">Score</th><th>Level</th><th class="n">Sound+</th><th>Ratings inside</th></tr></thead><tbody>{rowsh}</tbody></table></div>', depth=1))
+        f'<div class="tw"><table class="t"><thead><tr><th>ETF</th>{'<th class="n">Price</th><th class="n">Today</th>' if epx else ''}<th class="n">Score</th><th>Level</th><th class="n">Sound+</th><th>Ratings inside</th></tr></thead><tbody>{rowsh}</tbody></table></div>', depth=1))
     return urls + ["/etfs/"]
 
 def build_analysis(rows, asof):
@@ -425,34 +440,45 @@ def build_analysis(rows, asof):
     rel = M["rel"]
     word = lambda c: "–" if c is None else ("strong" if abs(c) >= .5 else "moderate" if abs(c) >= .3 else "weak" if abs(c) >= .1 else "none") + (f" ({c:+.2f})")
     checks = "".join(f'<tr><td>{e(n)}</td><td class="n">{word(a)}</td><td class="n">{word(b)}</td></tr>' for n, a, b in rel["checks"])
-    secs = "".join(f'<tr><td><a href="../sectors/{slug(s)}/">{e(s)}</a></td><td class="n">{n:,}</td><td class="n">{e(P.score_txt(med))}</td><td class="n {"up" if r1 > 0 else "dn"}">{r1:+.1f}%</td><td class="n">{v:.0f}%</td><td>{mixbar(m)}</td></tr>' for s, n, med, m, r1, v in M["sectors"])
-    sizes = "".join(f'<tr><td>{e(nm)}</td><td class="n">{n:,}</td><td class="n">{e(P.score_txt(med))}</td><td>{mixbar(m)}</td></tr>' for nm, n, med, m in M["sizes"])
-    presets = "".join(f'<a href="../lists/style-{k.replace("_", "-")}/"><b>{e(n)}</b><span>{c:,} stocks · {e(d)}</span></a>' for k, n, d, c in ST.get("styles", []))
+    pr = any(r.get("px") is not None for r in rows)
+    secs = "".join(f'<tr><td><a href="../sectors/{slug(s)}/">{e(s)}</a></td><td class="n">{n:,}</td><td class="n">{e(P.score_txt(med))}</td>'
+                   + (f'<td class="n {"up" if r1 > 0 else "dn"}">{r1:+.1f}%</td><td class="n">{v:.0f}%</td>' if pr else "") + f'<td>{mixbar(m)}</td></tr>' for s, n, med, m, r1, v in M["sectors"])
+    priced = any(r.get("px") is not None for r in rows)
+    SZ = M["sizes"]
+    if not priced:   # no prices: size by annual sales from SEC filings
+        SZ = []
+        for nm, lo, hi in (("Large (sales $10B or more)", 1e10, 1e99), ("Mid-size (sales $1B to $10B)", 1e9, 1e10), ("Small (sales $100M to $1B)", 1e8, 1e9), ("Very small (under $100M)", -1e99, 1e8)):
+            g = sorted(r["score"] for r in rows if lo <= (r.get("rev") or 0) < hi)
+            if g: SZ.append((nm, len(g), g[len(g) // 2], collections.Counter(r["rating"] for r in rows if lo <= (r.get("rev") or 0) < hi)))
+    sizes = "".join(f'<tr><td>{e(nm)}</td><td class="n">{n:,}</td><td class="n">{e(P.score_txt(med))}</td><td>{mixbar(m)}</td></tr>' for nm, n, med, m in SZ)
+    presets = "".join(f'<a href="../lists/style-{k.replace("_", "-")}/"><b>{e(n)}</b><span>{c:,} stocks · {e(d)}</span></a>' for k, n, d, c in ST.get("styles", []) if c)
     pairs = []
     for a, L in (ST.get("overlap") or {}).items():
         for b, p in L:
             if a < b: pairs.append((p, a, b))
     pairs = sorted(pairs, reverse=True)
     ovl = " · ".join(f'<a href="../etfs/{e(a)}/">{e(a)}</a> and <a href="../etfs/{e(b)}/">{e(b)}</a> {p}%' for p, a, b in [x for x in pairs if x[0] < 98][:10])
-    body = (f'<h1>Keel by the numbers</h1><p class="lede">What the Keel Score looks like across all {M["n"]:,} stocks Keel rates today, and how it lines up with the last year of prices. As of {e(asof)}.</p>'
-            f'<h2>How scores are spread</h2><div class="tw" style="padding:14px">{hist}<p class="mut" style="font-size:13px;margin:6px 0 0">Number of stocks at each Keel Score. Gold bars reach Flagship today; slate bars are Sound or better.</p></div>'
-            f'<h2>How each rating behaved over the last year</h2><div class="tw"><table class="t"><thead><tr><th>Rating today</th><th class="n">Stocks</th><th class="n">Median 1-year return</th><th class="n">Median volatility</th><th class="n">Median deepest drop</th><th class="n">Median beta</th></tr></thead><tbody>{byr}</tbody></table></div>'
+    head_ = (f'<h1>Keel by the numbers</h1><p class="lede">What the Keel Score looks like across all {M["n"]:,} stocks Keel rates today'
+             + (", and how it lines up with the last year of prices" if pr else "") + f'. As of {e(asof)}.</p>'
+             f'<h2>How scores are spread</h2><div class="tw" style="padding:14px">{hist}<p class="mut" style="font-size:13px;margin:6px 0 0">Number of stocks at each Keel Score. Gold bars reach Flagship today; slate bars are Sound or better.</p></div>')
+    pricepart = (f'<h2>How each rating behaved over the last year</h2><div class="tw"><table class="t"><thead><tr><th>Rating today</th><th class="n">Stocks</th><th class="n">Median 1-year return</th><th class="n">Median volatility</th><th class="n">Median deepest drop</th><th class="n">Median beta</th></tr></thead><tbody>{byr}</tbody></table></div>'
             '<p class="mut" style="font-size:13px;margin-top:8px">A snapshot, not a test: chart checks look at the same past year, so today\'s top ratings having risen is partly built in. The forward test is the <a href="../app#record">public track record</a>, which follows each rating from the day it is given.</p>'
             f'<h2>Which checks line up with return and risk</h2><p class="lede">Rank correlation across all stocks between each company check\'s points and the stock\'s last year. Overall, Keel Score vs 1-year return: {word(rel["score_vs_r1y"])}; vs volatility: {word(rel["score_vs_vol"])}.</p>'
             f'<div class="tw"><table class="t"><thead><tr><th>Company check</th><th class="n">With 1-year return</th><th class="n">With volatility</th></tr></thead><tbody>{checks}</tbody></table></div>'
-            '<p class="mut" style="font-size:13px;margin-top:8px">Negative with volatility means stocks scoring well on that check have tended to be calmer. Correlation is not cause, and one year is a short window.</p>'
-            f'<h2>Sectors</h2><div class="tw"><table class="t"><thead><tr><th>Sector</th><th class="n">Stocks</th><th class="n">Median score</th><th class="n">Median 1-year return</th><th class="n">Median volatility</th><th>Ratings</th></tr></thead><tbody>{secs}</tbody></table></div>'
-            f'<h2>Company size</h2><div class="tw"><table class="t"><thead><tr><th>Size</th><th class="n">Stocks</th><th class="n">Median score</th><th>Ratings</th></tr></thead><tbody>{sizes}</tbody></table></div>'
-            f'<h2>Presets</h2><div class="cards3">{presets}</div>'
+            '<p class="mut" style="font-size:13px;margin-top:8px">Negative with volatility means stocks scoring well on that check have tended to be calmer. Correlation is not cause, and one year is a short window.</p>') if pr else ""
+    body = (head_ + pricepart
+            + f'<h2>Sectors</h2><div class="tw"><table class="t"><thead><tr><th>Sector</th><th class="n">Stocks</th><th class="n">Median score</th>' + ('<th class="n">Median 1-year return</th><th class="n">Median volatility</th>' if pr else "") + f'<th>Ratings</th></tr></thead><tbody>{secs}</tbody></table></div>'
+            + f'<h2>Company size</h2><div class="tw"><table class="t"><thead><tr><th>Size</th><th class="n">Stocks</th><th class="n">Median score</th><th>Ratings</th></tr></thead><tbody>{sizes}</tbody></table></div>'
+            + f'<h2>Presets</h2><div class="cards3">{presets}</div>'
             + (f'<h2>ETFs that overlap most</h2><p>{ovl}</p>' if ovl else "")
-            + '<p class="mut" style="font-size:13px;margin-top:20px">Statistics from Keel\'s data: SEC filings and a year of daily closing prices. General research, not investment advice.</p>')
-    P.write("analysis/index.html", frame("Keel by the numbers: statistics on every US stock · Keel Ratings", f"How Keel Scores are spread across {M['n']:,} US stocks, how each rating behaved over the last year, and which checks line up with return and risk.", "analysis/", body, depth=1))
+            + '<p class="mut" style="font-size:13px;margin-top:20px">Statistics from Keel\'s data: ' + ("SEC filings and a year of daily closing prices" if pr else "SEC filings") + '. General research, not investment advice.</p>')
+    P.write("analysis/index.html", frame("Keel by the numbers: statistics on every US stock · Keel Ratings", (f"How Keel Scores are spread across {M['n']:,} US stocks, how each rating behaved over the last year, and which checks line up with return and risk." if pr else f"How Keel Scores are spread across {M['n']:,} US stocks, by sector and company size."), "analysis/", body, depth=1))
     return ["/analysis/"]
 
 def prepare(rows, D):
     """Shared context, computed before the stock pages are written."""
     by_ind = collections.defaultdict(list)
-    for r in sorted(rows, key=lambda r: (-r["score"], -(r["cap"] or 0))):
+    for r in sorted(rows, key=lambda r: (-r["score"], -(r["cap"] or r.get("rev") or 0))):
         if r.get("i"): by_ind[r["i"]].append(r)
     CTX["peers"] = {k: v[:7] for k, v in by_ind.items()}
     CTX["sh"] = P.load("scorehist.json") or {}
@@ -510,7 +536,7 @@ def build_record():
             'publishes its fingerprint and keeps a dated public copy. So anyone can check that a past rating is exactly what Keel showed that day: '
             'nothing is revised after the fact and nothing is back-filled.</p>'
             '<h2>How it works</h2><ul class="steps">'
-            '<li><b>One file a day.</b> Each stock\'s score, rating, five grades and chart checks passed, as of the morning update.</li>'
+            '<li><b>One file a day.</b> Each stock\'s score, rating and grades, as of the morning update.</li>'
             '<li><b>A fingerprint.</b> The file\'s SHA-256 hash. Change a single character and the fingerprint changes completely.</li>'
             '<li><b>A chain.</b> Each day\'s entry also fingerprints the day before, so no day can be removed or swapped without breaking every day after it.</li>'
             '<li><b>Dated public copies.</b> Each file is stamped with <a href="https://opentimestamps.org/" target="_blank" rel="noopener">OpenTimestamps</a>, which anchors its fingerprint in the Bitcoin blockchain, '

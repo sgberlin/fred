@@ -125,13 +125,23 @@ def main():
 
     with open(os.path.join(SITE, "scores.json")) as f: D = json.load(f)
     fi = {k: i for i, k in enumerate(D["fields"])}
-    with open(os.path.join(SITE, "history.json")) as f: H = json.load(f)
+    try:   # stored daily closes, when Keel has a price source (they confirm CUSIP matches and spot splits)
+        with open(os.path.join(SITE, "history.json")) as f: H = json.load(f)
+    except (OSError, ValueError):
+        H = {"dates": [], "c": {}}
+    try:   # shares outstanding from SEC cover pages (secmeta.py), by CIK
+        with open(os.path.join(SITE, "secmeta.json")) as f: SH = json.load(f).get("sh", {})
+    except (OSError, ValueError):
+        SH = {}
     try:
         with open(os.path.join(SITE, "fundamentals.json")) as f: FD = json.load(f)
         names = {r[0]: r[1] for r in FD["rows"]}
+        ciks = {r[0]: r[9] for r in FD["rows"] if len(r) > 9}
     except (OSError, ValueError, KeyError):
-        names = {}
-    stocks = {r[fi["t"]]: {"name": names.get(r[fi["t"]], r[fi["n"]]), "cap": r[fi["cap"]] or 0, "px": r[fi["px"]]} for r in D["rows"]}
+        names, ciks = {}, {}
+    rv = fi.get("rev")
+    stocks = {r[fi["t"]]: {"name": names.get(r[fi["t"]], r[fi["n"]]), "cap": r[fi["cap"]] or (r[rv] if rv is not None else 0) or 0, "px": r[fi["px"]],
+                           "sh": (SH.get(str(ciks.get(r[fi["t"]]) or "").lstrip("0")) or SH.get(str(ciks.get(r[fi["t"]]) or "")) or [None])[0]} for r in D["rows"]}
 
     tmp = tempfile.mkdtemp(prefix="13f-")
     paths = []
@@ -207,7 +217,7 @@ def main():
         f_prev = factor(med_prev.get(c), pc[pi] if pi is not None and pi < len(pc) else None) or f_now
         n = {k: q * f_now for k, q in n.items()}; p = {k: q * f_prev for k, q in p.items()}
         sh, shp = sum(n.values()), sum(p.values())
-        s = stocks[t]; out_sh = s["cap"] / s["px"] if s["cap"] and s["px"] else 0
+        s = stocks[t]; out_sh = s["sh"] or (s["cap"] / s["px"] if s["cap"] and s["px"] else 0)
         pct = round(min(100.0, sh / out_sh * 100), 1) if out_sh else None
         top = []
         for cik, q in sorted(n.items(), key=lambda kv: -kv[1])[:5]:

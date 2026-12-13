@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Keel Ratings · the open stock score</title>
-<meta name="description" content="Every US-listed stock scored in the open: seven company checks from SEC filings and fourteen chart checks, with every point shown. Free.">
+<meta name="description" content="Every US-listed stock scored in the open from its SEC filings, with every point shown. Free.">
 <!--meta--><!--/meta-->
 <meta name="theme-color" content="#0b1020">
 <script>try{if(localStorage.getItem("keel-theme")==="\"light\"")document.documentElement.dataset.theme="light"}catch(e){}</script>
@@ -14,7 +14,7 @@
 <link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css"><link rel="stylesheet" href="css/chrome.css">
 <script src="js/forms.js" defer></script><script src="js/share.js" defer></script><script src="js/nudge.js" defer></script>
-<style>
+<style>.np .pxo{display:none!important}.np a[href="#map"],.np a[href="#paper"],.np [data-tab="map"],.np [data-go="#paper"],.np [data-more="paper"],a[href="#crypto"],[data-tab="crypto"],[data-more="crypto"]{display:none!important}
 /* VOICE: plain-spoken and open: every score shows its working, and you can change the weights
    IDEA: a ship's log and chart table: each stock gets a rating for how seaworthy it is, the market gets a weather report
    PICTURE: the score ring plus the "what drives it" waterfall on every card; the weather strip; the sector map
@@ -466,12 +466,12 @@ html{-webkit-tap-highlight-color:transparent}
 </style>
 <!--chrome-footer--><footer><div class="wrap"><p class="fstat" id="fstat"><span class="dot" aria-hidden="true"></span><b id="fses">Loading</b><span id="fupd"></span><a href="app#sources">Data sources</a></p>
   <div class="fgrid">
-    <div><a class="brand" href="./" aria-label="Keel home"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="var(--brand)"/><path d="M6 13h22l-3.5 7.5a3 3 0 0 1-2.7 1.7H12.2a3 3 0 0 1-2.7-1.7Z" fill="var(--on-brand)"/><path d="M17 22.2v6.3" stroke="var(--on-brand)" stroke-width="2.6" stroke-linecap="round"/><path d="M17 6v6.2M17 6l5.5 6.2H17" fill="var(--on-brand)" stroke="var(--on-brand)" stroke-width="1.4" stroke-linejoin="round"/></svg><b>Keel</b></a><p>Every US stock, scored in the open. One public formula, every point shown, updated every 15 minutes in market hours.</p><form class="fjoin" data-form="signup" novalidate><label for="fem">Get the Monday email: the week&#39;s rating changes</label><span><input id="fem" type="email" name="email" autocomplete="email" placeholder="you@example.com" required><input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><button class="cta sm" type="submit">Sign up</button></span></form><p class="fmsg" role="status" aria-live="polite"></p></div>
+    <div><a class="brand" href="./" aria-label="Keel home"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="var(--brand)"/><path d="M6 13h22l-3.5 7.5a3 3 0 0 1-2.7 1.7H12.2a3 3 0 0 1-2.7-1.7Z" fill="var(--on-brand)"/><path d="M17 22.2v6.3" stroke="var(--on-brand)" stroke-width="2.6" stroke-linecap="round"/><path d="M17 6v6.2M17 6l5.5 6.2H17" fill="var(--on-brand)" stroke="var(--on-brand)" stroke-width="1.4" stroke-linejoin="round"/></svg><b>Keel</b></a><p>Every US stock, scored in the open. One public formula, every point shown, updated every weekday.</p><form class="fjoin" data-form="signup" novalidate><label for="fem">Get the Monday email: the week&#39;s rating changes</label><span><input id="fem" type="email" name="email" autocomplete="email" placeholder="you@example.com" required><input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><button class="cta sm" type="submit">Sign up</button></span></form><p class="fmsg" role="status" aria-live="polite"></p></div>
     <div><h2>Product</h2><a href="app">Rankings</a><a href="app#today">What changed today</a><a href="app#record">Track record</a><a href="etfs/">ETFs</a><a href="pricing">Pricing</a></div><div><h2>Explore</h2><a href="stocks/">Every stock, A to Z</a><a href="lists/">Stock lists</a><a href="sectors/">Sectors</a><a href="compare/">Comparisons</a><a href="weekly/">Weekly changes</a></div><div><h2>Learn</h2><a href="help">Help and FAQ</a><a href="methodology">How the score works</a><a href="app#sources">Data sources</a><a href="rss/">Rating changes (RSS)</a><a href="developers">For developers and AI</a></div><div><h2>Company</h2><a href="about">About Keel</a><a href="contact">Contact</a><a href="terms">Terms of Service</a><a href="privacy">Privacy Policy</a><a href="disclaimer">Disclaimer</a></div>
   </div>
   <div class="fine"><p id="foot"></p>
     <p><b>Keel publishes information only.</b> Keel is published by Lordan Labs LLC, which is not registered as an investment adviser or broker-dealer with the SEC, FINRA or any state. Keel does not execute trades, hold funds or securities, or give advice tailored to anyone's situation. Ratings, scores and other content are general and impersonal, produced by the same published formula for every reader, and are not a recommendation to buy, sell or hold any security.</p>
-    <p>Investing involves risk, including the possible loss of principal. Past performance, including Keel's published track record, does not guarantee future results. Data comes from public sources such as SEC EDGAR, FINRA and Nasdaq, may be delayed, incomplete or wrong, and is provided "as is." Check important information at the source and consider consulting a licensed professional before investing. See the full <a href="disclaimer">Disclaimer</a>.</p>
+    <p>Investing involves risk, including the possible loss of principal. Past performance, including Keel's published track record, does not guarantee future results. Data comes from public sources such as SEC EDGAR and the Federal Reserve, may be delayed, incomplete or wrong, and is provided "as is." Check important information at the source and consider consulting a licensed professional before investing. See the full <a href="disclaimer">Disclaimer</a>.</p>
     <p>Company names, tickers and logos belong to their owners and appear only to identify each company; Keel is not affiliated with or endorsed by them.</p>
   </div>
   <div class="fbase"><span>© <span id="fyear">2026</span> Lordan Labs LLC · Ridgefield, New Jersey · <a href="mailto:info@keelratings.com">info@keelratings.com</a></span><span><a href="status">Data status</a> · Published by Lordan Labs LLC</span></div>
@@ -568,6 +568,7 @@ function groupPts(s){
   const ins = s.ins ? (s.ins[0]>=3?3:s.ins[0]>=2?2:1) : 0;
   return {value:f[5]?f[5][0]:null, growth:sum(0,1), profit:sum(2,3), health:sum(4,6), momentum:s.passed==null?null:s.passed-7, insider:ins};
 }
+let PRICES=true;   // false while Keel has no free price source: no prices, market values or chart checks anywhere
 let D=null, STOCKS=[], BY={}, SPARK={}, CUT=[], RANKMAP={}, TODAY=null, TRACK=null, FXD=null, CRYPTO=null, INS=null, SH=null, ECON=null, ATT={}, VEND=null;
 const attOf = t => ATT[t] || null;                 // [avg daily Wikipedia readers last 7 days, ratio vs 8 weeks before, 30-day spark]
 const spiking = t => { const a=ATT[t]; return a&&a[1]!=null&&a[1]>=2&&a[0]>=300; };
@@ -592,7 +593,7 @@ function ring(s, size=68){
 }
 function waterfall(s, big){
   const g=groupPts(s), grades=[...s.g, null];
-  const rows = GROUPS.filter(x=>x.k!=="insider"||W.insider>0||(s.ins&&big)).map((x,i)=>{
+  const rows = GROUPS.filter(x=>PRICED(x)&&(x.k!=="insider"||W.insider>0||(s.ins&&big))).map((x,i)=>{
     const v=g[x.k], w=W[x.k], pts=v==null?null:Math.round(v*(x.k==="insider"&&!W.insider?1:w)*10)/10;
     const half = pts==null?0:Math.min(50,Math.abs(pts)/7*50);
     const bar = pts==null?"":`<i style="${pts>=0?`left:50%;width:${half}%;background:var(--bar)`:`right:50%;width:${half}%;background:var(--coral)`}"></i>`;
@@ -605,7 +606,14 @@ function waterfall(s, big){
 // ===================== data =====================
 function mk(row){ const s={}; D.fields.forEach((k,i)=>s[k]=row[i]); s.name=short(s.n); s.parts=partsOf(s); return s; }
 function partsOf(s){ return s.f.map((x,i)=>x?{i,rule:RULES[i],p:x[0],a:x[1],b:x[2],m:x[3]}:null).filter(Boolean); }
-function ingest(d){ D=d; STOCKS=d.rows.map(mk); BY=Object.fromEntries(STOCKS.map(s=>[s.t,s])); recompute(); }
+function ingest(d){ D=d; PRICES=d.prices!==false; STOCKS=d.rows.map(mk);
+  if(!PRICES){ for(const s of STOCKS) s.cap=s.rev||0;   // company size by annual sales (SEC filings) instead of market value
+    SORTS.cap[0]="Annual sales"; for(const k of ["chg","r6","pe","passed","volx"]) delete SORTS[k]; if(!SORTS[F.sort]) F.sort="score";
+    Object.assign(SIZES,{mega:[5e10,Infinity,"Mega (sales over $50B)"],large:[5e9,5e10,"Large ($5B–50B sales)"],mid:[1e9,5e9,"Mid ($1B–5B sales)"],small:[2e8,1e9,"Small ($200M–1B sales)"],micro:[0,2e8,"Micro (under $200M sales)"]});
+    F.trend=""; F.sr=false; F.cheap=false; W.value=DEFAULT_W.value; W.momentum=DEFAULT_W.momentum; }
+  document.documentElement.classList.toggle("np",!PRICES);
+  BY=Object.fromEntries(STOCKS.map(s=>[s.t,s])); recompute(); }
+const PRICED = g => PRICES || !["value","momentum"].includes(g.k);   // score groups that need prices
 
 // ===================== watchlist, filters =====================
 let watch = store.get("watch", []);
@@ -664,6 +672,7 @@ function weatherIcon(kind,col){
   return `<svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true">${cloud}<path d="M24 32l-4 7h5l-3 6" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
 }
 function renderWeather(){
+  if(!PRICES) return renderFiled();
   const h=D.health, ses=session(), [wname,wcol,wicon]=WEATHER[h.mood]||WEATHER.Mixed, ad=h.adv+h.dec||1;
   const btc = CRYPTO?.coins?.find(c=>c.sym==="BTC");
   const idx = [
@@ -687,6 +696,20 @@ function renderWeather(){
    <button class="wxmore" type="button" data-wxmore aria-expanded="${$("wx").classList.contains("expanded")}">${$("wx").classList.contains("expanded")?"Fewer market details":"More market details"}</button>
    ${FXD?`<div class="fxrow"><span class="lab" style="align-self:center">Currencies</span>${["EUR","JPY","GBP","CNY","CAD","MXN"].filter(c=>FXD.pairs[c]).map(c=>{const p=FXD.pairs[c]; return `<span><b>${p.label}</b> <span class="num">${p.v}</span> ${chgSpan(p.d1)}</span>`;}).join("")}<span class="mut">ECB daily rates, ${new Date(FXD.asOf+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})}</span></div>`:""}`;
 }
+// Without prices the strip shows what moves from filings: insider buying, new filings, earnings, the economy's rates
+function renderFiled(){
+  const ses=session(), insWeek=TODAY?.insiders?.length??0, fil=TODAY?.filings?.length??0, h=D.health;
+  $("wx").innerHTML = `<div class="top"><div class="idx">${FXD?.dollar?`<div><span class="lab" title="US dollar index, from ECB rates">Dollar index</span><b class="num">${FXD.dollar.v.toFixed(2)}</b><span class="c">${chgSpan(FXD.dollar.d1)} <span class="mut">today</span></span></div>`:""}</div>
+    <div class="mood"><div><span class="lab">Free edition</span><strong>Rated from SEC filings</strong>
+      <p>Every score comes from companies' own reports to the SEC. Prices, market values and chart checks are off: no source of daily stock prices is free to republish. <a href="methodology#prices">Why</a></p></div></div>
+    <div class="mkt ${ses.k}" id="mktbox"><b>${ses.a}</b><span class="mut">${ses.b}</span></div></div>
+   <div class="stats">
+    <div><span class="lab">Insider buying, 7 days</span><span class="v num">${insWeek}</span><span class="mut" style="font-size:12px">companies</span></div>
+    <div><span class="lab">New filings today</span><span class="v num">${fil}</span><span class="mut" style="font-size:12px">10-K, 10-Q, 8-K</span></div>
+    <div><span class="lab">Earnings this week</span><span class="v num">${h.earningsWeek[0]}</span><span class="mut" style="font-size:12px">estimated · ${h.earningsWeek[1].slice(0,3).map(esc).join(", ")}</span></div>
+    <div><span class="lab">Rating changes today</span><span class="v num">${(TODAY?.up?.length||0)+(TODAY?.down?.length||0)}</span><span class="mut" style="font-size:12px">up and down</span></div></div>
+   ${FXD?`<div class="fxrow"><span class="lab" style="align-self:center">Currencies</span>${["EUR","JPY","GBP","CNY","CAD","MXN"].filter(c=>FXD.pairs[c]).map(c=>{const p=FXD.pairs[c]; return `<span><b>${p.label}</b> <span class="num">${p.v}</span> ${chgSpan(p.d1)}</span>`;}).join("")}<span class="mut">ECB daily rates</span></div>`:""}`;
+}
 // the market clock and countdown update every second; everything else every 20 seconds
 function clockTick(){
   if(!D) return; const ses=session(), b=$("mktbox");
@@ -699,7 +722,7 @@ function tick(){
   clockTick();
   const ses=session(), fs=$("fstat"); if(fs){ fs.className="fstat "+ses.k;
     const at=new Date(D.asOf), et=at.toLocaleTimeString("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"});
-    $("fupd").textContent=`Prices updated ${et} ET (${ago(D.asOf)})${RELAY&&ses.k==="open"?" · watchlist live every 10s":""}`; }
+    $("fupd").textContent=PRICES?`Prices updated ${et} ET (${ago(D.asOf)})${RELAY&&ses.k==="open"?" · watchlist live every 10s":""}`:`Ratings updated ${et} ET (${ago(D.asOf)}) from SEC filings`; }
 }
 
 // ===================== sparklines =====================
@@ -735,8 +758,8 @@ let JCMD=[], JSCR=null;
 function weightsPanel(){
   return `<section class="box panel" aria-labelledby="wt"><h2 id="wt">Your weights ${custom()?`<span class="on-tag">On</span>`:""}</h2>
    <p class="w-note" style="margin-top:4px">Slide to decide what matters to you. Every stock is re-scored and re-ranked as you go.</p>
-   ${GROUPS.map(g=>`<label class="w-row"><span title="${esc(g.help)}">${g.name}</span><input type="range" min="0" max="2" step="0.25" value="${W[g.k]}" data-w="${g.k}" aria-label="${g.name} weight"><output>${W[g.k]}×</output></label>`).join("")}
-   <div class="w-act"><button class="btn2" data-preset="value">Value hunter</button><button class="btn2" data-preset="growth">Growth</button><button class="btn2" data-preset="quality">Quality</button><button class="btn2" data-preset="trend">Trend follower</button>${custom()?`<button class="btn2" data-preset="reset">Reset</button>`:""}</div>
+   ${GROUPS.filter(PRICED).map(g=>`<label class="w-row"><span title="${esc(g.help)}">${g.name}</span><input type="range" min="0" max="2" step="0.25" value="${W[g.k]}" data-w="${g.k}" aria-label="${g.name} weight"><output>${W[g.k]}×</output></label>`).join("")}
+   <div class="w-act">${PRICES?`<button class="btn2" data-preset="value">Value hunter</button>`:""}<button class="btn2" data-preset="growth">Growth</button><button class="btn2" data-preset="quality">Quality</button>${PRICES?`<button class="btn2" data-preset="trend">Trend follower</button>`:""}${custom()?`<button class="btn2" data-preset="reset">Reset</button>`:""}</div>
    <p class="w-note">${custom()?"Ratings now come from your weights: Flagship is still the top 2% and so on.":"At the standard weights every check counts once and insider buying is off."}</p></section>`;
 }
 const PRESETS = {value:{value:2,growth:.75,profit:1,health:1.25,momentum:.5,insider:1},growth:{value:.5,growth:2,profit:1,health:.75,momentum:1.25,insider:0},quality:{value:.75,growth:1,profit:2,health:1.75,momentum:.5,insider:0},trend:{value:.5,growth:1,profit:.75,health:.5,momentum:2,insider:1},reset:DEFAULT_W};
@@ -747,8 +770,8 @@ function watchPanel(){
     :`<li class="empty">Tap ☆ on any stock to keep it here.</li>`}</ul>${watchNote()}</section>`;
 }
 // First-visit guide: three short steps above the rankings, once per browser (never a blocking pop-up)
-const GUIDE=[["Every stock gets a Keel Score","Seven company checks from SEC filings and 14 chart checks add up to one number, then a rating: Flagship, Steady, Sound, Fair or Choppy. Higher is better."],
-  ["Open any stock to see why","Each point is listed, with the Keel Read in one sentence and Keel's lenses: what would change the rating, red flags, what the price assumes, and more."],
+const GUIDE=[["Every stock gets a Keel Score","Its checks, every one shown, add up to one number, then a rating: Flagship, Steady, Sound, Fair or Choppy. Higher is better."],
+  ["Open any stock to see why","Each point is listed, with the Keel Read in one sentence and Keel's lenses: what would change the rating, red flags, insider signals, and more."],
   ["Make it yours","Slide the weights to match how you invest, try a preset, and tap ☆ to follow a stock. A free account keeps your list everywhere and emails you when a rating changes."]];
 let GSTEP=0;
 const guideCard=()=>store.get("guided",0)?"":`<div class="guide" id="guide" role="region" aria-label="Quick guide"><div class="gnum">${GSTEP+1}<span>/${GUIDE.length}</span></div><div style="flex:1;min-width:0"><b>${GUIDE[GSTEP][0]}</b><p>${GUIDE[GSTEP][1]}</p></div>
@@ -760,16 +783,16 @@ function guideAct(a){
 function controls(){
   const sectors=[...new Set(STOCKS.map(s=>s.s).filter(Boolean))].sort(), opt=(v,l,c)=>`<option value="${esc(v)}"${v===c?" selected":""}>${esc(l)}</option>`;
   return `<div class="intro"><div><h1 class="serif">Every stock, scored in the open.</h1>
-    <p>${fmt(D.count)} US-listed stocks rated on seven company checks and 14 chart checks. Every point is shown, and you can change the weights. <a href="#how">How it works ›</a></p></div></div>${guideCard()}
+    <p>${fmt(D.count)} US-listed stocks rated on ${PRICES?"seven company checks and 14 chart checks":"six company checks from SEC filings"}. Every point is shown, and you can change the weights. <a href="#how">How it works ›</a></p></div></div>${guideCard()}
    <div class="prow"><button class="pnav l" type="button" data-pnav="-1" aria-label="Scroll presets left">‹</button><div class="presets" id="presets" role="group" aria-label="Preset screens">${presetsHTML()}</div><button class="pnav r" type="button" data-pnav="1" aria-label="Scroll presets right">›</button></div>
    <button class="ftoggle" type="button" data-ftoggle aria-expanded="false">Filters and sorting${activeFilters()?` <span class="fcount">${activeFilters()}</span>`:""}</button>
    <div class="bar" role="search"><input id="fq" placeholder="Filter by ticker, company or industry" value="${esc(F.q)}" aria-label="Filter stocks">
     <select id="fs" aria-label="Sector">${opt("","All sectors",F.sector)}${sectors.map(x=>opt(x,x,F.sector)).join("")}</select>
     <select id="fz" aria-label="Company size">${opt("","Any size",F.size)}${Object.entries(SIZES).map(([k,v])=>opt(k,v[2],F.size)).join("")}</select>
     <select id="fm" aria-label="Rating">${opt("","Any rating",F.min)}${RATINGS.slice(0,5).map(r=>opt(r,r+(r==="Flagship"?" only":" or better"),F.min)).join("")}</select>
-    <select id="ft" aria-label="Trend">${opt("","Any trend",F.trend)}${opt("up","Trending up",F.trend)}${opt("sideways","Sideways",F.trend)}${opt("down","Trending down",F.trend)}</select>
+    <select id="ft" aria-label="Trend"${PRICES?"":" hidden"}>${opt("","Any trend",F.trend)}${opt("up","Trending up",F.trend)}${opt("sideways","Sideways",F.trend)}${opt("down","Trending down",F.trend)}</select>
     <select id="fo" aria-label="Sort by">${Object.entries(SORTS).map(([k,v])=>opt(k,"Sort: "+v[0],F.sort)).join("")}</select></div>
-   <div class="bar"><button class="pill" id="fi" aria-pressed="${F.ins}">Insider buying</button><button class="pill" id="fa" aria-pressed="${F.att}">Attention spike</button><button class="pill" id="fe" aria-pressed="${F.earn}">Earnings this week</button><button class="pill" id="fdv" aria-pressed="${F.div}">Pays dividends</button><button class="pill" id="ffb" aria-pressed="${F.fb}" title="More funds and at least 10% more shares held than the quarter before (SEC 13F)">Funds buying</button><button class="pill" id="fsr" aria-pressed="${F.sr}" title="Short share of trades this week well above its 20-day normal (FINRA)">Short selling rising</button><button class="pill" id="fch" aria-pressed="${F.cheap}" title="P/E lower than at least 70% of its industry">Cheap for its industry</button><button class="pill" id="ff" aria-pressed="${F.foreign}">Foreign companies</button><button class="pill" id="fw" aria-pressed="${F.mine}">★ Watchlist</button>
+   <div class="bar"><button class="pill" id="fi" aria-pressed="${F.ins}">Insider buying</button><button class="pill" id="fa" aria-pressed="${F.att}">Attention spike</button><button class="pill" id="fe" aria-pressed="${F.earn}">Earnings this week</button><button class="pill" id="fdv" aria-pressed="${F.div}">Pays dividends</button><button class="pill" id="ffb" aria-pressed="${F.fb}" title="More funds and at least 10% more shares held than the quarter before (SEC 13F)">Funds buying</button>${PRICES?`<button class="pill" id="fsr" aria-pressed="${F.sr}" title="Short share of trades this week well above its 20-day normal (FINRA)">Short selling rising</button>`:""}${PRICES?`<button class="pill" id="fch" aria-pressed="${F.cheap}" title="P/E lower than at least 70% of its industry">Cheap for its industry</button>`:""}<button class="pill" id="ff" aria-pressed="${F.foreign}">Foreign companies</button><button class="pill" id="fw" aria-pressed="${F.mine}">★ Watchlist</button>
     <div class="tog" role="group" aria-label="Layout" style="margin-left:auto"><button data-mode="cards" aria-pressed="${F.mode==="cards"}">Cards</button><button data-mode="list" aria-pressed="${F.mode==="list"}">List</button><button data-mode="table" aria-pressed="${F.mode==="table"}">Table</button></div></div>
    ${F.gq?`<div class="bar">${[...F.gq].map(k=>`<button class="pill" aria-pressed="true" data-ungq="${k}" aria-label="Remove ${GQ[k][1]} filter">${GQ[k][1]} A or B <span aria-hidden="true">✕</span></button>`).join("")}</div>`:""}
    <div class="countrow"><p class="count" id="count"></p><button class="linkbtn" id="copylink" data-noopen>Copy link</button><button class="linkbtn" id="savescreen" data-noopen style="margin-left:4px">Save screen</button><button class="linkbtn" id="csvexp" data-noopen style="margin-left:4px">Export CSV</button></div><p id="promsg" class="promsg" role="status" hidden></p><div id="results"></div>`;
@@ -793,9 +816,9 @@ function renderResults(){
   }
   drawSparks(box);
 }
-function earnShort(s){ if(!s.e) return ""; const d=new Date(s.e[0]+"T12:00:00"), n=Math.round((d-new Date(etNow().date+"T12:00:00"))/864e5); if(n<0) return ""; return n===0?"Earnings today":n===1?"Earnings tomorrow":`Earnings ${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})}`; }
+function earnShort(s){ if(!s.e) return ""; const d=new Date(s.e[0]+"T12:00:00"), n=Math.round((d-new Date(etNow().date+"T12:00:00"))/864e5); if(n<0) return ""; const x=s.e[2]?" (est.)":""; return n===0?"Earnings today"+x:n===1?"Earnings tomorrow"+x:`Earnings ${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})}${x}`; }
 function tagsOf(s){
-  const t=[`<span>${capf(s.cap)}</span>`];
+  const t=[`<span>${capf(s.cap)}${PRICES?"":" sales"}</span>`];
   if(s.f[5]&&s.f[5][1]) t.push(`<span>P/E ${Math.round(s.f[5][1])}</span>`);
   if(s.ins) t.push(`<span class="hot" title="${s.ins[0]} insider${s.ins[0]>1?"s":""} bought in the last 30 days">${s.ins[0]>=2?"Insider cluster buy":"Insider buy"} · ${capf(s.ins[1])}</span>`);
   if(dy(s)!=null) t.push(`<span title="Dividend of ${usd(DIV.v[s.t][0])} a share (${DIV.v[s.t][1]}) at today's price">Yield ${dy(s).toFixed(1)}%${DIV.v[s.t][2]>=5?` · ${DIV.v[s.t][2]>=10?"10+":DIV.v[s.t][2]} yrs of raises`:""}</span>`);
@@ -812,27 +835,34 @@ function lrow(s){
   return `<li class="lrow" data-open="${esc(s.t)}" tabindex="0" aria-label="${esc(s.t)}, ${esc(s.name)}, Keel Score ${fmtScore(s.ps)}, ${r}">
    <span class="lrk num">${fmt(rankOf(s))}</span>${logo(s.t)}<span class="lnm"><b>${esc(s.t)}</b><span>${esc(s.name)}</span></span>
    <span class="rt ${RCLS[r]} lsc"><b>${fmtScore(s.ps)}</b>${r}</span>
-   <span class="lpx"><b class="num" data-px="${esc(s.t)}">${usd(s.px)}</b>${chgSpan(s.chg)}</span>
+   ${PRICES?`<span class="lpx"><b class="num" data-px="${esc(s.t)}">${usd(s.px)}</b>${chgSpan(s.chg)}</span>`:`<span class="lpx"><b class="num">${capf(s.cap)}</b><span class="mut" style="font-size:12px">sales</span></span>`}
    <button class="star" data-star="${esc(s.t)}" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} watchlist">${on?"★":"☆"}</button></li>`;
 }
 function card(s){
   const r=rating(s), on=watch.includes(s.t), rk=rankOf(s);
   return `<li class="box card" data-open="${esc(s.t)}" tabindex="0" aria-label="${esc(s.t)}, ${esc(s.name)}, Keel Score ${fmtScore(s.ps)}, ${r}">
    <div class="ch">${logo(s.t)}<div style="min-width:0"><div class="tk">${esc(s.t)}</div><div class="co">${esc(s.name)}</div></div>
-    <div class="pr"><b class="num" data-px="${esc(s.t)}">${usd(s.px)}</b>${chgSpan(s.chg)}</div>
+    ${PRICES?`<div class="pr"><b class="num" data-px="${esc(s.t)}">${usd(s.px)}</b>${chgSpan(s.chg)}</div>`:""}
     <button class="star" data-star="${esc(s.t)}" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} watchlist">${on?"★":"☆"}</button></div>
    <div class="sc">${ring(s)}<div><span class="rt ${RCLS[r]}">${r}</span><div class="t2">Ranks ${ord(rk)} of ${fmt(STOCKS.length)}${s.irk&&s.i?`<br>${ord(s.irk[0])} of ${fmt(s.irk[1])} in ${esc(s.i)}`:""}</div></div></div>
    ${waterfall(s)}
-   <div class="sp"><div class="l"><span>6 months</span>${s.r6!=null?`<span class="num ${s.r6>=0?"up":"dn"}">${pct(s.r6,1)}</span>`:""}</div><div class="spark" data-spark="${esc(s.t)}"></div></div>
+   ${PRICES?`<div class="sp"><div class="l"><span>6 months</span>${s.r6!=null?`<span class="num ${s.r6>=0?"up":"dn"}">${pct(s.r6,1)}</span>`:""}</div><div class="spark" data-spark="${esc(s.t)}"></div></div>`:""}
    <div class="tags">${tagsOf(s)}</div></li>`;
 }
-const COLS=[["#",null],["Ticker","t"],["Company",null],["Industry",null],["Mkt cap","cap",1],["Price",null,1],["Today","chg",1],["Score","score",1],["Rating",null],...GROUPS.slice(0,5).map(g=>[g.name==="Profitability"?"Profit":g.name,null]),["Chart","passed",1],["6M","r6",1],["P/E","pe",1],["Insiders","ins",1],["Earnings",null]];
+const COLS=[["#",null],["Ticker","t"],["Company",null],["Industry",null],["Mkt cap","cap",1],["Price",null,1],["Today","chg",1],["Score","score",1],["Rating",null],...GROUPS.slice(0,5).map(g=>[g.name==="Profitability"?"Profit":g.name,null,0,g.k]),["Chart","passed",1],["6M","r6",1],["P/E","pe",1],["Insiders","ins",1],["Earnings",null]];
+const NOPX=new Set(["Price","Today","Chart","6M","P/E","Value","Momentum"]);
 function table(rows){
-  return `<div class="tbl"><table><thead><tr>${COLS.map(([h,k,n])=>`<th${n?' class="n"':""}${k&&F.sort===k?` aria-sort="${F.dir<0?"descending":"ascending"}"`:""}>${k?`<button data-sort="${k}">${h}${F.sort===k?(F.dir<0?" ↓":" ↑"):""}</button>`:h}</th>`).join("")}</tr></thead><tbody>
-  ${rows.map(s=>`<tr data-open="${esc(s.t)}" tabindex="0"><td class="num mut">${fmt(rankOf(s))}</td><td><span style="display:inline-flex;align-items:center;gap:8px">${logo(s.t,22)}<b>${esc(s.t)}</b></span></td><td style="max-width:200px;overflow:hidden;text-overflow:ellipsis">${esc(s.name)}</td><td class="mut" style="max-width:180px;overflow:hidden;text-overflow:ellipsis">${esc(s.i||s.s)}</td>
-   <td class="n num">${capf(s.cap)}</td><td class="n num" data-px="${esc(s.t)}">${usd(s.px)}</td><td class="n">${chgSpan(s.chg)}</td><td class="n num"><b>${fmtScore(s.ps)}</b></td><td>${pill(s)}</td>
-   ${[...s.g].map(g=>`<td class="g${g}" style="font-weight:700;text-align:center">${g==="-"?"–":g}</td>`).join("")}
-   <td class="n num">${s.passed??"–"}</td><td class="n num ${s.r6>0?"up":s.r6<0?"dn":""}">${s.r6!=null?pct(s.r6,1):"–"}</td><td class="n num">${s.f[5]&&s.f[5][1]?Math.round(s.f[5][1]):"–"}</td><td class="n num">${s.ins?capf(s.ins[1]):"–"}</td><td class="mut">${esc(earnShort(s).replace("Earnings ",""))}</td></tr>`).join("")}
+  const cols=COLS.filter(c=>PRICES||!NOPX.has(c[0])).map(c=>c[0]==="Mkt cap"&&!PRICES?["Sales","cap",1]:c);
+  const gi=GROUPS.slice(0,5).map((g,i)=>[g.name==="Profitability"?"Profit":g.name,i]);
+  const cell={"#":s=>`<td class="num mut">${fmt(rankOf(s))}</td>`,Ticker:s=>`<td><span style="display:inline-flex;align-items:center;gap:8px">${logo(s.t,22)}<b>${esc(s.t)}</b></span></td>`,
+    Company:s=>`<td style="max-width:200px;overflow:hidden;text-overflow:ellipsis">${esc(s.name)}</td>`,Industry:s=>`<td class="mut" style="max-width:180px;overflow:hidden;text-overflow:ellipsis">${esc(s.i||s.s)}</td>`,
+    "Mkt cap":s=>`<td class="n num">${capf(s.cap)}</td>`,Sales:s=>`<td class="n num">${capf(s.cap)}</td>`,Price:s=>`<td class="n num" data-px="${esc(s.t)}">${usd(s.px)}</td>`,Today:s=>`<td class="n">${chgSpan(s.chg)}</td>`,
+    Score:s=>`<td class="n num"><b>${fmtScore(s.ps)}</b></td>`,Rating:s=>`<td>${pill(s)}</td>`,
+    ...Object.fromEntries(gi.map(([n,i])=>[n,s=>{ const g=s.g[i]; return `<td class="g${g}" style="font-weight:700;text-align:center">${g==="-"?"–":g}</td>`; }])),
+    Chart:s=>`<td class="n num">${s.passed??"–"}</td>`,"6M":s=>`<td class="n num ${s.r6>0?"up":s.r6<0?"dn":""}">${s.r6!=null?pct(s.r6,1):"–"}</td>`,"P/E":s=>`<td class="n num">${s.f[5]&&s.f[5][1]?Math.round(s.f[5][1]):"–"}</td>`,
+    Insiders:s=>`<td class="n num">${s.ins?capf(s.ins[1]):"–"}</td>`,Earnings:s=>`<td class="mut">${esc(earnShort(s).replace("Earnings ",""))}</td>`};
+  return `<div class="tbl"><table><thead><tr>${cols.map(([h,k,n])=>`<th${n?' class="n"':""}${k&&F.sort===k?` aria-sort="${F.dir<0?"descending":"ascending"}"`:""}>${k?`<button data-sort="${k}">${h}${F.sort===k?(F.dir<0?" ↓":" ↑"):""}</button>`:h}</th>`).join("")}</tr></thead><tbody>
+  ${rows.map(s=>`<tr data-open="${esc(s.t)}" tabindex="0">${cols.map(c=>cell[c[0]](s)).join("")}</tr>`).join("")}
   </tbody></table></div>`;
 }
 
@@ -844,16 +874,16 @@ async function openStock(t){
   if(!ME) setTimeout(()=>{ if(OPEN===t) window.KeelNudge?.view(t); },2500);   // a friendly sign-up nudge, never a wall
   const r=rating(s), on=watch.includes(t), p=$("dpanel");
   const comp = s.parts.map(x=>`<li><span class="${x.p>0?"up":x.p<0?"dn":"mut"}" style="font-weight:700;width:14px">${x.p>0?"↑":x.p<0?"↓":"·"}</span><span><b>${x.rule.name}.</b> ${esc(x.i===0?x.rule.say(x.a,x.b,x.m):x.rule.say(x.a,x.b))}</span><span class="pt ${x.p>0?"up":x.p<0?"dn":"mut"}">${x.p>0?"+":""}${x.p}</span></li>`).join("");
-  const missing = RULES.map((ru,i)=>s.f[i]?null:ru.name).filter(Boolean);
+  const missing = RULES.map((ru,i)=>s.f[i]||(!PRICES&&i===5)?null:ru.name).filter(Boolean);
   const chk=(D.checks||[]).map((c,i)=>{ const ok=s.bits>>i&1; return `<li><span class="${ok?"up":"dn"}" style="font-weight:700;width:14px">${ok?"✓":"✗"}</span><span>${esc(c)}</span></li>`; }).join("");
   const peers=peersOf(s);
   const fy=new Date(s.fy+"T12:00:00").toLocaleDateString("en-US",{month:"short",year:"numeric"});
   p.innerHTML = `<div class="dh">${logo(s.t,40)}<div style="flex:1;min-width:0"><h2 id="dtitle" style="font-size:20px">${esc(s.t)} <span class="mut" style="font-weight:400;font-size:15px">${esc(s.n)}</span></h2><div class="mut" style="font-size:13px">${esc([s.s,s.i].filter(Boolean).join(" · "))}</div></div>
      <button class="star" data-star="${esc(t)}" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} watchlist">${on?"★":"☆"}</button><button class="star" data-cmp="${esc(t)}" aria-pressed="${CMP.includes(t)}" aria-label="${CMP.includes(t)?"Remove from":"Add to"} compare" title="Compare">${CMPICON}</button>${NAVLIST.includes(t)?`<span class="dstep"><button data-step="-1" aria-label="Previous stock" title="Previous stock (←)" ${NAVLIST.indexOf(t)>0?"":"disabled"}>‹</button><button data-step="1" aria-label="Next stock" title="Next stock (→)" ${NAVLIST.indexOf(t)<NAVLIST.length-1?"":"disabled"}>›</button></span>`:""}<button class="x" data-close aria-label="Close">✕</button>
-     <nav class="dtabs" aria-label="Sections">${[["top","Score"],["lens","Lenses"],["dstyle","Risk"],["dval","Valuation"],["dhist","History"],["dfunds","Ownership"]].map(([k,l])=>`<button data-dtab="${k}">${l}</button>`).join("")}</nav></div>
+     <nav class="dtabs" aria-label="Sections">${[["top","Score"],["lens","Lenses"],...(PRICES?[["dstyle","Risk"],["dval","Valuation"]]:[]),["dhist","History"],["dfunds","Ownership"]].map(([k,l])=>`<button data-dtab="${k}">${l}</button>`).join("")}</nav></div>
    <div style="display:flex;gap:18px;align-items:center;margin-top:18px;flex-wrap:wrap">${ring(s,96)}<div style="flex:1;min-width:200px"><span class="rt lg ${RCLS[r]}">${r}</span>
      <p style="margin:6px 0 0;color:var(--soft)">Ranks <b>${ord(rankOf(s))}</b> of ${fmt(STOCKS.length)}${s.irk&&s.i?` and <b>${ord(s.irk[0])}</b> of ${s.irk[1]} in ${esc(s.i)}`:""}${custom()?" under your weights":""}.</p>
-     <p style="margin:4px 0 0"><b class="num" style="font-size:22px" data-px="${esc(s.t)}">${usd(s.px)}</b> ${chgSpan(s.chg)}</p>
+     ${PRICES?`<p style="margin:4px 0 0"><b class="num" style="font-size:22px" data-px="${esc(s.t)}">${usd(s.px)}</b> ${chgSpan(s.chg)}</p>`:`<p style="margin:4px 0 0"><b class="num" style="font-size:22px">${capf(s.cap)}</b> <span class="mut">annual sales</span></p>`}
      ${STANDALONE?`<p style="margin:8px 0 0;font-size:13px"><a href="stocks/${encodeURIComponent(s.t)}/" style="color:var(--brand-ink);font-weight:600">${esc(s.t)}'s page</a> <span class="mut">· shareable, with rating alerts</span></p>`:""}</div></div>
    <p class="kread" id="dread"><b>The Keel Read</b><span>${esc(keelRead(s,null))}</span></p>
    <div class="dsec"><h3>What drives the score</h3><div class="box" style="padding:12px 14px">${waterfall(s,true)}</div></div>
@@ -865,12 +895,12 @@ async function openStock(t){
    <div class="dsec" id="dcredit"></div>
    <div class="dsec" id="dfp"></div>
    <div class="dsec" id="dcycle"></div>
-   <div class="dsec" id="dstyle">${styleSection(t)}</div>
-   <div class="dsec" id="dval"><h3>Valuation</h3><p class="empty">Loading…</p></div>
-   <div class="dsec"><h3>Last 6 months ${s.r6!=null?`<span class="num ${s.r6>=0?"up":"dn"}">${pct(s.r6,1)}</span>`:""}</h3>${SPARK[t]?`<div class="chart">${sparkSVG(SPARK[t],t,600,200,true)}</div><div class="mut" style="display:flex;justify-content:space-between;font-size:12px"><span>6 months ago</span><span>Low ${usd(SPARK[t][0])} · High ${usd(SPARK[t][1])}</span><span>Today</span></div>`:`<p class="empty">Chart loading or not available.</p>`}</div>
+   ${PRICES?`<div class="dsec" id="dstyle">${styleSection(t)}</div>
+   <div class="dsec" id="dval"><h3>Valuation</h3><p class="empty">Loading…</p></div>`:""}
+   <div class="dsec pxo"><h3>Last 6 months ${s.r6!=null?`<span class="num ${s.r6>=0?"up":"dn"}">${pct(s.r6,1)}</span>`:""}</h3>${SPARK[t]?`<div class="chart">${sparkSVG(SPARK[t],t,600,200,true)}</div><div class="mut" style="display:flex;justify-content:space-between;font-size:12px"><span>6 months ago</span><span>Low ${usd(SPARK[t][0])} · High ${usd(SPARK[t][1])}</span><span>Today</span></div>`:`<p class="empty">Chart loading or not available.</p>`}</div>
    <div class="dsec" id="dhist"><h3>Score history</h3><p class="empty">Loading…</p></div>
    <div class="dsec"><h3>Company checks <small>from SEC filings, fiscal year ended ${fy}${s.ccy&&s.ccy!=="USD"?`, reported in ${esc(s.ccy)}`:""}<span id="dcosrc"></span></small></h3><div class="box boxlist"><ul class="list">${comp}${missing.length?`<li class="mut">No data for: ${missing.join(", ")} (counts as 0)</li>`:""}</ul></div></div>
-   <div class="dsec"><h3>Chart checks <small>${s.passed!=null?`${s.passed} of 14 pass · ${TRENDTXT[TREND(s.passed)]}`:"not enough price history"}</small></h3>${s.passed!=null?`<div class="box boxlist"><ul class="list">${chk}</ul></div>`:""}</div>
+   <div class="dsec pxo"><h3>Chart checks <small>${s.passed!=null?`${s.passed} of 14 pass · ${TRENDTXT[TREND(s.passed)]}`:"not enough price history"}</small></h3>${s.passed!=null?`<div class="box boxlist"><ul class="list">${chk}</ul></div>`:""}</div>
    <div class="dsec" id="dins"><h3>Insider buying <small>last 90 days, open-market purchases</small></h3><p class="empty">Loading…</p></div>
    <div class="dsec" id="dfunds"><h3>Fund ownership</h3><p class="empty">Loading…</p></div>
    <div class="dsec" id="dshort"><h3>Short selling</h3><p class="empty">Loading…</p></div>
@@ -882,7 +912,7 @@ async function openStock(t){
    <div class="dsec"><h3>Key numbers</h3><div class="kv"><div><span>Market cap</span><b class="num">${capf(s.cap)}</b></div><div><span>P/E</span><b class="num">${s.f[5]&&s.f[5][1]?s.f[5][1]:"–"}</b></div>
      <div><span>52-week range</span><b class="num">${s.lo?usd(s.lo)+" – "+usd(s.hi):"–"}</b></div><div><span>RSI (14-day)</span><b class="num">${s.rsi??"–"}</b></div>
      <div><span>Volume vs normal</span><b class="num">${s.volx!=null?s.volx+"×":"–"}</b></div><div><span>Dividend yield</span><b class="num">${dy(s)!=null?dy(s).toFixed(2)+"%":"None"}</b></div><div><span>Years of dividend raises</span><b class="num">${DIV?.v?.[t]?(DIV.v[t][2]>=10?"10+":DIV.v[t][2]):"–"}</b></div>
-     <div><span>Next earnings</span><b>${s.e?new Date(s.e[0]+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})+(s.e[1]?", "+s.e[1]:""):"Not announced"}</b></div></div></div>
+     <div><span>Next earnings</span><b>${s.e?new Date(s.e[0]+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})+(s.e[1]?", "+s.e[1]:"")+(s.e[2]?" (est.)":""):"Not known"}</b></div></div></div>
    ${alertBox(s)}<div class="dsec"><h3>Share this stock</h3>${STANDALONE&&window.keelShareRow?`<div style="margin-bottom:10px">${window.keelShareRow(new URL("stocks/"+encodeURIComponent(t)+"/",location.href).href, `${t}: Keel Score ${fmtScore(s.score)}, rated ${rating(s)}. Every point shown:`)}</div>`:""}<div class="share" id="share"><button class="btn2" data-shareimg="${esc(t)}">Make a share image</button></div></div>
    <p class="dl" style="margin-top:18px"><a href="https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${encodeURIComponent(t)}" target="_blank" rel="noopener">SEC filings ›</a> · <a href="https://www.nasdaq.com/market-activity/stocks/${encodeURIComponent(t.toLowerCase())}" target="_blank" rel="noopener">Quote on Nasdaq ›</a></p>`;
   showDrawer();
@@ -906,7 +936,7 @@ const chgWord = (now,old) => { if(now==null||old==null) return ""; if(Math.abs(n
 // stocks/T/near.json has the summaries; each check's next step and the flag details come from the API, for Pro.
 const PROXN=["Earnings growth","Sales growth","Net margin","Free-cash-flow margin","Net debt to EBITDA","P/E","Change in share count"];
 const FLAGT=[["accruals","Profits backed by cash"],["beneish","Beneish M-score"],["altman","Bankruptcy risk"],["dilution","Dilution"],["receivables","Receivables vs sales"],["debtdue","Debt due within a year"]];
-const proLink=what=>`<p class="mut" style="font-size:13px;margin:8px 0 0">${what}, with <a href="pricing" style="color:var(--brand-ink);font-weight:600;text-decoration:none">Keel Pro</a>${PROOPEN||ME&&ME.billing?"":" (coming soon)"}.</p>`;
+const proLink=what=>`<p class="mut" style="font-size:13px;margin:8px 0 0">${what}: free with a <a href="#account" style="color:var(--brand-ink);font-weight:600;text-decoration:none">Keel account</a>, email only, no card.</p>`;
 let PROD={};   // Pro detail per stock, from the API
 // The Keel Read: one plain sentence from fixed rules; the same rules as keel_read() in pages.py
 const READ_POS=[[2,"highly profitable"],[1,"fast-growing"],[3,"financially strong"],[0,"cheaply priced"]], READ_NEG=[[2,"weak profits"],[1,"shrinking sales or earnings"],[3,"a stretched balance sheet"],[0,"an expensive price"]];
@@ -939,13 +969,13 @@ async function fillProx(t){
     const pm=[];
     if(up!=null&&nxt) pm.push(`a rise of <b>${up}%</b> (to ${usd(s.px*(1+up/100))}) would make it ${esc(nxt)}`);
     if(down!=null&&lower) pm.push(`a fall of <b>${down}%</b> (to ${usd(s.px*(1-down/100))}) would make it ${esc(lower)}`);
-    li.push(pm.length?`By price alone: ${pm.join("; ")}.`:"No price move within 25% changes the rating on its own; it takes new filings.");
+    if(PRICES) li.push(pm.length?`By price alone: ${pm.join("; ")}.`:"No price move within 25% changes the rating on its own; it takes new filings.");
     const v=(x,i)=>(i===5?x.toFixed(1):(i===4?x.toFixed(1)+"×":x.toFixed(1)+"%")).replace(/^-/,"−"), low=i=>i===4||i===5||i===6;
     const ck=P&&P.checks;
     const pro = ck&&ck.length ? `<div class="box boxlist" style="margin-top:8px"><ul class="list">${ck.map(([i,val,ua,up_,da,dn])=>`<li><span style="flex:1"><b>${PROXN[i]}</b> <span class="num">${v(val,i)}</span><br><span class="mut" style="font-size:13px">${ua!=null?`${low(i)?"At or below":"At or above"} ${v(ua,i)} adds ${pl(up_)}`:"Already at its best step"}${da!=null?`; ${low(i)?"above":"below"} ${v(da,i)} takes away ${pl(dn)}`:""}.</span></span></li>`).join("")}</ul></div>`
       : proLink("Check by check, the values that add or take away a point at the next filing, and alerts when a stock you follow is about to change rating");
     el.innerHTML=`<h3>Tipping Point <small>what would change this rating · at today's numbers${custom()?", standard weights":""}</small></h3><div class="box boxlist"><ul class="list">${li.map(x=>`<li><span>${x}</span></li>`).join("")}</ul></div>${pro}
-      <p class="mut" style="font-size:12px;margin:6px 0 0">Holds each company's filings, its moving averages and 52-week range, and today's rating cut-offs as they are.</p>`;
+      <p class="mut" style="font-size:12px;margin:6px 0 0">Holds each company's filings${PRICES?", its moving averages and 52-week range,":""} and today's rating cut-offs as they are.</p>`;
   } else el.remove();
   if(fl&&j.f){
     const f=j.f, ran=FLAGT.filter(([k])=>k!=="altman"||f.z), fy=new Date(f.fy+"T12:00:00").toLocaleDateString("en-US",{month:"short",year:"numeric"});
@@ -1043,7 +1073,7 @@ async function fillCycle(t){
   const did = sr?` Over the past year, in the ${sr[2]} months of this phase, ${esc(s.s)} stocks did <b class="${sr[1]>=0?"up":"dn"}">${sg(sr[1])}</b> a month ${sr[1]>=0?"better":"worse"} than all stocks, on average.`:"";
   const own = Y ? `<li><span style="flex:1"><b>${esc(t)} itself</b> in those ${Y[1]} months: <b class="${Y[0]>=0?"up":"dn"}">${sg(Y[0])}</b> a month ${Y[0]>=0?"better":"worse"} than all stocks, on average.<br><span class="mut" style="font-size:13px">A handful of months is a small sample: a hint of how the stock has behaved in this kind of economy, not a forecast.</span></span></li>`
     : P ? "" : "";
-  el.innerHTML=`<h3>Cycle Compass <small>the business cycle · economy now: ${esc(C.phase)} · not part of the score</small></h3><div class="box boxlist"><ul class="list"><li><span>In this phase ${esc(s.s)} ${CYC_TILT[fit]}.${did}</span></li>${own}</ul></div>${P?"":proLink("How this stock itself did in the months of this phase")}
+  el.innerHTML=`<h3>Cycle Compass <small>the business cycle · economy now: ${esc(C.phase)} · not part of the score</small></h3><div class="box boxlist"><ul class="list"><li><span>In this phase ${esc(s.s)} ${CYC_TILT[fit]}.${did}</span></li>${own}</ul></div>${P||!PRICES?"":proLink("How this stock itself did in the months of this phase")}
     <p class="mut" style="font-size:12px;margin:6px 0 0">${esc(C.say)} The Investment Clock (Merrill Lynch, 2004), checked against what the market actually did. <a href="#economy">The whole picture</a></p>`;
 }
 async function fillValuation(t){
@@ -1258,6 +1288,11 @@ function renderEconomy(){
 
 // ===================== Track record =====================
 function renderRecord(){
+  if(!PRICES){ const top=(TRACK?.topNow||[]);
+    $("view").innerHTML=`<div class="intro"><div><h1 class="serif">The track record is paused.</h1>
+      <p>The record measures how the top and bottom 10% by Keel Score did afterwards, and that takes daily prices. Keel uses only data that is free to republish, and no source of daily US stock prices is today, so prices are off until Keel licenses them. Every morning's ratings are still frozen, fingerprinted and archived in the <a href="record/">public record</a>, so the test can be run on them later, from the day each rating was given.</p></div></div>
+     <section class="box sec"><h2>Today's top 10% <small>the highest-scored stocks this morning, not a recommendation</small></h2><ul class="list">${top.map(t=>stockLine(t)).join("")||`<li class="empty">Appears after the next morning update.</li>`}</ul></section>`;
+    return; }
   const T=TRACK, ser=T?.series||[], start=T?.start;
   const startTxt = start?new Date(start+"T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}):"the first update";
   const last=ser.at(-1)||[null,0,0,0,0];
@@ -1339,7 +1374,7 @@ function renderPortfolio(){
 function checkPortfolio(){
   PF=$("pft").value; store.set("portfolio",PF);
   const hold=parsePortfolio(PF), out=$("pfout"), unknown=[];
-  const rows=[]; for(const h of hold){ const s=BY[h.t]; if(!s){ unknown.push(h.t); continue; } rows.push({s, val: h.val ?? (h.qty!=null?h.qty*s.px:null), pctw:h.pctw}); }
+  const rows=[]; for(const h of hold){ const s=BY[h.t]; if(!s){ unknown.push(h.t); continue; } rows.push({s, val: h.val ?? (h.qty!=null&&s.px?h.qty*s.px:null), pctw:h.pctw}); }
   if(!rows.length){ out.innerHTML=`<div class="box panel"><p class="empty">${hold.length?`None of those tickers are in the scored list${unknown.length?`: ${esc(unknown.join(", "))}`:""}.`:"Add a few holdings to see your report."}</p></div>`; return; }
   const haveVal=rows.every(r=>r.val!=null), haveP=rows.every(r=>r.pctw!=null);
   const tot = haveVal?rows.reduce((a,r)=>a+r.val,0):haveP?rows.reduce((a,r)=>a+r.pctw,0):rows.length;
@@ -1359,9 +1394,10 @@ function checkPortfolio(){
     <section class="box sec"><h2>Sector mix</h2>${secs.map(([k,v])=>`<div style="display:grid;grid-template-columns:150px minmax(0,1fr) 44px;gap:10px;align-items:center;margin:6px 0;font-size:14px"><span>${esc(k)}</span><div style="height:10px;background:var(--card2);border-radius:5px"><div style="height:100%;width:${v*100}%;background:${v>.4?"var(--amb)":"var(--teal)"};border-radius:5px"></div></div><span class="num mut" style="text-align:right">${Math.round(v*100)}%</span></div>`).join("")}</section>
     <section class="box sec"><h2>Weakest links <small>and higher-rated stocks in the same industry</small></h2>${weak.length?weak.map(x=>`<div style="margin-bottom:12px"><ul class="list">${stockLine(x.s.t)}</ul>${better(x).length?`<p class="mut" style="font-size:13px;margin:4px 0 2px">Higher-rated in ${esc(x.s.i)}:</p><ul class="list">${better(x).map(o=>stockLine(o.t)).join("")}</ul>`:""}</div>`).join(""):`<p class="empty">Nothing rated below Sound. Nice.</p>`}</section>
     <section class="box sec"><h2>Coming up and worth knowing</h2><ul class="list">${earn.map(x=>stockLine(x.s.t,`<span class="tags"><span class="warn">${earnShort(x.s)}</span></span>`)).join("")}${ins.map(x=>stockLine(x.s.t,`<span class="tags"><span class="hot">Insiders bought ${capf(x.s.ins[1])}</span></span>`)).join("")}${!earn.length&&!ins.length?`<li class="empty">No earnings dates or insider buying among your holdings.</li>`:""}</ul></section></div>
-   <div class="grid2" style="margin-top:14px" id="pfx">${["Diversification and risk","Dividend income","Overlap with ETFs","Hidden economic bets"].map((h,i)=>`<section class="box sec" id="pfx${i}"${i===4?' style="grid-column:1/-1"':""}><h2>${h}</h2><p class="empty">Loading…</p></section>`).join("")}</div>
+   <div class="grid2" style="margin-top:14px" id="pfx">${["Diversification and risk","Dividend income","Overlap with ETFs","Hidden economic bets"].map((h,i)=>`<section class="box sec${i!==2?" pxo":""}" id="pfx${i}"${!PRICES&&i===2?' style="grid-column:1/-1"':""}><h2>${h}</h2><p class="empty">Loading…</p></section>`).join("")}</div>
    <p class="mut" style="font-size:12px;margin-top:10px">A screen of public numbers, not investment advice. Consider your own goals, taxes and time horizon before changing anything.</p>`;
   if(isPro()) fillXray(rows, haveVal, haveVal?tot:null);
+  else if(FREE) $("pfx").innerHTML=`<section class="box sec" style="grid-column:1/-1"><h2>Portfolio X-ray</h2><p style="margin:0;color:var(--soft)">${PRICES?"How your holdings move together and with the market, what they pay you in dividends, how much each ETF already overlaps with them, and which economic forces they lean on.":"How much each ETF Keel covers already overlaps with your holdings."} <a href="#account" style="color:var(--brand-ink);font-weight:600;text-decoration:none">Free with a Keel account</a>.</p></section>`;
   else $("pfx").innerHTML=`<section class="box sec" style="grid-column:1/-1"><h2>Portfolio X-ray <span class="rt sm r-flag" style="margin-left:6px">Pro</span></h2>
     <p style="margin:0;color:var(--soft)">How your holdings move together and with the market, what they pay you in dividends, how much each ETF already overlaps with them, and which economic forces they lean on. Part of <a href="pricing" style="color:var(--brand-ink);font-weight:600;text-decoration:none">Keel Pro</a>${PROOPEN||ME&&ME.billing?"":", coming soon"}.</p></section>`;
 }
@@ -1506,13 +1542,13 @@ function openCoin(sym){
 function renderEarnings(){
   const today=etNow().date, up=STOCKS.filter(s=>s.e&&s.e[0]>=today).sort((a,b)=>a.e[0]<b.e[0]?-1:a.e[0]>b.e[0]?1:b.cap-a.cap), days={};
   for(const s of up) (days[s.e[0]] ||= []).push(s);
-  $("view").innerHTML = `<div class="intro"><div><h1 class="serif">Earnings calendar</h1><p>Upcoming reports for scored companies, largest first. Dates come from Nasdaq and can move.</p></div></div>
+  $("view").innerHTML = `<div class="intro"><div><h1 class="serif">Earnings calendar</h1><p>Upcoming reports for scored companies, largest first. Each date is estimated from the company's report a year earlier (52 weeks later, same weekday), using its SEC filings; companies set their own dates, so they can move.</p></div></div>
    ${Object.keys(days).slice(0,15).map(k=>`<section class="box sec"><h2>${new Date(k+"T12:00:00").toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"})} <small>${days[k].length} reports</small></h2><ul class="list">${days[k].slice(0,30).map(s=>stockLine(s.t,`<span style="display:flex;gap:12px;align-items:center"><span class="mut" style="font-size:12px;width:90px">${esc(s.e[1]||"time not set")}</span><span class="num" style="width:70px;text-align:right">${capf(s.cap)}</span><span style="width:150px;display:flex;justify-content:flex-end">${pill(s)}</span></span>`)).join("")}</ul>${days[k].length>30?`<p class="mut" style="font-size:12px;margin:8px 0 0">and ${days[k].length-30} smaller companies</p>`:""}</section>`).join("")||`<p class="empty">No upcoming earnings dates yet.</p>`}`;
 }
 function renderHow(){
   const sec=(h,body,area)=>`<section class="box sec" style="grid-area:${area}"><h2>${h}</h2>${body}</section>`;
   $("view").innerHTML = `<div class="intro"><div><h1 class="serif">How the Keel Score works</h1>
-   <p>Each stock earns points from seven company checks and 14 chart checks. The total is its Keel Score, and every card shows where the points came from. Ratings come from where a score falls among all ${fmt(D.count)} stocks that day.</p></div></div>
+   <p>Each stock earns points from ${PRICES?"seven company checks and 14 chart checks":"six company checks from SEC filings (the valuation check and the chart checks need prices and are paused)"}. The total is its Keel Score, and every card shows where the points came from. Ratings come from where a score falls among all ${fmt(D.count)} stocks that day.</p></div></div>
    <div class="howgrid">
    ${sec("Ratings",`<ul class="list">${RATINGS.map((r,i)=>`<li><span class="rt ${RCLS[r]}">${r}</span><span class="mut">${RHELP[r]}${i<5&&D.labels[i]?` · score ${fmtScore(D.labels[i][1])} and up today`:""}</span></li>`).join("")}</ul>`,"ra")}
    ${sec("Company checks <small>from SEC filings</small>",`<ul class="list"><li><b>Earnings growth</b><span class="pt mut">−3 to +4</span></li><li><b>Sales growth</b><span class="pt mut">−2 to +3</span></li><li><span><b>Profitability</b> <span class="mut">net margin</span></span><span class="pt mut">−2 to +3</span></li><li><span><b>Cash generation</b> <span class="mut">free cash flow margin</span></span><span class="pt mut">−2 to +3</span></li><li><span><b>Balance sheet</b> <span class="mut">net debt ÷ EBITDA</span></span><span class="pt mut">−3 to +3</span></li><li><span><b>Valuation</b> <span class="mut">P/E, moves with the price</span></span><span class="pt mut">−2 to +3</span></li><li><span><b>Share count</b> <span class="mut">buybacks vs dilution</span></span><span class="pt mut">−3 to +3</span></li></ul>`,"co")}
@@ -1546,7 +1582,7 @@ async function renderCompare(){
     return `<tr><th scope="row">${label}</th>${vals.map((v,i)=>`<td${i===bi?' class="best"':""}>${v??"–"}</td>`).join("")}</tr>`; };
   const per=(s,i)=>s.per&&s.per[i]!=null?s.per[i]:null;
   const grp=g=>`<tr class="grp"><th colspan="${L.length+1}">${g}</th></tr>`;
-  $("view").innerHTML=`<div class="intro"><div><h1 class="serif">Compare</h1><p>Up to ${cmpMax()===10?"ten":"four"} stocks side by side on every check Keel uses${isPro()?"":` (ten with <a href="#account" style="color:var(--brand-ink)">Pro</a>)`}. The best value in each row is in bold.</p></div>
+  $("view").innerHTML=`<div class="intro"><div><h1 class="serif">Compare</h1><p>Up to ${cmpMax()===10?"ten":"four"} stocks side by side on every check Keel uses${isPro()?"":FREE?` (ten with a free <a href="#account" style="color:var(--brand-ink)">account</a>)`:` (ten with <a href="#account" style="color:var(--brand-ink)">Pro</a>)`}. The best value in each row is in bold.</p></div>
    <div class="bar" style="margin:0"><input id="cmpadd" placeholder="Add a ticker" aria-label="Add a ticker to compare" style="width:150px;min-width:0" autocomplete="off"><button class="btn2" id="cmpgo">Add</button><button class="linkbtn" id="copylink" data-noopen style="margin-left:6px">Copy link</button></div></div>
    <p id="cmperr" class="mut" role="alert" style="min-height:18px;margin:-6px 0 8px;color:var(--coral)"></p>
    ${L.length?`<div class="tbl cmp"><table><thead><tr><th></th>${L.map(s=>`<th><div class="ch">${logo(s.t,32)}<div style="min-width:0"><button class="cmpname" data-open="${esc(s.t)}">${esc(s.t)}</button><div class="mut co">${esc(s.name)}</div></div><button class="x" data-cmp="${esc(s.t)}" aria-label="Remove ${esc(s.t)}">✕</button></div></th>`).join("")}</tr></thead><tbody>
@@ -1573,7 +1609,7 @@ async function renderCompare(){
     ${row("Fund shares vs last quarter",s=>fbuy(s.t)!=null?chgSpan(fbuy(s.t),1):null,s=>fbuy(s.t))}
     ${row("Insider buying, 30 days",s=>s.ins?`${capf(s.ins[1])} by ${s.ins[0]}`:"None",s=>s.ins?s.ins[1]:0)}
     ${row("Short selling, 5 days",s=>{ const x=SHORTS.v?.[s.t]; return x?`${x[2]}% <span class="mut">vs ${x[1]}% normal</span>`:null; })}
-    ${row("Next earnings",s=>s.e?new Date(s.e[0]+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"}):"Not announced")}
+    ${row("Next earnings",s=>s.e?new Date(s.e[0]+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})+(s.e[2]?" (est.)":""):"Not known")}
    </tbody></table></div>`:`<section class="box sec"><p class="empty">Nothing to compare yet. Add tickers above, or tap the compare button (${CMPICON}) on any stock.</p></section>`}`;
   syncURL();
 }
@@ -1627,7 +1663,7 @@ var ME=null, MEDONE=false, APIOK=null, HQ=new URLSearchParams(), SYNCT=null, SYN
 const isPro = () => !!ME && ME.plan==="pro";
 const acctAPI = (p,b,m) => window.KeelAPI ? window.KeelAPI.api(p,b,m) : Promise.reject(Object.assign(new Error("offline"),{code:"noapi"}));
 const dateLong = t => new Date(t*1000).toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"});
-function drawAcct(){ const a=$("acct"); if(!a) return; a.textContent = ME ? (isPro()?"Pro":"Account") : "Sign in"; a.classList.toggle("pro", isPro()); a.setAttribute("aria-label", ME?`Your account (${ME.email})`:"Sign in or create a free account"); }
+function drawAcct(){ const a=$("acct"); if(!a) return; a.textContent = ME ? (isPro()&&!FREE?"Pro":"Account") : "Sign in"; a.classList.toggle("pro", isPro()&&!FREE); a.setAttribute("aria-label", ME?`Your account (${ME.email})`:"Sign in or create a free account"); }
 async function loadMe(){
   try{ if(window.KeelAPI){ const c=await window.KeelAPI.cfg(); window.KEELAPI=(c.api||"api").replace(/\/$/,""); } const j=await acctAPI("me"); APIOK=true; ME=j.signedIn?j:null; }
   catch(e){ if(e.code==="noapi"||e.code==="noconfig"){ APIOK=false; ME=null; } }
@@ -1667,7 +1703,7 @@ function signinForm(intro, plan){
 const chk = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3 3 7-7"/></svg>';
 function renderAccount(){
   const v=$("view"); if(!v) return;
-  const banner = HQ.get("welcome")?`<p class="abanner ok">Welcome to Keel! Your account is ready${isPro()?" and Pro is on":""}. Star stocks to follow them; we'll email you when their rating changes.</p>`
+  const banner = HQ.get("welcome")?`<p class="abanner ok">Welcome to Keel! Your account is ready${isPro()&&!FREE?" and Pro is on":""}. Star stocks to follow them; we'll email you when their rating changes.</p>`
     : HQ.get("paid")?`<p class="abanner ok">Thank you! Keel Pro is on. Stripe has emailed your receipt.</p>`
     : HQ.get("signedin")?`<p class="abanner ok">You're signed in.</p>`
     : HQ.get("err")==="link"?`<p class="abanner err">That sign-in link has expired or was already used. Enter your email for a fresh one.</p>`:"";
@@ -1681,7 +1717,7 @@ function renderAccount(){
     v.innerHTML=`${banner}<div class="acct-grid"><section class="box asec" style="grid-column:1/-1"><h1 class="serif" style="font-size:clamp(30px,4vw,44px)">${pro?"Start your 14-day Pro trial":"Sign in or create a free account"}</h1>
       <p class="mut" style="margin:8px 0 16px;max-width:60ch">Enter your email and we'll send a link that signs you in. No password, no card. New here? The same link creates your free account.</p>
       ${signinForm(pro?"Start free trial":"Email me a sign-in link")}
-      <ul class="alist">${["Your watchlist and paper portfolio on every device","Email and phone alerts when your stocks change rating","A Monday email on the week and your saved portfolio",...(PROOPEN?["Your own invite link: a free month of Pro for each friend who subscribes"]:[])].map(x=>`<li>${chk}<span>${x}</span></li>`).join("")}</ul>
+      <ul class="alist">${[PRICES?"Your watchlist and paper portfolio on every device":"Your watchlist and portfolio on every device","Email and phone alerts when your stocks change rating","A Monday email on the week and your saved portfolio",...(PROOPEN?["Your own invite link: a free month of Pro for each friend who subscribes"]:[])].map(x=>`<li>${chk}<span>${x}</span></li>`).join("")}</ul>
       <p class="mut" style="font-size:13px;margin-top:14px">By continuing you agree to the <a href="terms">Terms</a> and <a href="privacy">Privacy Policy</a>. <a href="pricing">Compare plans ›</a></p></section></div>`;
     return;
   }
@@ -1695,19 +1731,19 @@ function renderAccount(){
   const scr = store.get("screens",[]);
   v.innerHTML=`${banner}<div class="intro"><div><h1 class="serif">Your account</h1><p>${esc(M.email)}</p></div></div>
    <div class="acct-grid">
-    <section class="box asec"><h2>Plan <span class="rt ${pro?"r-flag":""}" style="margin-left:6px">${pro?"Pro":"Free"}</span></h2><p>${planLine}</p>
+    ${FREE&&!paid?`<section class="box asec"><h2>Plan <span class="rt" style="margin-left:6px">Free</span></h2><p>Keel is free right now: every feature works with your account, and nothing is ever charged. <a href="pricing">Why it's free</a>.</p>${adminBtn?`<div class="abtns">${adminBtn}</div>`:""}</section>`:`<section class="box asec"><h2>Plan <span class="rt ${pro?"r-flag":""}" style="margin-left:6px">${pro?"Pro":"Free"}</span></h2><p>${planLine}</p>
       <div class="abtns">${M.billing?planBtns+(paid?"":`<p class="mut" style="font-size:13px;margin:4px 0 0;flex-basis:100%">Subscriptions renew automatically at the price shown, plus any applicable tax, until you cancel. Cancel anytime online in Manage billing; Pro runs to the end of the period you paid for. <a href="terms">Terms</a></p>`):(M.waiting?`<span class="mut">Keel Pro is coming soon. You're on the list: one email the day it opens, with the founding price.</span>`:`<button class="btnp" data-acct="prowait">Tell me when Pro opens</button><span class="mut">Everything in your free account works today.</span>`)}</div><p class="fmsg" id="planmsg" role="status"></p>
-      ${pro?"":`<ul class="alist">${["Every alert, by email and on your phone: all your stocks, price targets, insider buys, earnings, new Flagships","The weekly Pro briefing: upgrades, fund buying, insider buys","Export any screen to CSV","Compare up to 10 stocks; saved screens"].map(x=>`<li>${chk}<span>${x}</span></li>`).join("")}</ul>`}</section>
+      ${pro?"":`<ul class="alist">${["Every alert, by email and on your phone: all your stocks, price targets, insider buys, earnings, new Flagships","The weekly Pro briefing: upgrades, fund buying, insider buys","Export any screen to CSV","Compare up to 10 stocks; saved screens"].map(x=>`<li>${chk}<span>${x}</span></li>`).join("")}</ul>`}</section>`}
     ${M.billing?`<section class="box asec"><h2>Invite friends, get Pro free</h2><p>Friends who join with your link get a month of Pro free. You get a free month each time one subscribes.</p>
       <div class="reflink"><input readonly value="${esc(M.refLink)}" aria-label="Your invite link" id="reflink"><button class="btn2" data-acct="copyref">Copy</button></div>
       <div style="margin-top:10px">${window.keelShareRow?window.keelShareRow(M.refLink,"I use Keel to check stocks: every US stock scored in the open, every point shown. Here's a free month of Pro:"):""}</div>
       <p class="mut" style="margin-top:10px;font-size:14px">${M.invited?`${M.invited} ${M.invited===1?"person has":"people have"} joined with your link${M.rewarded?`; ${M.rewarded} subscribed, earning you ${M.rewarded} free month${M.rewarded>1?"s":""}`:""}.`:"No one has joined with your link yet."}</p></section>`:""}
     <section class="box asec"><h2>Emails</h2>
-      ${[["alerts","Rating alerts",`An email when a stock in your watchlist changes rating${pro?"":` (first ${M.limits.alerts} stocks)`}`],["digest",pro?"Weekly Pro briefing":"Weekly digest","Monday morning: the week's biggest rating changes"+(pro?", fund buying and insider buys":"")],["news","Product news","New features, a few times a year"]].map(([k,n,d])=>`<label class="tgl"><input type="checkbox" data-pref="${k}" ${M.prefs[k]?"checked":""}><span><b>${n}</b><span class="mut">${d}</span></span></label>`).join("")}</section>
+      ${[["alerts","Rating alerts",`An email when a stock in your watchlist changes rating${pro?"":` (first ${M.limits.alerts} stocks)`}`],["digest",pro&&!FREE?"Weekly Pro briefing":"Monday email","Monday morning: the week's biggest rating changes"+(pro?", fund buying and insider buys":"")],["news","Product news","New features, a few times a year"]].map(([k,n,d])=>`<label class="tgl"><input type="checkbox" data-pref="${k}" ${M.prefs[k]?"checked":""}><span><b>${n}</b><span class="mut">${d}</span></span></label>`).join("")}</section>
     <section class="box asec"><h2>Notifications</h2><div id="pushbox"><p class="mut">Checking this device…</p></div>
-      <div style="margin-top:12px">${[["insider","Insider buying","When an officer or director buys a stock you follow"],["earnings","Earnings tomorrow","The evening before a stock you follow reports"],["flagship","New Flagship stocks","When any stock reaches the top 2%"],["near","About to change rating","When a stock you follow is 1 point or a 2% price move from a new rating"]].map(([k,n,d])=>`<label class="tgl"><input type="checkbox" data-kind="${k}" ${pro&&((store.get("kinds",{})||{})[k]??(k==="near"))?"checked":""} ${pro?"":"disabled"}><span><b>${n}${pro?"":` <span class="rt r-flag" style="height:20px;font-size:11px">Pro</span>`}</b><span class="mut">${d}</span></span></label>`).join("")}
-      <p class="mut" style="font-size:13px;margin-top:6px">Price alerts: open any stock and set a price above or below.${pro?"":` <a href="#account?upgrade=1">Part of Pro</a>.`}</p></div></section>
-    <section class="box asec"><h2>Synced to your account</h2><p>Watchlist: <b>${watch.length}</b> stock${watch.length===1?"":"s"} · Portfolio: <b>${(store.get("holdings",[])||[]).length?`${store.get("holdings",[]).length} holdings`:`<a href="#portfolio">not saved</a>`}</b> · Paper portfolio: <b>${store.get("paper",null)?"yes":"not started"}</b> · Saved screens: <b>${scr.length}</b> · Price alerts: <b>${Object.keys(store.get("targets",{})||{}).length}</b></p>
+      <div style="margin-top:12px">${[["insider","Insider buying","When an officer or director buys a stock you follow"],["earnings","Earnings tomorrow","The evening before a stock you follow reports"],["flagship","New Flagship stocks","When any stock reaches the top 2%"],["near","About to change rating",PRICES?"When a stock you follow is 1 point or a 2% price move from a new rating":"When a stock you follow is 1 point from a new rating"]].map(([k,n,d])=>`<label class="tgl"><input type="checkbox" data-kind="${k}" ${pro&&((store.get("kinds",{})||{})[k]??(k==="near"))?"checked":""} ${pro?"":"disabled"}><span><b>${n}${pro?"":` <span class="rt r-flag" style="height:20px;font-size:11px">Pro</span>`}</b><span class="mut">${d}</span></span></label>`).join("")}
+      ${PRICES?`<p class="mut" style="font-size:13px;margin-top:6px">Price alerts: open any stock and set a price above or below.${pro?"":` <a href="#account?upgrade=1">Part of Pro</a>.`}</p>`:""}</div></section>
+    <section class="box asec"><h2>Synced to your account</h2><p>Watchlist: <b>${watch.length}</b> stock${watch.length===1?"":"s"} · Portfolio: <b>${(store.get("holdings",[])||[]).length?`${store.get("holdings",[]).length} holdings`:`<a href="#portfolio">not saved</a>`}</b>${PRICES?` · Paper portfolio: <b>${store.get("paper",null)?"yes":"not started"}</b>`:""} · Saved screens: <b>${scr.length}</b>${PRICES?` · Price alerts: <b>${Object.keys(store.get("targets",{})||{}).length}</b>`:""}</p>
       ${scr.length?`<ul class="list" style="margin-top:8px">${scr.map((x,i)=>`<li><a href="${esc(x.q)}" style="flex:1;color:var(--ink);font-weight:600;text-decoration:none">${esc(x.n)}</a>${pro?`<button class="linkbtn" data-scralert="${i}" aria-pressed="${!!x.a}" title="An email and phone notification when a stock newly matches this screen (checked hourly)">${x.a?"Alerts on":"Alert me"}</button>`:""}<button class="linkbtn" data-delscreen="${i}">Remove</button></li>`).join("")}</ul>${pro?`<p class="mut" style="font-size:13px;margin-top:6px">With alerts on, you get an email and a phone notification when a stock newly matches a screen. Checked every hour.</p>`:""}`:`<p class="mut" style="font-size:14px;margin-top:6px">${pro?"Save any screen from the Rankings page with Save screen.":"Pro can save screens from the Rankings page."}</p>`}</section>
     <section class="box asec" style="grid-column:1/-1"><h2>Account</h2><div class="abtns"><button class="btn2" data-acct="logout">Sign out</button><a class="btn2" href="${esc((window.KEELAPI||"api"))}/export" download>Download my data</a><button class="btn2 danger" data-acct="delask">Delete account</button></div>
       <div id="alertbox" style="margin-top:16px"></div>
@@ -1737,7 +1773,7 @@ async function acctAction(b){
   finally{ b.disabled=false; }
 }
 // Pro tools on the rankings page
-function proGate(what){ const m=$("promsg"); if(!m) return; m.hidden=false; if(!PROOPEN&&!(ME&&ME.billing)){ m.innerHTML=`${what} is part of Keel Pro, coming soon.`; return; } m.innerHTML=`${what} ${ME?`is part of Keel Pro. <a href="#account?upgrade=1">Try it free for 14 days</a>.`:`is part of Keel Pro. <a href="#account?upgrade=1">Start a free 14-day trial</a>, no card needed.`}`; }
+function proGate(what){ const m=$("promsg"); if(!m) return; m.hidden=false; if(FREE){ m.innerHTML=`${what} is free with a Keel account. <a href="#account">Sign in or create one</a>, email only.`; return; } if(!PROOPEN&&!(ME&&ME.billing)){ m.innerHTML=`${what} is part of Keel Pro, coming soon.`; return; } m.innerHTML=`${what} ${ME?`is part of Keel Pro. <a href="#account?upgrade=1">Try it free for 14 days</a>.`:`is part of Keel Pro. <a href="#account?upgrade=1">Start a free 14-day trial</a>, no card needed.`}`; }
 function exportCSV(){
   if(!isPro()) return proGate("Exporting to CSV");
   const L=filtered(), q=v=>{ const x=v==null?"":String(v); return /[",\n]/.test(x)?`"${x.replace(/"/g,'""')}"`:x; };
@@ -1771,6 +1807,8 @@ window.addEventListener("DOMContentLoaded", ()=>{ if(STANDALONE) loadMe().then(w
 
 
 // ===================== alerts, notifications, saved portfolio =====================
+function tgtForm(t,s,tg,pro){ return `<form class="tgt" data-target="${esc(t)}"><label>Above $<input name="a" inputmode="decimal" value="${tg.a??""}" placeholder="${s.px?(s.px*1.1).toFixed(2):""}" ${pro?"":"disabled"}></label><label>Below $<input name="b" inputmode="decimal" value="${tg.b??""}" placeholder="${s.px?(s.px*0.9).toFixed(2):""}" ${pro?"":"disabled"}></label><button class="btn2" ${pro?"":"disabled"}>Save price alert</button></form>
+    <p class="mut tmsg" style="font-size:13px;margin-top:6px">${pro?(tg.a||tg.b?"One-time alert: it switches off after it fires.":"Price alerts fire once, by email and on your phone."):`Price alerts are part of <a href="#account?upgrade=1">Keel Pro</a>.`}</p>`; }
 function alertBox(s){
   if(!STANDALONE||APIOK===false) return "";
   const t=s.t, on=watch.includes(t);
@@ -1778,8 +1816,7 @@ function alertBox(s){
   const tg=(store.get("targets",{})||{})[t]||{}, pro=isPro();
   return `<div class="dsec"><h3>Alerts</h3><div class="box abox">
     <p>${on?`<b>Rating alerts on.</b> You'll hear when ${esc(t)} changes rating${!pro&&watch.indexOf(t)>=ME.limits.alerts?` <span class="mut">(free accounts: your first ${ME.limits.alerts} stocks; this one is past that)</span>`:""}.`:`Follow ${esc(t)} with ☆ to get rating alerts.`}</p>
-    <form class="tgt" data-target="${esc(t)}"><label>Above $<input name="a" inputmode="decimal" value="${tg.a??""}" placeholder="${s.px?(s.px*1.1).toFixed(2):""}" ${pro?"":"disabled"}></label><label>Below $<input name="b" inputmode="decimal" value="${tg.b??""}" placeholder="${s.px?(s.px*0.9).toFixed(2):""}" ${pro?"":"disabled"}></label><button class="btn2" ${pro?"":"disabled"}>Save price alert</button></form>
-    <p class="mut tmsg" style="font-size:13px;margin-top:6px">${pro?(tg.a||tg.b?"One-time alert: it switches off after it fires.":"Price alerts fire once, by email and on your phone."):`Price alerts are part of <a href="#account?upgrade=1">Keel Pro</a>.`}</p></div></div>`;
+${PRICES?tgtForm(t,s,tg,pro):""}</div></div>`;
 }
 document.addEventListener("submit", e=>{
   const f=e.target.closest("form.tgt"); if(!f) return; e.preventDefault();
@@ -1825,7 +1862,7 @@ async function fillAlertLog(){
     box.innerHTML=`<h3 style="font-size:15px;margin:0 0 6px">Recent alerts <span class="mut" style="font-weight:400">last 90 days</span></h3>
       ${a.length?`<ul class="list">${show.map(x=>`<li><span style="flex:1"><button class="linkbtn" data-open="${esc(x.t)}" style="font-weight:600">${esc(x.t)}</button> ${esc(x.line)}</span><span class="mut num" style="font-size:12.5px;white-space:nowrap">${when(x.at)}</span></li>`).join("")}</ul>
       ${a.length>show.length?`<button class="linkbtn" id="alertall" style="margin-top:6px">Show all ${a.length}</button>`:""}`
-      :`<p class="mut" style="font-size:13.5px;margin:0">None yet. When a stock you follow changes rating${isPro()?", hits a price target, or insiders buy":""}, the alert shows up here as well as in your email.</p>`}`;
+      :`<p class="mut" style="font-size:13.5px;margin:0">None yet. When a stock you follow changes rating${isPro()?(PRICES?", hits a price target, or insiders buy":", or insiders buy"):""}, the alert shows up here as well as in your email.</p>`}`;
     $("alertall")?.addEventListener("click",()=>{ box.dataset.all=1; fillAlertLog(); });
   }catch(e){ box.innerHTML=""; }
 }
@@ -1874,7 +1911,7 @@ function presetsHTML(){
   const L=(STATS&&STATS.styles)||[];
   if(!L.length) return `<span class="mut" style="font-size:13px">Loading presets…</span>`;
   return `<button class="preset${F.style?"":" on"}" data-style="" aria-pressed="${!F.style}"><b>All stocks</b><span>${fmt(STOCKS.length)}</span></button>`+
-    L.map(([k,n,d,c])=>`<button class="preset${F.style===k?" on":""}${k==="high_risk"?" warn":""}" data-style="${k}" aria-pressed="${F.style===k}" title="${esc(d)}"><b><i aria-hidden="true">${STYLEICON[k]||"•"}</i>${esc(n)}</b><span>${fmt(c)} · ${esc(d)}</span></button>`).join("");
+    L.filter(([k,n,d,c])=>c||F.style===k).map(([k,n,d,c])=>`<button class="preset${F.style===k?" on":""}${k==="high_risk"?" warn":""}" data-style="${k}" aria-pressed="${F.style===k}" title="${esc(d)}"><b><i aria-hidden="true">${STYLEICON[k]||"•"}</i>${esc(n)}</b><span>${fmt(c)} · ${esc(d)}</span></button>`).join("");
 }
 document.addEventListener("click", e=>{
   const b=e.target.closest("[data-style]"); if(!b) return;
@@ -1971,23 +2008,20 @@ let ANALYTICS=false;
 const ABOUT=["sources","terms","privacy","support"];
 function renderAbout(){
   const want=(location.hash||"").slice(1), sec=(id,h,body)=>`<section class="box sec" id="a-${id}"><h2>${h}</h2>${body}</section>`;
-  const src=[["SEC EDGAR","Company financials (annual filings), insider purchases (Form 4), fresh filings","sec.gov","Every weekday morning"],
+  const src=[["SEC EDGAR","Company financials (annual filings), shares outstanding, industry codes (SIC), earnings-release dates (8-K), insider purchases (Form 4), fresh filings","sec.gov","Every weekday morning"],
     ["SEC Form 13F","What every fund over $100M held at the end of each quarter","sec.gov","Each quarter, about 45 days after it ends"],
     ["SEC XBRL frames","Dividends per share by year","sec.gov","Weekly"],
-    ["FINRA","Daily short sale volume","finra.org","Every trading day"],
-    ["Nasdaq","Prices, volume, a year of daily history, company profiles, earnings dates","nasdaq.com","Every 15 minutes in market hours"],
     ["European Central Bank","Currency rates, used for the dollar index and foreign companies' P/E","ecb.europa.eu","Every weekday"],
     ["FRED, Federal Reserve Bank of St. Louis","Economic signals and the Ramp AI Index (© Ramp Business Corporation)","fred.stlouisfed.org","Several times a day"],
-    ["CoinGecko and Coinbase","Crypto prices, market values and daily history","coingecko.com","Every 2 hours"],
     ["Wikimedia","Daily Wikipedia readers, for attention spikes","wikimedia.org","Every weekday morning"],
-    ["Company websites and DuckDuckGo","Company icons","duckduckgo.com","As new companies appear"]];
+    ["Wikimedia Commons and Wikidata","Company logos in the public domain, used only to identify each company","commons.wikimedia.org","Weekly"]];
   $("view").innerHTML=`<div class="intro"><div><h1 class="serif">About Keel</h1><p>Where the numbers come from, the terms for using them, and what happens to your data.</p></div></div>
   <div class="legal"><nav class="toc" aria-label="On this page">${[["sources","Data sources"],["terms","Terms of use"],["privacy","Privacy"],["support","Support"]].map(([k,n])=>`<a href="#${k}" aria-current="${want===k}">${n}</a>`).join("")}<a href="#how">How the score works</a></nav>
   <div style="display:grid;gap:14px">
-  ${sec("sources","Data sources",`<p>Keel uses only public, free sources, and shows how old every number is. Prices can be delayed by up to 15 minutes, sometimes more when GitHub's scheduler runs late.</p>
+  ${sec("sources","Data sources",`<p>Keel uses only sources that are in the public domain or free to republish, and shows how old every number is. No source of daily US stock prices is, so Keel shows none (<a href="methodology#prices">why</a>).</p>
     <div class="tbl" style="margin-top:10px"><table><thead><tr><th>Source</th><th>What Keel takes</th><th>How often</th></tr></thead><tbody>${src.map(r=>`<tr><td><b>${r[0]}</b><br><span class="mut">${r[2]}</span></td><td style="white-space:normal">${r[1]}</td><td style="white-space:normal">${r[3]}</td></tr>`).join("")}</tbody></table></div>
-    <p style="margin-top:12px">This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Crypto data provided by CoinGecko. The S&amp;P 500 is shown through the SPDR S&amp;P 500 ETF (SPY). Company icons and names belong to their owners and are shown only to identify each company; Keel isn't affiliated with any of them.</p>`)}
-  ${sec("terms","Terms of use",`<p>Keel publishes general research from public data, not personalized investment advice, and isn't a broker: it never holds money or places trades. You decide what to do with it. Pro renews until you cancel, and you can cancel online anytime.</p><p style="margin-top:8px"><a href="terms">Read the Terms of Service ›</a> · <a href="disclaimer">Disclaimer ›</a></p>`)}
+    <p style="margin-top:12px">This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Company icons and names belong to their owners and are shown only to identify each company; Keel isn't affiliated with any of them.</p>`)}
+  ${sec("terms","Terms of use",`<p>Keel publishes general research from public data, not personalized investment advice, and isn't a broker: it never holds money or places trades. You decide what to do with it. Keel is free right now; no paid plan is offered.</p><p style="margin-top:8px"><a href="terms">Read the Terms of Service ›</a> · <a href="disclaimer">Disclaimer ›</a></p>`)}
   ${sec("privacy","Privacy",`<ul><li><b>No account needed.</b> Without one, your watchlist, weights, filters and paper portfolio stay in this browser, and the portfolio check-up runs entirely on your device.</li><li><b>With an account,</b> Keel keeps your email address and what you choose to save. Stripe handles payments; Keel never sees card numbers.</li><li><b>No ads, never sold.</b> Keel measures visits with Google Analytics, with its advertising features off; you can turn it off on the Privacy page.</li></ul><p style="margin-top:8px"><a href="privacy">Read the Privacy Policy ›</a></p>`)}
   ${sec("support","Support",`<p>Found a wrong number, a missing company or a bug? <a href="contact">Send us a message</a> or write to <a href="mailto:info@keelratings.com">info@keelratings.com</a> with the ticker and what you expected.</p>
     <p>Keel is published by Lordan Labs LLC.</p>`)}
@@ -1998,7 +2032,7 @@ function renderAbout(){
 // ===================== optional real-time prices =====================
 // Deploy relay/worker.js (free Cloudflare Worker) and paste its address here: watchlist, portfolio
 // and the open stock then get live quotes every 10 seconds while the market is open.
-let RELAY = ""; let PROOPEN = false;   // "proOpen" in config.json: Keel Pro sign-ups open   // set in config.json ("relay"), not here
+let RELAY = ""; let PROOPEN = false; const FREE = true;   // Keel is free for now (owner's decision, Dec 13, 2026): every feature with a free account   // "proOpen" in config.json: Keel Pro sign-ups open   // set in config.json ("relay"), not here
 async function pollRelay(){
   if(!RELAY||document.visibilityState!=="visible"||session().k==="closed") return;
   const open=document.querySelector("#dpanel [data-star]")?.dataset.star;
@@ -2068,7 +2102,7 @@ function drawMembers(){
     const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"})); a.download=`keel-members-${new Date().toISOString().slice(0,10)}.csv`; a.click(); };
 }
 const VIEWS = {members:renderMembers,etfs:renderEtfs,watchlist:renderWatchlist,account:renderAccount,rankings:renderScanner,scanner:renderScanner,today:renderToday,economy:renderEconomy,record:renderRecord,portfolio:renderPortfolio,map:renderMap,crypto:renderCrypto,earnings:renderEarnings,how:renderHow,sources:renderAbout,terms:renderAbout,privacy:renderAbout,support:renderAbout,compare:renderCompare,paper:renderPaper};
-function route(){ let h=(location.hash||"#rankings").slice(1); HQ=new URLSearchParams(h.includes("?")?h.slice(h.indexOf("?")+1):""); h=h.split("?")[0]; if(h==="scanner") h="rankings"; const v=VIEWS[h]?h:"rankings";
+function route(){ let h=(location.hash||"#rankings").slice(1); HQ=new URLSearchParams(h.includes("?")?h.slice(h.indexOf("?")+1):""); h=h.split("?")[0]; if(h==="scanner") h="rankings"; if(h==="crypto"||(!PRICES&&["map","paper"].includes(h))) h="rankings"; const v=VIEWS[h]?h:"rankings";
   const navv = v==="paper"?"portfolio":v==="compare"?"rankings":v;
   document.querySelectorAll("header nav a").forEach(a=>a.setAttribute("aria-current", a.getAttribute("href")==="#"+navv?"page":"false"));
   $("acct")?.setAttribute("aria-current", v==="account"||v==="members"?"page":"false");
@@ -2258,7 +2292,7 @@ Promise.all([getJSON("scores.json"),getJSON("today.json"),getJSON("track.json"),
   if(F.fb||F.sr||F.style||F.est||F.cheap||["fb","sv"].includes(F.sort)) Promise.all([F.fb?needFunds():0,F.sr?needShorts():0,F.style||F.cheap?needStats():0,F.est?needOutlook():0,sortNeeds(F.sort)]).then(()=>{ if(["","#rankings","#scanner"].includes(location.hash)) renderResults(); });
   const want=(new URLSearchParams(location.search).get("s")||"").toUpperCase(); if(want&&BY[want]) openStock(want);
   if(!STANDALONE) document.querySelectorAll("footer .pub").forEach(a=>a.remove()); $("fyear").textContent=new Date().getFullYear();
-  $("foot").textContent=`${fmt(D.count)} US-listed stocks. Prices refresh every ${D.refreshMinutes} minutes in market hours; filings were checked ${new Date(D.fundamentalsAsOf+"T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"})}.`;
+  $("foot").textContent=`${fmt(D.count)} US-listed stocks. ${PRICES?`Prices refresh every ${D.refreshMinutes||15} minutes in market hours; `:"Rated from SEC filings; "}filings were checked ${new Date(D.fundamentalsAsOf+"T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"})}.`;
   setInterval(tick,20000); setInterval(clockTick,1000); setInterval(poll,60000); setInterval(pollRelay,10000);
   getJSON("spark.json").then(j=>{ if(j){ SPARK=j.s; drawSparks(document); } });
 });

@@ -1,74 +1,37 @@
-title: Keel Ratings pricing · free, or Pro for $15 a month
-desc: Keel is free without signing up. Pro, $15 a month or $129 a year, adds unlimited alerts, the portfolio X-ray, the finance lenses and CSV export.
+title: Keel Ratings is free · every US stock, rated from SEC filings
+desc: Keel is free. Ratings, screens, red flags, insider buying, fund ownership and alerts for every US stock, from SEC filings. A free account adds alerts and sync.
 nav: pricing
 scripts: forms share pricing
 
 <main id="main">
 <section class="s center" aria-labelledby="priceh" style="padding-top:clamp(36px,5vw,64px)"><div class="wrap">
   <span class="eyebrow">Pricing</span>
-  <h1 class="serif" id="priceh" style="font-size:clamp(38px,5.4vw,64px);margin-top:10px">Free to start. Pro when Keel earns it.</h1>
-  <p class="lede">Everything on the site is free without an account. Pro adds the alerts, exports and briefings that save you hours a week.</p>
-  <div class="bill" role="group" aria-label="Billing period"><button type="button" data-bill="year" aria-pressed="true">Yearly <span class="save">save 27%</span></button><button type="button" data-bill="month" aria-pressed="false">Monthly</button></div>
-  <div class="plans">
-    <div class="card plan"><div><h3>Free</h3><p class="who">For looking around</p></div>
+  <h1 class="serif" id="priceh" style="font-size:clamp(38px,5.4vw,64px);margin-top:10px">Keel is free.</h1>
+  <p class="lede">Every stock is rated from its own SEC filings, and everything Keel makes is free while it works that way: no card, no trial clock.</p>
+  <div class="plans" style="grid-template-columns:repeat(2,minmax(0,1fr));max-width:860px;margin-inline:auto">
+    <div class="card plan"><div><h3>Without an account</h3><p class="who">For looking around</p></div>
       <div class="price"><b>$0</b><span>no sign-up</span></div><p class="note">&nbsp;</p>
-      <ul><li>{{CHECK}}<span>Scores and ratings for every US stock</span></li><li>{{CHECK}}<span>Rankings, plain-English screens and market map</span></li><li>{{CHECK}}<span>Fund ownership, short selling, dividends</span></li><li>{{CHECK}}<span>ETFs scored by their holdings, stock lists, comparisons</span></li><li>{{CHECK}}<span>Compare 4 stocks, paper portfolio on this device</span></li><li>{{CHECK}}<span>Rating changes by RSS</span></li><li>{{CHECK}}<span>Every point behind every score, and a public daily record of past ratings</span></li><li>{{CHECK}}<span>Pro previews on each stock: points to the next rating, red-flag count, what the price assumes</span></li><li>{{CHECK}}<span>No AI, no limits on browsing</span></li></ul>
+      <ul><li>{{CHECK}}<span>Ratings and scores for every US stock, from SEC filings</span></li><li>{{CHECK}}<span>Rankings and plain-English screens</span></li><li>{{CHECK}}<span>Insider buying, fund ownership, dividends, red flags</span></li><li>{{CHECK}}<span>ETFs scored by what they hold, stock lists, comparisons</span></li><li>{{CHECK}}<span>Every point behind every score, and a public daily record of past ratings</span></li></ul>
       <a class="ghost" href="app">Open the rankings</a></div>
-    <div class="card plan"><div><h3>Free account</h3><p class="who">For keeping track</p></div>
-      <div class="price"><b>$0</b><span>forever</span></div><p class="note">Just an email address</p>
-      <ul><li>{{CHECK}}<span>Everything in Free</span></li><li>{{CHECK}}<span>Watchlist and paper portfolio on all your devices</span></li><li>{{CHECK}}<span>Email and phone alerts when 5 of your stocks change rating</span></li><li>{{CHECK}}<span>A Monday email on the week's changes and your saved portfolio</span></li></ul>
-      <a class="ghost" href="#start" data-plan="free">Create free account</a></div>
-    <div class="card plan pro"><span class="tag" data-founding>Founding member price</span><div><h3>Keel Pro</h3><p class="who">For doing this seriously</p></div>
-      <div class="price"><b data-price>$79</b><span data-per>a year</span></div><p class="note" data-pnote>Founding price for first-time members, kept while you stay subscribed. Regular price $129 a year.</p>
-      <ul><li>{{CHECK}}<span>Everything in the free account</span></li><li>{{CHECK}}<span>Every alert, by email and on your phone: rating changes on all your stocks, price targets, insider buys, earnings reminders, new Flagships, stocks that newly match your saved screens, and stocks about to change rating</span></li><li>{{CHECK}}<span>Portfolio X-ray: risk, dividend income, overlap with ETFs, hidden economic bets</span></li><li>{{CHECK}}<span>Tipping Point: what would change each rating, check by check</span></li><li>{{CHECK}}<span>Fault Lines: red flags from the filings, test by test</span></li><li>{{CHECK}}<span>Price Promise: the growth each price assumes and its interest-rate sensitivity</span></li><li>{{CHECK}}<span>Insider Conviction: purchases classed as routine or opportunistic</span></li><li>{{CHECK}}<span>Credit Mirror: each company's default risk against the junk-bond market</span></li><li>{{CHECK}}<span>The weekly Pro briefing: upgrades, fund buying, insider buys</span></li><li>{{CHECK}}<span>Export any screen to CSV</span></li><li>{{CHECK}}<span>Compare up to 10 stocks; saved screens</span></li><li data-founding>{{CHECK}}<span>Your founding price, locked for as long as you stay</span></li></ul>
-      <a class="cta" href="#start" data-plan="pro">Try Pro free for 14 days</a><p class="mut" style="font-size:13px;margin-top:-6px">No card to start. Cancel anytime, online.</p></div>
-  </div>
-  <div class="card vs" aria-labelledby="vsh">
-    <h3 id="vsh">What a year of research costs elsewhere</h3>
-    <div class="vsb" id="vsb">
-      <div class="me"><span>Keel Pro</span><i style="--w:43.1%"></i><span class="num">$129</span></div>
-      <div><span>WallStreetZen Premium</span><i style="--w:78.1%"></i><span class="num">$234</span></div>
-      <div><span>Zacks Premium</span><i style="--w:83%"></i><span class="num">$249</span></div>
-      <div><span>Seeking Alpha Premium</span><i style="--w:99.8%"></i><span class="num">$299</span></div>
-      <div><span>Finviz Elite</span><i style="--w:100%"></i><span class="num">$299.50</span></div>
-    </div>
-    <p class="mut" style="font-size:12.5px;margin-top:12px">Yearly list prices as published on each company's website, December 2026. Keel's founding members pay $79 a year. Products differ in features; names are their owners' trademarks.</p>
+    <div class="card plan pro"><div><h3>Free account</h3><p class="who">For following stocks closely</p></div>
+      <div class="price"><b>$0</b><span>email only</span></div><p class="note">No password, no card</p>
+      <ul><li>{{CHECK}}<span>Everything without an account</span></li><li>{{CHECK}}<span>Watchlist and portfolio check-up on all your devices</span></li><li>{{CHECK}}<span>Alerts by email and on your phone: rating changes, insider buying, earnings, new Flagships, saved-screen matches</span></li><li>{{CHECK}}<span>The full detail of every lens: Tipping Point, Fault Lines, Insider Conviction</span></li><li>{{CHECK}}<span>The Monday email, CSV export, saved screens, compare up to 10</span></li></ul>
+      <a class="cta" href="#start" data-plan="free">Create free account</a></div>
   </div>
 </div></section>
 
-<section class="s" id="billing" aria-labelledby="billh"><div class="wrap">
-  <div class="center"><span class="eyebrow">Billing</span><h2 class="serif" id="billh">No surprises</h2></div>
+<section class="s" aria-labelledby="whyh"><div class="wrap">
+  <div class="center"><span class="eyebrow">Questions</span><h2 class="serif" id="whyh">Why it's free</h2></div>
   <div class="faqs">
-    <details class="faq" open><summary>How does the free trial work?</summary><div><p>Pro is free for 14 days and starts without a card. Add a card before the trial ends to keep Pro; if you don't, your account simply goes back to free. You're never charged unless you add a card yourself.</p></div></details>
-    <details class="faq"><summary>What makes Keel's approach different?</summary><div><p>Keel watches the economy and the world of finance research and follows its own way of thinking to turn them into plain answers. Its lenses each join a sound but rarely used piece of published research with live economic data: Tipping Point, Fault Lines, Price Promise, Insider Conviction and Credit Mirror. And in the Proving Ground, nothing joins the Keel Score until its own public, dated record shows it works. The formulas are all on the <a href="methodology#lenses">methodology</a> page.</p></div></details>
-    <details class="faq"><summary>Does Keel use AI to rate stocks?</summary><div><p>No. Every rating comes from one fixed formula applied to public data, published in full on the <a href="methodology">methodology</a> page. The same inputs always give the same score, and you can check every point. No AI and no black box.</p></div></details>
-    <details class="faq"><summary>Does Pro renew automatically?</summary><div><p>Yes. Pro renews at the end of each month or year at the same price until you cancel. We email a confirmation when you subscribe, a reminder about 30 days before every yearly renewal, and a yearly note to monthly subscribers. If we ever change the price, we email you first and you can cancel before it applies.</p></div></details>
-    <details class="faq"><summary>How do I cancel?</summary><div><p>In your account, choose Manage billing, then Cancel. It takes a minute, online, with no call or email needed. Pro stays on until the end of the period you've paid for.</p></div></details>
-    <details class="faq"><summary>Do you give refunds?</summary><div><p>Partial months or years aren't refunded, but if a yearly renewal catches you by surprise, write to us within 14 days and, if you haven't used Pro since, we'll refund it in full.</p></div></details>
-    <details class="faq"><summary>What is the founding member price?</summary><div><p>Your first Pro subscription, if it's yearly and starts while the offer is open, costs $79 a year. That price stays the same for as long as the subscription stays active, even if Pro's price goes up later. If you cancel and subscribe again later, the regular price applies.</p></div></details>
-    <details class="faq"><summary>Can I switch between monthly and yearly?</summary><div><p>Yes, anytime from Manage billing. Stripe credits the unused part of your current period.</p></div></details>
-    <details class="faq"><summary>Who handles payments?</summary><div><p>Stripe, which processes payments for millions of businesses. Keel never sees or stores your full card number. Receipts come by email and are always available in Manage billing.</p></div></details>
-    <details class="faq"><summary>Is there a discount for students or teams?</summary><div><p>Write to <a href="mailto:info@keelratings.com">info@keelratings.com</a> and tell us what you need.</p></div></details>
+    <details class="faq" open><summary>Why is Keel free?</summary><div><p>Keel uses only information that is in the public domain or free to republish: companies' SEC filings, insider and fund filings, and government economic data. No source of daily US stock prices is free to republish, so Keel doesn't show prices, market values or chart checks, and rates every stock from its filings alone. While it works that way, everything is free.</p></div></details>
+    <details class="faq"><summary>Will Keel charge later?</summary><div><p>Perhaps, once Keel licenses daily prices. If it does, it will say so here and by email first, and nobody is ever charged without signing up and agreeing to the price.</p></div></details>
+    <details class="faq"><summary>Does Keel use AI to rate stocks?</summary><div><p>No. Every rating comes from one fixed formula applied to public data, published in full on the <a href="methodology">methodology</a> page. The same inputs always give the same score.</p></div></details>
+    <details class="faq"><summary>Is there anything I need to do?</summary><div><p>No. If you subscribed to Keel Pro before December 13, 2026, write to <a href="mailto:info@keelratings.com">info@keelratings.com</a> and we'll cancel and refund it.</p></div></details>
   </div>
 </div></section>
-<section class="s" aria-labelledby="referh"><div class="wrap">
-  <div class="card refer band" style="text-align:left">
-    <div>
-      <span class="eyebrow">Share Keel</span>
-      <h2 class="serif" id="referh">Give a month of Pro. Get a month of Pro.</h2>
-      <p class="lede" style="font-size:17px">Every Keel account gets a personal invite link. Friends who join through it get their first month of Pro free, and you get a free month every time one of them subscribes. No limit.</p>
-      <p style="margin-top:18px"><a class="cta" href="app#account">Get your invite link</a></p>
-    </div>
-    <div>
-      <p class="mut" style="font-size:14px;margin-bottom:10px">Or just tell someone about Keel:</p>
-      <div data-sharebox data-text="Keel scores every US stock in the open, with every point shown. Free:"></div>
-    </div>
-  </div>
-</div></section>
-
 <section class="s" aria-labelledby="endh"><div class="wrap">
   <div class="card band">
-    <h2 class="serif" id="endh">Start free. Upgrade when it pays for itself.</h2>
+    <h2 class="serif" id="endh">Create a free account.</h2>
     <p class="lede" style="margin-inline:auto">Enter your email for a sign-in link. No password, no card.</p>
     <form class="join" id="start" data-form="signup" novalidate>
       <label class="sr" for="em2">Email address</label>

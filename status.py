@@ -51,10 +51,11 @@ def build(site, now=None):
         rows.append({"k": key, "name": name, "what": what, "source": source, "last": t.isoformat() if t else None,
                      "every": every, "ok": bool(t and (due is None or t >= due))})
 
-    # prices: during the session, within 45 minutes; otherwise after the last close
-    due = now - dt.timedelta(minutes=45) if market_open(now) else dt.datetime.combine(sess, dt.time(16, 0), NY)
-    add("prices", "Stock prices", "Prices and daily changes behind every chart check", "Nasdaq", S.get("asOf"),
-        "every 15 minutes in market hours", due)
+    # prices: only with a source free to republish (pricesrc.py); none since Dec 13, 2026, so no row
+    if S.get("prices"):
+        due = now - dt.timedelta(minutes=45) if market_open(now) else dt.datetime.combine(sess, dt.time(16, 0), NY)
+        add("prices", "Stock prices", "Prices and daily changes behind every chart check", S.get("priceSource") or "", S.get("asOf"),
+            "every 15 minutes in market hours", due)
     # company results from SEC filings: each trading morning (due by 10am)
     want = now.date() if trading(now.date()) and now.hour >= 10 else prev_trading(now.date())
     add("filings", "Company results", "Revenue, profits, cash flow and balance sheets from 10-K and 10-Q filings", "SEC EDGAR",
@@ -64,23 +65,21 @@ def build(site, now=None):
     last_day = (I.get("days") or [None])[-1]
     add("insiders", "Insider buying", "Open-market purchases by officers and directors (Form 4)", "SEC EDGAR", last_day,
         "each trading morning, for the previous day", dt.datetime.combine(prev_trading(sess, 2), dt.time(0, 0), NY))
-    SH = _load(site, "shorts.json") or {}
-    add("shorts", "Short selling", "Daily share of volume sold short", "FINRA", SH.get("asOf"), "each trading day",
-        dt.datetime.combine(prev_trading(sess, 2), dt.time(0, 0), NY))
     DV = _load(site, "dividends.json") or {}
     add("dividends", "Dividends", "Dividends paid per share", "SEC EDGAR", DV.get("asOf"), "each trading day",
         dt.datetime.combine(prev_trading(sess, 3), dt.time(0, 0), NY))
     FU = _load(site, "funds.json") or {}
     add("funds", "Fund ownership", "Shares held by investment funds (Form 13F, quarterly)", "SEC", FU.get("asOf"),
         "quarterly, about 2-3 months after each quarter", now - dt.timedelta(days=200))
+    M = _load(site, "secmeta.json") or {}
+    add("secmeta", "Industries and report dates", "Each company's SEC industry code and its earnings-release dates (8-K)", "SEC EDGAR",
+        (S.get("fundamentalsAsOf") if M.get("c") else None), "each trading morning", dt.datetime.combine(want, dt.time(0, 0), NY))
     E = _load(site, "etfs.json") or {}
-    add("etfs", "ETF holdings", "What each ETF holds (Form N-PORT) and its score", "SEC", E.get("asOf"), "scores every run; holdings quarterly",
+    add("etfs", "ETF holdings", "What each ETF holds (Form N-PORT) and its score", "SEC", E.get("asOf"), "scores each trading morning; holdings quarterly",
         dt.datetime.combine(sess, dt.time(0, 0), NY))
     EC = _load(site, "economy.json") or {}
     add("economy", "Economy", "Leading signals from US agencies", "FRED, BLS, Census, Treasury", EC.get("asOf"), "daily",
         now - dt.timedelta(days=3))
-    C = _load(site, "crypto.json") or {}
-    add("crypto", "Crypto", "The 30 largest coins", "CoinGecko", C.get("asOf"), "every 2 hours", now - dt.timedelta(hours=5))
     core = [r for r in rows if r["k"] in ("prices", "filings", "insiders")]
     return {"asOf": now.isoformat(timespec="seconds"), "session": sess.isoformat(), "open": market_open(now),
             "ok": all(r["ok"] for r in core), "sources": rows}

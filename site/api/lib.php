@@ -45,7 +45,10 @@ const FREE_ALERTS = 5;
 const TRIAL_DAYS = 14;
 // Keel Pro sign-ups (checkout and the free trial). false = "coming soon" everywhere; set true once Stripe live mode is set up.
 // Also flip "proOpen" in site/config.json and restore the Pro buttons in pages_src/index.html and pricing.html (marked PRO-SOON).
-const PRO_OPEN = true;   // opened quietly Dec 12, 2026 (owner's decision)
+const PRO_OPEN = false;  // closed Dec 13, 2026: Keel is free for now (owner's decision); was opened quietly Dec 12
+const KEEL_FREE = true;  // every feature with a free account while Keel is rated from filings only
+const DAILY_ONLY = true;  // no free price source: the site rebuilds once each weekday morning (see gh_tick)
+function keel_free(): bool { return cfg('keel_free', KEEL_FREE) === true; }   // keel_free in config: tests only
 // The announcement: the one email to the waitlist and the open offer in the Monday email. false = payments work, but
 // nobody is emailed yet (the owner tests a real subscription first). Set true to announce.
 const PRO_ANNOUNCE = false;
@@ -70,7 +73,7 @@ function founding_until(): ?string {
 function founding_open(): bool { if (!cfg('stripe.price_founding', '')) return false; $u = founding_until(); return $u === null || today_et() <= $u; }
 // The founding price is for a member's first subscription only: anyone who has ever had one (even if cancelled) resubscribes at the regular price.
 function founding_for(array $u): bool { return founding_open() && !$u['stripe_sub'] && !kv_get('subbed|' . (int)$u['id']); }
-function payments_open(): bool { return cfg('pro_open', PRO_OPEN) === true && (bool)cfg('stripe.secret'); }   // pro_open in config: tests only
+function payments_open(): bool { return !keel_free() && cfg('pro_open', PRO_OPEN) === true && (bool)cfg('stripe.secret'); }   // pro_open in config: tests only
 const GIFT_DAYS = 30;
 
 // ---------- configuration (kept outside the public website) ----------
@@ -274,6 +277,7 @@ function send_signin_notice(array $u): void {
 
 // ---------- plans ----------
 function is_pro(array $u): bool {
+    if (keel_free()) return true;
     return in_array($u['sub_status'] ?? '', ['active', 'trialing', 'past_due'], true) || (int)$u['pro_until'] > now();
 }
 function me(array $u): array {
@@ -526,9 +530,18 @@ function gh_tick(): string {
     $repo = (string)cfg('github.repo', 'sgberlin/fred'); $wf = (string)cfg('github.workflow', 'nightly.yml');
     $last = (int)kv_get('gh_tick_at', 0);
     if (now() - $last < 14 * 60) return 'too soon';
-    // every 15 minutes on weekdays 7:45am to 5pm New York (the morning rebuild and market hours); otherwise every 2 hours (crypto)
     $et = et(); $m = (int)$et->format('G') * 60 + (int)$et->format('i');
-    if (!((int)$et->format('N') <= 5 && $m >= 465 && $m <= 1020) && now() - $last < 115 * 60) return 'off hours';
+    if (DAILY_ONLY) {
+        // No price feed: one rebuild each weekday morning. Ask from 8am New York until today's has published
+        // (GitHub sometimes skips its own schedule), then stay quiet until tomorrow.
+        $sc = json_decode((string)@file_get_contents(__DIR__ . '/../scores.json'), true) ?: [];
+        if ((int)$et->format('N') > 5 || $m < 480) return 'off hours';
+        if (substr((string)($sc['fundamentalsAsOf'] ?? ''), 0, 10) >= $et->format('Y-m-d')) return 'done today';
+        if (now() - $last < 55 * 60) return 'too soon';
+    } else {
+        // every 15 minutes on weekdays 7:45am to 5pm New York (the morning rebuild and market hours); otherwise every 2 hours (crypto)
+        if (!((int)$et->format('N') <= 5 && $m >= 465 && $m <= 1020) && now() - $last < 115 * 60) return 'off hours';
+    }
     foreach (['in_progress', 'queued'] as $st) {
         [$c, $j] = gh_api('GET', "/repos/$repo/actions/workflows/$wf/runs?status=$st&per_page=1");
         if ($c === 200 && ($j['total_count'] ?? 0) > 0) return "a run is $st";

@@ -112,13 +112,14 @@ def extract(facts):
     d.update(ccy=ccy, end=end, tax=tax)
     return d
 
-def candidates(tx, scored, screener, min_cap=1e9):
+def candidates(tx, scored, screener, min_cap=1e9, store=None):
     seen, out = set(), []
     for cik, name, t, ex in tx["data"]:
         if ex not in ("Nasdaq", "NYSE", "CBOE") or cik in seen or not t:
             continue
         seen.add(cik)
-        if t not in scored and (screener.get(t) or {}).get("cap", 0) >= min_cap:
+        # large companies (market value from prices), or ones already followed (without a price source)
+        if t not in scored and ((screener.get(t) or {}).get("cap", 0) >= min_cap or (store is not None and str(cik) in store)):
             out.append((t, cik, name))
     return out
 

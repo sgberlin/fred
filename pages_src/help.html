@@ -16,21 +16,19 @@ nav: help
 <li><b>Click any stock.</b> You'll see every check behind its score and the points each one earned.</li>
 <li><b>Star the stocks you care about.</b> They form your watchlist; with a free account Keel emails you when one changes rating.</li>
 </ol>
-<div class="callout">A score describes the past: last year's filings and the last year of prices. It is research to start from, not a buy or sell signal. The <a href="methodology">methodology</a> lists every rule.</div>
+<div class="callout">A score describes the past: the last two years of filings. It is research to start from, not a buy or sell signal. The <a href="methodology">methodology</a> lists every rule.</div>
 
 <h2 id="read">Read a stock</h2>
 <p>Each stock has a panel in the app and its own page (for example <a href="stocks/AAPL/">keelratings.com/stocks/AAPL</a>).</p>
 <ul>
-<li><b>Score and rank.</b> The total of seven company checks and fourteen chart checks, and where it ranks among all stocks today.</li>
-<li><b>Five grades, A to F.</b> Value, Growth, Profitability, Health and Momentum. An A means the same thing every day.</li>
-<li><b>The checks.</b> Each company check shows the number behind it (sales growth, margin, P/E) and the points it earned. Chart checks pass or fail.</li>
-<li><b>Valuation.</b> The P/E, price to sales and free-cash-flow yield, each ranked against the stock's industry and all stocks, and the P/E about a year ago.</li>
-<li><b>What would change this rating.</b> How many points the stock needs for the next rating, how many it can lose, and the price rise or fall that would change its rating on its own. With Pro, each company check's next step and an alert when a stock you follow gets close.</li>
-<li><b>Red flags from the filings.</b> Six classic warning tests on the last two annual reports (cash-backed profits, the Beneish M-score, bankruptcy risk, dilution, receivables, debt due soon) and a financial-strength score, each linked to the SEC filing. The free page shows how many flag; Pro shows which and why.</li>
-<li><b>What the price assumes.</b> Whether the price assumes more or less growth than the company has been delivering, and how sensitive its value is to interest rates. With Pro, the numbers: implied growth, discount rate and the value change for each point of rates.</li>
-<li><b>Insider signals.</b> Whether several insiders are buying at once (cluster buying), and how many purchases break the buyer's own pattern. With Pro, each purchase: who, how much, and whether it was routine or opportunistic.</li>
+<li><b>Score and rank.</b> The total of six company checks from SEC filings, and where it ranks among all stocks today. Keel shows no prices (<a href="methodology#prices">why</a>).</li>
+<li><b>Three grades, A to F.</b> Growth, Profitability and Health. An A means the same thing every day. (Value and Momentum need prices and are paused.)</li>
+<li><b>The checks.</b> Each company check shows the number behind it (sales growth, margin, debt) and the points it earned.</li>
+<li><b>What would change this rating.</b> How many points the stock needs for the next rating, how many it can lose, each company check's next step, and an alert when a stock you follow gets close.</li>
+<li><b>Red flags from the filings.</b> Six classic warning tests on the last two annual reports (cash-backed profits, the Beneish M-score, bankruptcy risk, dilution, receivables, debt due soon) and a financial-strength score, each linked to the SEC filing. Each test shows whether it flags and why.</li>
+<li><b>Insider signals.</b> Whether several insiders are buying at once (cluster buying), and how many purchases break the buyer's own pattern. Each purchase shows who, how much, and whether it was routine or opportunistic.</li>
 <li><b>Score history.</b> The score recorded every morning, with rating changes marked. It started December 9, 2026 and grows by a point each trading day; nothing is back-filled.</li>
-<li><b>Context, not part of the score.</b> Fund ownership from quarterly 13F filings, short selling from FINRA, dividends, insider purchases and earnings dates.</li>
+<li><b>Context, not part of the score.</b> Fund ownership from quarterly 13F filings, insider purchases and estimated earnings dates.</li>
 </ul>
 
 <h2 id="find">Find stocks</h2>
@@ -61,21 +59,13 @@ nav: help
 <li><b>The Monday email.</b> The week's rating changes and, if you saved one, how your portfolio stands. Sent Monday at 9 am Eastern.</li>
 <li><b>RSS.</b> Every rating change is in the <a href="rss/">RSS feed</a>, for any reader app.</li>
 </ul>
-<p>Keel Pro adds alerts on every stock, price targets, insider-buying and earnings alerts, alerts when a stock newly matches one of your saved screens (checked hourly), the portfolio X-ray, the finance lenses in full, CSV export and the weekly Pro briefing. See <a href="pricing">pricing</a>.</p>
+<p>With a free account you also get alerts on every stock you follow, insider-buying and earnings alerts, and alerts when a stock newly matches one of your saved screens (checked hourly). Everything is free; see <a href="pricing">why</a>.</p>
 
 <h2 id="portfolio">Your portfolio</h2>
 <h3>Portfolio check-up</h3>
 <p>Open <a href="app#portfolio">Portfolio</a> and paste your holdings, one per line or separated by commas: <code>AAPL 10, MSFT 5, KO 20</code>. Percentages work too: <code>AAPL 40%</code>. Or upload the positions file from your broker; Keel reads the Symbol and Quantity (or Market value) columns.</p>
-<p>You get a weighted Keel Score, the mix of ratings and sectors, your weakest links, and any earnings dates or insider buying coming up among your holdings. With Keel Pro, an X-ray below that:</p>
-<ul>
-<li><b>Diversification and risk.</b> How much the portfolio moves with the S&amp;P 500 (beta), its estimated volatility against what it would be if every holding moved together, and how many equal-sized holdings it acts like.</li>
-<li><b>Dividend income.</b> What the holdings paid last year, in dollars when you give share counts, or as a yield.</li>
-<li><b>Overlap with ETFs.</b> How much of your portfolio each fund Keel covers already holds. Useful before buying a fund: a high overlap mostly doubles up.</li>
-<li><b>Hidden economic bets.</b> How much the holdings together lean on interest rates, the dollar, oil and credit conditions, against the average stock.</li>
-</ul>
+<p>You get a weighted Keel Score, the mix of ratings and sectors, your weakest links, and any earnings dates or insider buying coming up among your holdings.</p>
 <p>The check runs in your browser. With a free account you can save it, and the Monday email then reports how it changed.</p>
-<h3>Paper portfolio</h3>
-<p>Practice with $100,000 of pretend money in <a href="app#paper">Paper portfolio</a>: buy and sell at current prices and see how your picks do. No real money is involved.</p>
 <h3>Compare</h3>
 <p>Put up to 4 stocks side by side in <a href="app#compare">Compare</a>: every grade and check in one table.</p>
 
@@ -83,13 +73,11 @@ nav: help
 <div class="tw"><table class="views">
 <thead><tr><th>View</th><th>What it shows</th></tr></thead>
 <tbody>
-<tr><td><a href="app#today"><b>Today</b></a></td><td>Rating changes, fresh SEC filings, insider buying and new highs among the best-rated stocks.</td></tr>
-<tr><td><a href="app#economy"><b>Economy</b></a></td><td>The market weather: how many stocks are above their averages, highs and lows, currencies and the main indexes.</td></tr>
-<tr><td><a href="app#record"><b>Track record</b></a></td><td>Every morning before the open, Keel locks in the top and bottom 10% by score and tracks how they do next to the S&amp;P 500. Nothing is back-filled.</td></tr>
-<tr><td><a href="app#map"><b>Map</b></a></td><td>The market as tiles sized by company value, colored by today's move, the past week, month, year to date, or rating.</td></tr>
+<tr><td><a href="app#today"><b>Today</b></a></td><td>Rating changes, fresh SEC filings and insider buying.</td></tr>
+<tr><td><a href="app#economy"><b>Economy</b></a></td><td>Interest rates, inflation, currencies and the business cycle, from government data.</td></tr>
+<tr><td><a href="app#record"><b>Track record</b></a></td><td>Today's top 10% by score. The record of how past lists did needs prices, so it is paused; nothing is back-filled.</td></tr>
 <tr><td><a href="app#earnings"><b>Earnings</b></a></td><td>Upcoming reports for scored companies, largest first.</td></tr>
 <tr><td><a href="etfs/"><b>ETFs</b></a></td><td>Funds scored by the stocks they hold.</td></tr>
-<tr><td><a href="app#crypto"><b>Crypto</b></a></td><td>Major coins with the chart checks only. Coins have no filings, so they get a trend grade, not a Keel Score.</td></tr>
 </tbody></table></div>
 
 <h2 id="tips">Tips and tricks</h2>
@@ -97,10 +85,8 @@ nav: help
 <li><b>Start from the rating, then read the checks.</b> Two stocks with the same score can earn it in very different ways.</li>
 <li><b>Look for agreement.</b> A Flagship rating with insider buying and funds adding shares is a stronger starting point than any one signal alone.</li>
 <li><b>Compare within an industry.</b> Banks, insurers and young biotech companies report in ways one formula reads imperfectly; each stock page shows its rank within its own industry.</li>
-<li><b>Watch the trend grade.</b> A strong business with a falling chart (Momentum D or F) often means the market sees something the filings don't show yet.</li>
 <li><b>Mind the date.</b> Company checks use the latest annual filing. Right after a quarterly report, the news may not be in the score yet.</li>
 <li><b>Save your view.</b> Filters and the open stock are kept in the address bar, so bookmark a screen or send the link to someone. Your weights are remembered on each device.</li>
-<li><b>Check the overlap before buying a fund.</b> The portfolio X-ray (Pro) shows how much of your holdings an ETF already owns.</li>
 <li><b>Use the map for a quick read.</b> Color it by rating to see which corners of the market are strong today.</li>
 <li><b>Install it.</b> On a phone or computer, add Keel to your home screen or dock for a full-screen app with notifications.</li>
 <li><b>Ask your AI assistant.</b> Claude, ChatGPT and other assistants can read Keel's scores through its free <a href="developers">MCP server</a>.</li>
@@ -120,13 +106,12 @@ nav: help
 
 <h2 id="faq">Questions</h2>
 <div class="faqs">
-<details class="faq"><summary>Why did a rating change when there was no news?</summary><div><p>Ratings are relative: each day every score is ranked against all stocks. A stock can move from Steady to Sound because others improved, or because its price moved enough to change its P/E points or its chart checks. The stock's panel shows which checks changed.</p></div></details>
-<details class="faq"><summary>How does Keel decide a stock is cheap for its industry?</summary><div><p>Its P/E is lower than at least 70% of the profitable companies in its industry (or its sector, when the industry has fewer than 8). Each stock's Valuation section shows the numbers. Cheap isn't automatically good: a low price often reflects real problems.</p></div></details>
+<details class="faq"><summary>Why did a rating change when there was no news?</summary><div><p>Ratings are relative: each day every score is ranked against all stocks. A stock can move from Steady to Sound because others improved or filed new reports. The stock's panel shows which checks changed.</p></div></details>
 <details class="faq"><summary>Why does score history only start in December 2026?</summary><div><p>Keel records every stock's score each morning and started on December 9, 2026. Rebuilding earlier scores would use today's filings for past dates, which would flatter the record, so nothing is back-filled. The history grows by a point each trading day and keeps a year.</p></div></details>
-<details class="faq"><summary>Does a Flagship rating mean I should buy?</summary><div><p>No. A rating says how a company's last annual filing and last year of prices compare with every other stock today. It knows nothing about your goals, timeline or what you already own, and it doesn't predict returns. Use it to decide what to research.</p></div></details>
+<details class="faq"><summary>Does a Flagship rating mean I should buy?</summary><div><p>No. A rating says how a company's last annual filing compares with every other stock's today. It knows nothing about your goals, timeline or what you already own, and it doesn't predict returns. Use it to decide what to research.</p></div></details>
 <details class="faq"><summary>Why isn't a stock I own on Keel?</summary><div><p>A stock needs at least five of the seven company checks to be scored. New listings appear after their first annual report, and a few companies file figures the free SEC data doesn't carry. Most foreign companies that file with the SEC are covered.</p></div></details>
-<details class="faq"><summary>Why is the price different from my broker's?</summary><div><p>Keel's prices refresh every 15 minutes while the market is open and can be delayed by 15 minutes or more. Outside market hours Keel shows the day's official close, not after-hours trades.</p></div></details>
-<details class="faq"><summary>When are scores updated?</summary><div><p>Prices, chart checks, valuation, scores and ranks: every 15 minutes in market hours. Company figures, insider purchases and earnings dates: every weekday morning. Fund holdings: each quarter.</p></div></details>
+<details class="faq"><summary>Why doesn't Keel show prices?</summary><div><p>Keel uses only data that is free to republish, and no source of daily US stock prices is. So Keel rates every stock from its SEC filings and leaves prices to your broker. <a href="methodology#prices">More on why</a>.</p></div></details>
+<details class="faq"><summary>When are scores updated?</summary><div><p>Scores, ranks, company figures, insider purchases and estimated earnings dates: every weekday morning. Fund holdings: each quarter.</p></div></details>
 <details class="faq"><summary>Do my weights change the rating other people see?</summary><div><p>No. Your weights re-rank the list for you only. The score, rating and grades on every stock page follow the one published formula.</p></div></details>
 <details class="faq"><summary>How do I sign in? There's no password.</summary><div><p>Enter your email under <a href="app#account">Account</a>. Keel emails a 6-digit code and a sign-in button; either works once, for 30 minutes. No password to forget or leak.</p></div></details>
 <details class="faq"><summary>How many devices can I use?</summary><div><p>Up to 5 at once, such as your phone, laptop and tablet. Signing in on another signs out the one you haven't used for longest. Your account page lists your signed-in devices, where you can sign any of them out. Each time your account is signed in on a new device we email you, with a link to sign out everywhere if it wasn't you.</p></div></details>

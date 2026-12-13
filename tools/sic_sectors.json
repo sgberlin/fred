@@ -1,0 +1,305 @@
+{
+"about": "Keel's SIC-to-sector rules (Dec 13, 2026), written from the public SIC manual's divisions and groups. First matching range wins.",
+"ranges": [
+[
+1531,
+1531,
+"Consumer Discretionary"
+],
+[
+2830,
+2836,
+"Health Care"
+],
+[
+2840,
+2844,
+"Consumer Staples"
+],
+[
+3570,
+3579,
+"Technology"
+],
+[
+3630,
+3639,
+"Consumer Discretionary"
+],
+[
+3640,
+3649,
+"Industrials"
+],
+[
+3711,
+3716,
+"Consumer Discretionary"
+],
+[
+3825,
+3827,
+"Technology"
+],
+[
+3812,
+3812,
+"Industrials"
+],
+[
+3840,
+3851,
+"Health Care"
+],
+[
+3860,
+3879,
+"Consumer Discretionary"
+],
+[
+4830,
+4841,
+"Telecommunications"
+],
+[
+5120,
+5122,
+"Health Care"
+],
+[
+5140,
+5149,
+"Consumer Staples"
+],
+[
+5170,
+5172,
+"Energy"
+],
+[
+5400,
+5499,
+"Consumer Staples"
+],
+[
+5912,
+5912,
+"Consumer Staples"
+],
+[
+6500,
+6553,
+"Real Estate"
+],
+[
+6798,
+6798,
+"Real Estate"
+],
+[
+7370,
+7379,
+"Technology"
+],
+[
+8731,
+8731,
+"Health Care"
+],
+[
+100,
+999,
+"Consumer Staples"
+],
+[
+1000,
+1099,
+"Basic Materials"
+],
+[
+1200,
+1399,
+"Energy"
+],
+[
+1400,
+1499,
+"Basic Materials"
+],
+[
+1500,
+1799,
+"Industrials"
+],
+[
+2000,
+2199,
+"Consumer Staples"
+],
+[
+2200,
+2399,
+"Consumer Discretionary"
+],
+[
+2400,
+2499,
+"Basic Materials"
+],
+[
+2500,
+2599,
+"Consumer Discretionary"
+],
+[
+2600,
+2699,
+"Basic Materials"
+],
+[
+2700,
+2799,
+"Consumer Discretionary"
+],
+[
+2800,
+2899,
+"Basic Materials"
+],
+[
+2900,
+2999,
+"Energy"
+],
+[
+3000,
+3099,
+"Industrials"
+],
+[
+3100,
+3199,
+"Consumer Discretionary"
+],
+[
+3200,
+3299,
+"Industrials"
+],
+[
+3300,
+3399,
+"Basic Materials"
+],
+[
+3400,
+3599,
+"Industrials"
+],
+[
+3600,
+3699,
+"Technology"
+],
+[
+3700,
+3799,
+"Industrials"
+],
+[
+3800,
+3899,
+"Industrials"
+],
+[
+3900,
+3999,
+"Consumer Discretionary"
+],
+[
+4000,
+4799,
+"Industrials"
+],
+[
+4800,
+4899,
+"Telecommunications"
+],
+[
+4900,
+4999,
+"Utilities"
+],
+[
+5000,
+5199,
+"Industrials"
+],
+[
+5200,
+5999,
+"Consumer Discretionary"
+],
+[
+6000,
+6799,
+"Finance"
+],
+[
+7000,
+7099,
+"Consumer Discretionary"
+],
+[
+7200,
+7299,
+"Consumer Discretionary"
+],
+[
+7300,
+7399,
+"Industrials"
+],
+[
+7500,
+7599,
+"Consumer Discretionary"
+],
+[
+7800,
+7999,
+"Consumer Discretionary"
+],
+[
+8000,
+8099,
+"Health Care"
+],
+[
+8100,
+8199,
+"Industrials"
+],
+[
+8200,
+8299,
+"Consumer Discretionary"
+],
+[
+8300,
+8399,
+"Health Care"
+],
+[
+8700,
+8799,
+"Industrials"
+],
+[
+9000,
+9999,
+"Miscellaneous"
+]
+]
+}

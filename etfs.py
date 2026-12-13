@@ -156,25 +156,12 @@ def rematch(hold, stocks, log):
     return changed
 
 def etf_quotes(syms):
-    out = {}
-    for i in range(0, len(syms), 20):
-        part = "&".join("symbol=" + urllib.parse.quote(s.lower() + "|etf") for s in syms[i:i + 20])
-        try:
-            req = urllib.request.Request("https://api.nasdaq.com/api/quote/watchlist?" + part, headers={"User-Agent": "KeelRatings/1.0 (+https://keelratings.com; info@keelratings.com)", "Accept": "application/json"})
-            with urllib.request.urlopen(req, timeout=30) as r:
-                d = json.loads(r.read())
-            for q in d.get("data") or []:
-                num = lambda v: float(re.sub(r"[^0-9.\-]", "", v)) if v and re.sub(r"[^0-9.\-]", "", v) not in ("", "-", ".") else None
-                px = num(q.get("lastSalePrice"))
-                chg = num(q.get("percentageChange"))
-                if q.get("marketStatus") == "After Hours":      # today's close, not the after-hours trade
-                    import refresh_prices
-                    px, chg = refresh_prices.session_close(px, num(q.get("netChange")), q.get("previousClosePrice"), chg)
-                if chg is not None and abs(chg) > 25: chg = None      # a garbled change is left out rather than shown wrong
-                if px: out[q["symbol"].upper()] = {"px": px, "chg": chg}
-        except Exception:
-            pass
-    return out
+    """ETF closes from a source free to republish (pricesrc.py). None today, so no prices are shown: older
+    published prices came from Nasdaq, whose terms don't allow republishing, and are dropped."""
+    import pricesrc
+    from datetime import date
+    q = pricesrc.closes(syms, date.today().isoformat()) if pricesrc.NAME else {}
+    return {s: {"px": q[s]["px"] if q.get(s) else None, "chg": None} for s in syms}
 
 def main():
     log = lambda m: print(m, flush=True)
@@ -216,7 +203,7 @@ def main():
                 "mix": {k: round(p / w * 100, 1) for k, p in mix.items()},
                 "sectors": sorted(([k, round(p / w * 100, 1)] for k, p in sectors.items()), key=lambda x: -x[1])[:8],
                 "top": [[s, round(p, 2)] for s, p in rated[:15]]}
-    out = {"asOf": D.get("asOf"), "source": "SEC Form N-PORT; prices from Nasdaq", "v": v}
+    out = {"asOf": D.get("asOf"), "source": "SEC Form N-PORT; prices are the last stored closes", "v": v}
     with open(os.path.join(SITE, "etfs.json"), "w") as f: json.dump(out, f, separators=(",", ":"))
     log(f"etfs: {len(v)} ETFs scored")
 
