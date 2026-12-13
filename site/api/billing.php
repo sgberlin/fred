@@ -26,7 +26,15 @@ function apply_subscription(array $sub): void {
     if ($amt !== null) kv_set('subamt|' . (int)$u['id'], round((int)$amt / 100, 2));
     if (in_array($status, ['active', 'trialing'], true)) {
         if (!kv_get('substart|' . (int)$u['id'])) kv_set('substart|' . (int)$u['id'], now());   // for the yearly reminder to monthly subscribers
-        if (!empty($sub['id']) && !kv_get('ack|' . $sub['id'])) { kv_set('ack|' . $sub['id'], now()); send_sub_ack($u, $sub, $interval, $amt !== null ? round((int)$amt / 100, 2) : null); }
+        if (!empty($sub['id']) && !kv_get('ack|' . $sub['id'])) { kv_set('ack|' . $sub['id'], now()); send_sub_ack($u, $sub, $interval, $amt !== null ? round((int)$amt / 100, 2) : null);
+            notify_owner('New Keel Pro subscriber: ' . $u['email'], ['New Pro subscription: ' . $u['email'], 'Plan: ' . ($amt !== null ? '$' . rtrim(rtrim(number_format((int)$amt / 100, 2, '.', ''), '0'), '.') . ' a ' : '') . ($amt !== null ? ($interval === 'month' ? 'month' : 'year') : ($interval === 'month' ? 'monthly' : 'yearly')) . ($status === 'trialing' ? ' (in free Pro time first)' : '')]); }
+    }
+    $cancelling = (!empty($sub['cancel_at_period_end']) || !empty($sub['cancel_at'])) ? 1 : 0;
+    if ($u['stripe_sub'] === $sub['id']) {   // changes to a subscription Keel already knew
+        if ($cancelling && !(int)$u['cancel_at_end'] && $status !== 'canceled') notify_owner('Keel Pro cancelled: ' . $u['email'], ['Cancelled (Pro runs to ' . ($end ? et($end)->format('M j, Y') : 'the end of the period') . '): ' . $u['email']]);
+        if (!$cancelling && (int)$u['cancel_at_end'] && in_array($status, ['active', 'trialing'], true)) notify_owner('Keel Pro renewed again: ' . $u['email'], ['Took back the cancellation: ' . $u['email']]);
+        if ($status === 'past_due' && $u['sub_status'] !== 'past_due') notify_owner('Keel Pro payment failed: ' . $u['email'], ['A renewal payment failed (Stripe retries it): ' . $u['email']]);
+        if ($status === 'canceled' && $u['sub_status'] !== 'canceled') notify_owner('Keel Pro ended: ' . $u['email'], ['Subscription ended: ' . $u['email']]);
     }
     q('UPDATE users SET stripe_sub=?, sub_status=?, sub_interval=?, period_end=?, cancel_at_end=? WHERE id=?',
       [$sub['id'], $status, $interval, $end, (!empty($sub['cancel_at_period_end']) || !empty($sub['cancel_at'])) ? 1 : 0, (int)$u['id']]);

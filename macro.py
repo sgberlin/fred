@@ -7,13 +7,15 @@ republishes the Treasury, Federal Reserve and ICE figures. No key needed (the pu
   BAMLH0A0HYM2          high-yield corporate bond spread over Treasuries (percentage points, ICE BofA)
   DTWEXBGS              the dollar against a broad basket of currencies (index)
   DCOILWTICO            oil, West Texas Intermediate ($ a barrel)
+  INDPRO, PERMIT, ICSA  industrial production, building permits, weekly jobless claims (Cycle Compass: growth)
+  CPIAUCSL              consumer prices (Cycle Compass: inflation)
 
   python macro.py site      -> site/macro.json {"asOf", "s": {id: [[date, value], ...]}} (last ~3 years)
 Keeps the previous file if FRED can't be reached.
 """
 import csv, datetime as dt, io, json, os, sys, time, urllib.request
 
-SERIES = ["DGS3MO", "DGS2", "DGS10", "DFII10", "BAMLH0A0HYM2", "DTWEXBGS", "DCOILWTICO"]
+SERIES = ["DGS3MO", "DGS2", "DGS10", "DFII10", "BAMLH0A0HYM2", "DTWEXBGS", "DCOILWTICO", "INDPRO", "PERMIT", "ICSA", "CPIAUCSL"]
 
 def fetch(sid, start):
     url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}&cosd={start}"
@@ -34,7 +36,7 @@ def main(site):
     path = os.path.join(site, "macro.json")
     try: old = json.load(open(path))
     except Exception: old = {"s": {}}
-    start = (dt.date.today() - dt.timedelta(days=3 * 366)).isoformat()
+    start = (dt.date.today() - dt.timedelta(days=4 * 366)).isoformat()   # 4 years: a year-on-year change needs a year before the 3 shown
     s, got = dict(old.get("s") or {}), 0
     for sid in SERIES:
         x = fetch(sid, start)

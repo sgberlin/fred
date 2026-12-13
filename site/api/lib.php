@@ -12,6 +12,31 @@ function is_admin(array $u): bool {
     $e = strtolower(trim((string)$u['email']));
     return in_array(hash('sha256', $e), ADMIN_FINGERPRINTS, true) || in_array($e, array_map('strtolower', (array)cfg('admins', [])), true);
 }
+// The owner hears about every new account and every change to a paid plan, by email, sent after the visitor's page
+// has already been answered (so it never slows a sign-in). It goes to the owner accounts (ADMIN_FINGERPRINTS / cfg
+// 'admins'), found in the users table, or to cfg 'notify_to'. Turn it off with cfg 'notify' => false.
+function notify_owner(string $subject, array $lines): void {
+    if (!cfg('notify', true)) return;
+    static $queued = [];
+    $queued[] = [$subject, $lines];
+    if (count($queued) > 1) return;
+    register_shutdown_function(function () use (&$queued) {
+        if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request(); elseif (function_exists('litespeed_finish_request')) @litespeed_finish_request();
+        try {
+            $to = array_values(array_filter((array)cfg('notify_to', [])));
+            if (!$to) foreach (q('SELECT email FROM users')->fetchAll() as $r) if (is_admin($r)) $to[] = $r['email'];
+            if (!$to) $to = [(string)cfg('contact_to', 'info@keelratings.com')];
+            $n = (int)(one('SELECT COUNT(*) AS n FROM users')['n'] ?? 0);
+            $paying = (int)(one("SELECT COUNT(*) AS n FROM users WHERE sub_status IN ('active','past_due')")['n'] ?? 0);
+            foreach ($queued as [$subject, $lines]) {
+                $body = '<p style="margin:0 0 10px">' . implode('<br>', array_map('esc', $lines)) . '</p>'
+                    . '<p class="mut" style="font-size:13px">Now ' . number_format($n) . ($n === 1 ? ' account, ' : ' accounts, ') . number_format($paying) . ' paying.</p>'
+                    . button(site() . '/app#members', 'Members');
+                foreach ($to as $addr) send_mail($addr, $subject, email_html($subject, $body, null, ['address' => false]), implode("\n", $lines) . "\n\nNow $n account" . ($n === 1 ? '' : 's') . ", $paying paying.\n" . site() . '/app#members');
+            }
+        } catch (Throwable $e) { error_log('keel notify: ' . $e->getMessage()); }
+    });
+}
 const MAX_DEVICES = 5;   // signed-in devices per account; a sixth sign-in signs out the one unused longest
 const PRO_HOURLY = 300;  // Pro detail lookups per account per hour (far above one person's use; stops scraping and group sharing)
 const SESSION_DAYS = 60;

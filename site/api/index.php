@@ -12,6 +12,8 @@ function sign_in_row(array $row): bool {
         $ref = !empty($meta['ref']) ? one('SELECT id FROM users WHERE ref_code=?', [$meta['ref']]) : null;
         q('INSERT INTO users (email, created, ref_code, referred_by) VALUES (?, ?, ?, ?)', [$row['email'], now(), new_ref_code(), $ref ? (int)$ref['id'] : null]);
         $u = one('SELECT * FROM users WHERE email=?', [$row['email']]); $new = true;
+        $how = ($meta['plan'] ?? null) === 'pro' ? 'started the free Pro trial' : ((($meta['plan'] ?? null) === 'wait') ? 'asked to hear when Pro opens' : 'free account');
+        notify_owner('New Keel sign-up: ' . $row['email'], ['New account: ' . $row['email'], 'How: ' . $how . ($ref ? ' (invited by a member)' : ''), 'When: ' . et(now())->format('M j, g:i a') . ' ET']);
         if ($ref && payments_open()) q('UPDATE users SET pro_until=?, trial_used=1 WHERE id=?', [now() + GIFT_DAYS * 86400, (int)$u['id']]);   // invited: a month of Pro (only while Pro is open)
     }
     if (($meta['plan'] ?? null) === 'pro' && payments_open() && !(int)$u['trial_used'] && !is_pro($u))
