@@ -74,12 +74,14 @@ jobs:
             umask 077; mkdir -p ~/.ssh; printf '%s\n' "$SSH_KEY" > ~/.ssh/keel; echo "[$HOST]:$PORT $HOSTKEY" > ~/.ssh/known_hosts; umask 022
             SSH="ssh -i $HOME/.ssh/keel -p $PORT -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=4"
             # Not kept since Dec 13, 2026 (built from Nasdaq, FINRA or CoinGecko data, which can't be republished, or
-            # needing daily prices): history, spark, crypto, shorts, lenses, prox, credit and fingerprint files.
+            # needing daily prices): history, spark, crypto, shorts, prox and fingerprint files. Lenses and credit came back
+            # the same evening, rebuilt on the SEC's delayed closes; surprise.json is now from SEC filings alone.
             # Not being restored, they disappear from the live site with the next publish.
             printf '%s\n' fundamentals.json secmeta.json secpx.json delayed.json insiders.json foreign.json track.json scorehist.json \
               fx.json scores.json live.json today.json economy.json attention.json wikimap.json feeds.json \
               funds.json dividends.json etfs.json etf_holdings.json social_state.json \
-              redflags.json macro.json insider_hist.json insider_sig.json parthist.json chksnap.json compass.json cycle.json logos.tar > /tmp/keep.txt
+              redflags.json macro.json insider_hist.json insider_sig.json parthist.json chksnap.json compass.json cycle.json \
+              lenses.json credit.json surprise.json logos.tar > /tmp/keep.txt
             ok=0; for n in 1 2 3 4; do timeout 600 rsync -az --timeout=120 --ignore-missing-args --files-from=/tmp/keep.txt -e "$SSH" "$USERNAME@$HOST:$DEST/" site/ && { ok=1; break; }; echo "attempt $n failed"; sleep 20; done
             # Hostinger's SSH is sometimes unreachable for a while: skip this run quietly (no publish, no failure email);
             # the fallback run or the site's hourly job tries again, and /status shows it if data goes stale.
@@ -153,8 +155,8 @@ jobs:
           fi
           # ETFs: holdings from SEC N-PORT weekly, scores and prices every run
           python etfs.py site || echo "ETFs skipped this run"
-          # analysts' estimates (outlook.py) and Surprise Drift (surprise.py) are off since Dec 13, 2026: the forecasts came
-          # from Nasdaq, whose terms don't allow republishing. Turn them back on only with a licensed estimates source.
+          # analysts' estimates (outlook.py) are off since Dec 13, 2026: the forecasts came from Nasdaq, whose terms don't
+          # allow republishing. Earnings Surprise now uses SEC filings instead (surprise.py, below).
           # delayed closing prices from the SEC's fails-to-deliver data (public domain; two to six weeks behind)
           if [ "${{ steps.mode.outputs.mode }}" = "full" ] || [ ! -f site/delayed.json ]; then SEC_USER_AGENT="${{ vars.SEC_USER_AGENT }}" python secprices.py site || echo "SEC prices skipped this run"; fi
           # red flags from the filings (Sloan, Beneish, Altman, Piotroski...): each morning, from the SEC's XBRL frames
@@ -162,8 +164,12 @@ jobs:
           python stats.py site || echo "statistics skipped this run"
           # Treasury yields, dollar, oil and the economy (FRED) each morning, for the Cycle Compass
           if [ "${{ steps.mode.outputs.mode }}" = "full" ] || ! grep -q CPIAUCSL site/macro.json 2>/dev/null; then python macro.py site || echo "market data skipped this run"; fi
-          # Price Promise and Credit Mirror (lenses.py, credit.py), the Macro Fingerprint (fingerprint.py) and the price
-          # side of Tipping Point need daily prices: off since Dec 13, 2026, until Keel has a price source free to republish.
+          # Price Promise and Credit Mirror (lenses.py, credit.py) on the SEC's delayed closes (secprices.py), and Earnings
+          # Surprise (surprise.py) from SEC filings alone: Pro lenses, free data only. The Macro Fingerprint (fingerprint.py)
+          # and the price side of Tipping Point need daily prices: off until Keel has a price source free to republish.
+          python lenses.py site || echo "Price Promise skipped this run"
+          python credit.py site || echo "Credit Mirror skipped this run"
+          if [ "${{ steps.mode.outputs.mode }}" = "full" ] || [ ! -f site/surprise.json ]; then SEC_USER_AGENT="${{ vars.SEC_USER_AGENT }}" python surprise.py site || echo "Earnings Surprise skipped this run"; fi
           # the lens records move once a morning, in the full rebuild
           if [ "${{ steps.mode.outputs.mode }}" = "full" ]; then export KEEL_RECORD=1; fi
           python cycle.py site || echo "cycle compass skipped this run"

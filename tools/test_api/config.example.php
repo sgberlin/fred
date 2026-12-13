@@ -4,7 +4,7 @@
   'db' => ['dsn' => 'sqlite:/tmp/keelpriv/keel.sqlite', 'user' => null, 'pass' => null],
   'mail' => ['transport' => 'log', 'log' => '/tmp/keelpriv/mail.log', 'address' => 'Lordan Labs LLC, 123 Test St, Ridgefield, NJ 07657'],
   'pro_open' => true,   // tests exercise checkout and trials; production leaves Pro to PRO_OPEN in lib.php
-  'keel_free' => false,   // tests exercise the paid plan; production follows KEEL_FREE in lib.php
+  'keel_free' => false,   // the paid plan (as production since Dec 13, 2026); free_test.py uses true
   'pro_announce' => true,   // tests exercise the opening email and the Monday offer
   'pro_hourly' => 25,   // tests: a low Pro detail limit, to check it
   'admins' => ['owner@example.com'],   // tests: the members page

@@ -447,7 +447,7 @@ def outlook_section(t):
         beats = sum(1 for x in sv if x[3] is not None and x[3] > 0)
         avg = sum((x[3] or 0) for x in sv) / len(sv)
         li.append(f'<li><span>Beat the forecast in <b>{beats} of the last {len(sv)}</b> quarters, by {MINUS if avg < 0 else ""}{abs(avg):.1f}% on average.</span></li>')
-        tbl = '<p class="mut" style="font-size:13px;margin:8px 0 0">Quarter by quarter (reported, expected, surprise) is free with a <a href="../../app#account">Keel account</a>.</p>'
+        tbl = '<p class="mut" style="font-size:13px;margin:8px 0 0">Quarter by quarter (reported, expected, surprise) is part of <a href="../../pricing">Keel Pro</a>.</p>'
     else:
         tbl = ""
     return head + f'<ul class="list">{"".join(li)}</ul>' + tbl
@@ -487,7 +487,7 @@ def flags_section(t):
     lead = (f'<b>{n} of {len(ran)}</b> warning tests raise a flag.' if n else f'<b>None</b> of the {len(ran)} warning tests raises a flag.')
     fs = f' Financial strength (Piotroski): <b>{x["fs"]} of 9</b>.' if x.get("fs") is not None and x.get("fn") == 9 else ""
     return (head + f'<ul class="list"><li><span>{lead}{fs}</span></li><li><span class="mut">Tests: {e(", ".join(ran))}.</span></li></ul>'
-            '<p class="mut" style="font-size:13px;margin:8px 0 0">Which tests flag, the numbers behind each and what they mean are free with a <a href="../../app#account">Keel account</a>. '
+            '<p class="mut" style="font-size:13px;margin:8px 0 0">Which tests flag, the numbers behind each and what they mean are part of <a href="../../pricing">Keel Pro</a>. '
             'A flag is a reason to look closer, not a verdict.</p>')
 
 LENS_X = {"demanding": "more than", "in line": "about the same as", "modest": "less than"}
@@ -510,23 +510,24 @@ def insider_section(t):
         li.append(f'{s["opp"]} opportunistic and {s["routine"]} routine purchase{"s" if s["opp"] + s["routine"] != 1 else ""}, judged by each buyer\'s own trading pattern.')
     body = "".join(f"<li><span>{x}</span></li>" for x in li)
     return (head + f'<ul class="list">{body}</ul><p class="mut" style="font-size:13px;margin:8px 0 0">Routine buyers trade in the same month every year and carry little information; '
-            'purchases that break a buyer\'s pattern have historically carried more (Cohen, Malloy and Pomorski, 2012). Who bought, how much and which kind each purchase was are free with a '
-            '<a href="../../app#account">Keel account</a>.</p>')
+            'purchases that break a buyer\'s pattern have historically carried more (Cohen, Malloy and Pomorski, 2012). Who bought, how much and which kind each purchase was are part of '
+            '<a href=\"../../pricing\">Keel Pro</a>.</p>')
 
 def lens_section(t):
     ln = ((EXTRA.get("lenses") or {}).get("v") or {}).get(t)
     if not ln: return ""
     m = (EXTRA.get("lenses") or {}).get("m") or {}
-    head = f'<h2>Price Promise: what the price assumes <span class="mut" style="font-weight:400;font-size:13px">at today\'s interest rates (10-year Treasury {m.get("rf", "")}%) · not part of the score</span></h2>'
+    pxd = ln.get("pxDate"); pxd = datetime.fromisoformat(pxd).strftime("%b %-d") if pxd else ""
+    head = f'<h2>Price Promise: what the price assumes <span class="mut" style="font-weight:400;font-size:13px">at the SEC\'s close of {pxd} and today\'s interest rates (10-year Treasury {m.get("rf", "")}%) · not part of the score</span></h2>'
     li = "".join(f"<li><span>{x}</span></li>" for x in lens_lines(ln))
     return (head + f'<ul class="list">{li}</ul><p class="mut" style="font-size:13px;margin:8px 0 0">From a reverse discounted-cash-flow model and the cash flows\' duration, explained in the '
-            '<a href="../../methodology#extra">methodology</a>. The growth rate the price implies, the discount rate behind it and how much the value moves with each point of interest rates are free with a '
-            '<a href="../../app#account">Keel account</a>.</p>')
+            '<a href="../../methodology#extra">methodology</a>. The growth rate the price implies, the discount rate behind it and how much the value moves with each point of interest rates are part of '
+            '<a href=\"../../pricing\">Keel Pro</a>.</p>')
 
 CREDIT_X = {"very low": "the stock market sees almost no chance of default in the next year",
-            "low": "a small chance of default in the next year, well below what junk bonds are priced for",
-            "below junk average": "more risk than a solid borrower, but less than the average junk-rated company is priced for today",
-            "above junk average": "more default risk than the average junk-rated company is priced for today: a reason to look closely at its debt",
+            "low": "a small chance of default in the next year",
+            "elevated": "a real chance of default in the next year by this model: worth a close look at its debt",
+            "high": "a high chance of default in the next year by this model: its debt deserves a close look",
             "no debt": "no debt on its latest balance sheet, so nothing to default on"}
 
 FIL_RULES = ["Earnings growth", "Sales growth", "Profitability", "Cash generation", "Balance sheet", "Valuation", "Share count"]
@@ -545,7 +546,7 @@ def filing_section(t):
     pts = lambda a, b: "" if a is None or b is None else f'<span class="pt {"up" if b > a else "dn"}">{"+" if b > a else "−"}{abs(b - a)}</span>'
     li = "".join(f'<li><span>{e(FIL_RULES[i])}: {"" if op is None else e(str(op)) + " → "}<b>{e(str(np))}</b> point{"s" if np not in (1, -1) else ""}</span>{pts(op, np)}</li>' for i, op, np, *_ in f["ch"] if i < len(FIL_RULES))
     head = f'<h2>What changed in the latest filing <span class="mut" style="font-weight:400;font-size:13px">annual report for the year ended {e(fy)}, picked up {e(datetime.fromisoformat(f["d"]).strftime("%b %-d"))}</span></h2>'
-    return head + f'<ul class="list">{li}</ul><p class="mut" style="font-size:13px;margin:8px 0 0">The company checks this report moved. The figures behind each, before and after, are free with a <a href="../../app#account">Keel account</a>.</p>'
+    return head + f'<ul class="list">{li}</ul><p class="mut" style="font-size:13px;margin:8px 0 0">The company checks this report moved. The figures behind each, before and after, are part of <a href="../../pricing">Keel Pro</a>.</p>'
 
 # A4: the annual report a stock's company checks come from (the accession number Fault Lines keeps), when it is the same fiscal year
 def source_link(t, fy):
@@ -559,32 +560,28 @@ def source_link(t, fy):
 def credit_section(t):
     c = ((EXTRA.get("credit") or {}).get("v") or {}).get(t)
     if not c: return ""
-    head = f'<h2>Credit Mirror: default risk against the credit market <span class="mut" style="font-weight:400;font-size:13px">read from the stock price · not part of the score</span></h2>'
+    head = f'<h2>Credit Mirror: default risk read from the stock <span class="mut" style="font-weight:400;font-size:13px">with the SEC\'s delayed closes · not part of the score</span></h2>'
     li = f'<li><span>Default risk: <b>{e(c["x"])}</b>; {CREDIT_X[c["x"]]}.</span></li>'
-    return (head + f'<ul class="list">{li}</ul><p class="mut" style="font-size:13px;margin:8px 0 0">Keel\'s lens combining the Merton (1974) model and Bharath and Shumway\'s (2008) distance to default with the '
-            'high-yield credit spread, explained in the <a href="../../methodology#lenses">methodology</a>. The distance to default, the one-year probability and how it compares with the junk-bond market are free with a '
-            '<a href="../../app#account">Keel account</a>.</p>')
+    return (head + f'<ul class="list">{li}</ul><p class="mut" style="font-size:13px;margin:8px 0 0">Keel\'s lens built on the Merton (1974) model and Bharath and Shumway\'s (2008) distance to default, '
+            'explained in the <a href="../../methodology#lenses">methodology</a>. The distance to default, the one-year probability, where it ranks and the inputs behind it are part of '
+            '<a href=\"../../pricing\">Keel Pro</a>.</p>')
 
-# Surprise Drift (surprise.py): the labels are public; the numbers are Pro
-SD_S = {"strong beat": "a <b>strong beat</b>, among the top 10% of surprises this season", "beat": "a <b>beat</b>", "in line": "<b>in line</b> with the forecast",
-        "miss": "a <b>miss</b>", "strong miss": "a <b>strong miss</b>, among the bottom 10% of surprises this season"}
-SD_D = {"high": "<b>high</b> (top 20%): stocks analysts disagree on most have tended to do worse afterwards",
-        "low": "<b>low</b> (bottom 20%): analysts broadly agree", "normal": "<b>normal</b>"}
+# Earnings Surprise (surprise.py, SEC filings only): the labels are public; the numbers are Pro
+SD_S = {"large upside": "<b>far above</b> the company's own trend, among the top 10% of reports this season", "upside": "<b>above</b> the company's own trend",
+        "in line": "<b>in line</b> with the company's own trend", "downside": "<b>below</b> the company's own trend",
+        "large downside": "<b>far below</b> the company's own trend, among the bottom 10% of reports this season"}
 def sd_lab(t): return ((EXTRA.get("sur") or {}).get("lab") or {}).get(t)
 def sd_lines(l):
-    out = []
-    if l[0]:
-        strong = l[0].startswith("strong")
-        out.append(f'Last earnings report: {SD_S[l[0]]}. ' + ((f'{l[1]} of the 60 sessions left in which prices have tended to keep drifting the way of a large surprise.' if l[1] else 'The 60-session drift window has closed.') if strong
-                   else 'Too small a surprise for the drift studies to say much.'))
-    if l[2]: out.append(f"Analysts' disagreement about this year's earnings: {SD_D[l[2]]}.")
+    out = [f"Last quarter's earnings per share: {SD_S[l[0]]}."]
+    if l[0].startswith("large"):
+        out.append(f'About {l[1]} of the 60 trading days left in which prices have tended to keep drifting the way of a large surprise.' if l[1] else 'The 60-day drift window after the report has closed.')
     return out
 def sd_section(t):
     l = sd_lab(t)
-    if not l or not (l[0] or l[2]): return ""
-    head = '<h2>Surprise Drift: the last report and the analysts <span class="mut" style="font-weight:400;font-size:13px">not part of the score</span></h2>'
-    return (head + '<ul class="list">' + "".join(f"<li><span>{x}</span></li>" for x in sd_lines(l)) + '</ul><p class="mut" style="font-size:13px;margin:8px 0 0">Keel\'s lens on post-earnings drift (Bernard and Thomas, 1989) and analyst disagreement (Diether, Malloy and Scherbina, 2002), explained in the '
-            '<a href="../../methodology#lenses">methodology</a>. The size of the surprise, the market\'s reaction, the drift so far and the analysts\' range are free with a <a href="../../app#account">Keel account</a>.</p>')
+    if not l or l[0] not in SD_S: return ""
+    head = '<h2>Earnings Surprise: last quarter against the company\'s own trend <span class="mut" style="font-weight:400;font-size:13px">from SEC filings · not part of the score</span></h2>'
+    return (head + '<ul class="list">' + "".join(f"<li><span>{x}</span></li>" for x in sd_lines(l)) + '</ul><p class="mut" style="font-size:13px;margin:8px 0 0">Keel\'s lens on standardized unexpected earnings, with no analysts\' forecasts (Foster, Olsen and Shevlin, 1984), and the drift that has tended to follow (Bernard and Thomas, 1989), explained in the '
+            '<a href="../../methodology#lenses">methodology</a>. The earnings behind it, the size of the surprise, where it ranks this season and the company\'s record are part of <a href="../../pricing">Keel Pro</a>.</p>')
 
 # Macro Fingerprint (fingerprint.py): the strongest clear link is public; the numbers are Pro
 FP_NAMES = ["rates", "dollar", "oil", "credit"]
@@ -602,7 +599,7 @@ def fp_section(t):
     if not top: return ""
     head = '<h2>Macro Fingerprint: what moves it besides the market <span class="mut" style="font-weight:400;font-size:13px">the past year of daily moves · not part of the score</span></h2>'
     return (head + f'<ul class="list"><li><span>{fp_line(top)}</span></li></ul><p class="mut" style="font-size:13px;margin:8px 0 0">Keel\'s lens on multi-factor pricing (Ross, 1976; Chen, Roll and Ross, 1986), explained in the '
-            '<a href="../../methodology#lenses">methodology</a>. How much it moves for a given change in rates, the dollar, oil and credit, and your portfolio\'s hidden bets, are free with a <a href="../../app#account">Keel account</a>.</p>')
+            '<a href="../../methodology#lenses">methodology</a>. How much it moves for a given change in rates, the dollar, oil and credit, and your portfolio\'s hidden bets, are part of <a href="../../pricing">Keel Pro</a>.</p>')
 
 # Cycle Compass (cycle.py): the phase is public (compass.json); each stock's own record is Pro
 CYCLE_TILT = {1: "usually leads", -1: "usually lags", 0: "has no usual lean"}
@@ -620,7 +617,7 @@ def cycle_section(t, sector):
     li = f'<li><span>In this phase {e(sector)} {CYCLE_TILT[fit]}.{did}</span></li>'
     return (head + f'<ul class="list">{li}</ul><p class="mut" style="font-size:13px;margin:8px 0 0">{e(C["say"])} Keel\'s lens on the Investment Clock, explained in the '
             '<a href="../../methodology#lenses">methodology</a>; the whole picture is on the <a href="../../app#economy">Economy</a> page.'
-            + (' How this stock itself did in these months is free with a <a href="../../app#account">Keel account</a>.' if sr else "") + '</p>')
+            + (' How this stock itself did in these months is part of <a href="../../pricing">Keel Pro</a>.' if sr else "") + '</p>')
 
 # The Keel Read: one plain sentence per stock from fixed rules (grades, chart, lens summaries); the same rules as keelRead() in app.html
 READ_POS = [(2, "highly profitable"), (1, "fast-growing"), (3, "financially strong"), (0, "cheaply priced")]
@@ -636,7 +633,7 @@ def keel_read(g, passed, x=None, nflags=None, credit=None, cluster=False):
     if x in READ_X: parts.append(READ_X[x])
     if passed is not None: parts.append("the chart is trending up" if passed >= 10 else "the chart is trending down" if passed <= 4 else "the chart is mixed")
     out = "; ".join(parts) + "."
-    watch = (neg[:2] if pos else []) + ([f"{nflags} accounting red flags"] if nflags and nflags >= 2 else []) + (["default risk above the junk-bond average"] if credit == "above junk average" else [])
+    watch = (neg[:2] if pos else []) + ([f"{nflags} accounting red flags"] if nflags and nflags >= 2 else []) + (["a high default risk"] if credit == "high" else [])
     if watch: out += " Watch: " + (", ".join(watch[:-1]) + " and " + watch[-1] if len(watch) > 1 else watch[0]) + "."
     if cluster: out += " Several insiders have been buying together."
     return out
@@ -657,7 +654,7 @@ def prox_section(t, px):
     note = ("Holds each company\'s filings, its moving averages and 52-week range, and today\'s rating cut-offs as they are. " if px is not None
             else "Holds each company\'s filings and today\'s rating cut-offs as they are. ")
     return (head + f'<ul class="list">{li}</ul><p class="mut" style="font-size:13px;margin:8px 0 0">{note}'
-            'Check by check, the values that add or take away a point at the next filing, and alerts when a stock you follow is about to change rating, are free with a <a href="../../app#account">Keel account</a>.</p>')
+            'Check by check, the values that add or take away a point at the next filing, and alerts when a stock you follow is about to change rating, are part of <a href="../../pricing">Keel Pro</a>.</p>')
 
 def valuation_section(t):
     """Valuation against its industry, all stocks and itself a year ago (stats.py)."""
@@ -801,9 +798,9 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 ORG = {"@type": "Organization", "@id": "https://keelratings.com/about#org", "name": "Lordan Labs LLC", "url": "https://keelratings.com/about",
        "email": "info@keelratings.com", "address": {"@type": "PostalAddress", "addressLocality": "Ridgefield", "addressRegion": "NJ", "addressCountry": "US"}, "founder": {"@type": "Person", "name": "Sahap Gizlen", "sameAs": "https://www.linkedin.com/in/sahapgizlen/"}}
 STATIC_PAGES = {
-    "index.html": ("/", "Keel Ratings · every US stock, scored in the open", "Keel rates every US-listed stock every weekday from its SEC filings and shows every point behind each score. Free, every feature."),
-    "app.html": ("/app", "Keel Ratings · stock rankings, live", "Rankings of every US-listed stock by the Keel Score: filters, plain-English screens, market map, fund ownership, short selling, dividends and more."),
-    "pricing.html": ("/pricing", "Keel Ratings is free · every US stock, rated from SEC filings", "Keel is free. Ratings, screens, red flags, insider buying, fund ownership and alerts for every US stock, from SEC filings. A free account adds alerts and sync."),
+    "index.html": ("/", "Keel Ratings · every US stock, scored in the open", "Keel rates every US-listed stock every weekday from its SEC filings and shows every point behind each score. Free to use; Pro adds Keel's research lenses in full."),
+    "app.html": ("/app", "Keel Ratings · stock rankings, live", "Rankings of every US-listed stock by the Keel Score: filters, plain-English screens, market map, fund ownership, insider buying, dividends and more."),
+    "pricing.html": ("/pricing", "Keel Ratings pricing · free, or Pro for $15 a month", "Keel is free without signing up. Pro, $15 a month or $129 a year, adds Keel's research lenses in full, every alert, the weekly Pro briefing and CSV export."),
     "methodology.html": ("/methodology", "How the Keel Score works · Keel Ratings methodology", "The Keel Score adds up six company checks from SEC filings. Every point, every threshold and every data source, explained."),
     "terms.html": ("/terms", "Terms of Service · Keel Ratings", "The terms for using Keel, published by Lordan Labs LLC."),
     "privacy.html": ("/privacy", "Privacy Policy · Keel Ratings", "What Keel collects, why, and your choices. No ads, and we never sell your data."),
@@ -887,7 +884,7 @@ Keel is published by Lordan Labs LLC (Ridgefield, New Jersey). It sells informat
 - [Help]({BASE}/help): user guide, plain-English search words, tips, keyboard shortcuts and FAQ
 - [Live rankings]({BASE}/app): all stocks with filters, plain-English screens, fund ownership and insider buying
 - [Stock pages]({BASE}/stocks/AAPL/): one page per stock at {BASE}/stocks/TICKER/ with score, rating, grades and the checks in plain words
-- [Pricing]({BASE}/pricing): Keel is free: every feature, with or without an account
+- [Pricing]({BASE}/pricing): free without signup; free account; Pro $15 a month or $129 a year (founding members $79 a year), with a 14-day free trial
 - [Rating changes feed]({BASE}/feed.xml): every upgrade and downgrade (RSS)
 - [Disclaimer]({BASE}/disclaimer), [Terms]({BASE}/terms), [Privacy]({BASE}/privacy), [Contact]({BASE}/contact)
 
@@ -933,7 +930,9 @@ def inject_meta(total):
             ld.append({"@context": "https://schema.org", "@type": "WebApplication", "name": "Keel Ratings", "url": BASE + "/app",
                        "applicationCategory": "FinanceApplication", "operatingSystem": "Any (web browser)", "publisher": {"@id": ORG["@id"]},
                        "description": STATIC_PAGES["index.html"][2],
-                       "offers": [{"@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "USD"}]})
+                       "offers": [{"@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "USD"},
+                                  {"@type": "Offer", "name": "Keel Pro, monthly", "price": "15.00", "priceCurrency": "USD"},
+                                  {"@type": "Offer", "name": "Keel Pro, yearly", "price": "129.00", "priceCurrency": "USD"}]})
         faq = re.findall(r'<details class="faq"[^>]*>\s*<summary>(.*?)</summary>\s*<div>(.*?)</div>\s*</details>', src, re.S)
         if faq:
             strip = lambda x: re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", x))).strip()

@@ -1,6 +1,6 @@
 # Free edition (KEEL_FREE in lib.php, Dec 13, 2026): every signed-in account gets every feature, and nothing can be bought.
-# Run with a config WITHOUT 'keel_free' => false, e.g.:
-#   sed "/'keel_free'/d" tools/test_api/config.example.php > /tmp/keelpriv/config.php
+# Run with a config that has 'keel_free' => true (Keel's free edition, off since Dec 13, 2026), e.g.:
+#   sed "s/'keel_free' => false/'keel_free' => true/" tools/test_api/config.example.php > /tmp/keelpriv/config.php
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 src = open(os.path.join(os.path.dirname(__file__), "apitest.py")).read()

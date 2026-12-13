@@ -45,8 +45,8 @@ const FREE_ALERTS = 5;
 const TRIAL_DAYS = 14;
 // Keel Pro sign-ups (checkout and the free trial). false = "coming soon" everywhere; set true once Stripe live mode is set up.
 // Also flip "proOpen" in site/config.json and restore the Pro buttons in pages_src/index.html and pricing.html (marked PRO-SOON).
-const PRO_OPEN = false;  // closed Dec 13, 2026: Keel is free for now (owner's decision); was opened quietly Dec 12
-const KEEL_FREE = true;  // every feature with a free account while Keel is rated from filings only
+const PRO_OPEN = true;   // reopened Dec 13, 2026 (owner's decision): Pro sells Keel's own work; every price shown stays free
+const KEEL_FREE = false; // true = every feature with a free account (Dec 13, 2026, a few hours, while there was no good data)
 const DAILY_ONLY = true;  // no free price source: the site rebuilds once each weekday morning (see gh_tick)
 function keel_free(): bool { return cfg('keel_free', KEEL_FREE) === true; }   // keel_free in config: tests only
 // The announcement: the one email to the waitlist and the open offer in the Monday email. false = payments work, but

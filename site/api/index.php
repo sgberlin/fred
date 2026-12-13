@@ -260,7 +260,9 @@ try {
         out(['ok' => true, 't' => $t, 'checks' => $p[6] ?? [], 'flags' => $rd('redflags.json'),
              'lens' => $L['v'][$t] ?? null, 'lensMarket' => $L['m'] ?? null, 'insider' => $rd('insider_sig.json'),
              'filing' => (function () use ($site, $t) { $j = is_file("$site/parthist.json") ? json_decode((string)file_get_contents("$site/parthist.json"), true) : null; return $j['fil'][$t] ?? null; })(),
-             'fingerprint' => $rd('fingerprint.json'), 'fpMarket' => (function () use ($site) { $j = is_file("$site/fingerprint.json") ? json_decode((string)file_get_contents("$site/fingerprint.json"), true) : null; return $j ? ['avg' => $j['avg'], 'moves' => $j['moves'], 'from' => $j['from'], 'to' => $j['to']] : null; })(), 'cycle' => $rd('cycle.json'), 'credit' => (function () use ($rd) { $c = $rd('credit.json'); if (is_array($c)) unset($c['vs']); return $c; })()]);   // no junk-bond spread figures: ICE BofA index data may not be republished
+             'fingerprint' => $rd('fingerprint.json'), 'fpMarket' => (function () use ($site) { $j = is_file("$site/fingerprint.json") ? json_decode((string)file_get_contents("$site/fingerprint.json"), true) : null; return $j ? ['avg' => $j['avg'], 'moves' => $j['moves'], 'from' => $j['from'], 'to' => $j['to']] : null; })(), 'cycle' => $rd('cycle.json'), 'credit' => (function () use ($rd) { $c = $rd('credit.json'); if (is_array($c)) unset($c['vs']); return $c; })(),   // no junk-bond spread figures: ICE BofA index data may not be republished
+             'creditMarket' => (function () use ($site) { $j = is_file("$site/credit.json") ? json_decode((string)file_get_contents("$site/credit.json"), true) : null; return $j ? ['n' => $j['m']['n'] ?? null, 'pxAsOf' => $j['m']['pxAsOf'] ?? null] : null; })(),
+             'surprise' => $rd('surprise.json')]);
     }
 
     // "Tell me when Pro opens" for someone already signed in

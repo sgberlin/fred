@@ -358,12 +358,12 @@ function pro_pitch(array $u, array $pic, bool $alone = false): array {
         . $img('xray', $href)
         . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:15px;margin:6px 0 0">'
         . $li('Tipping Point: what would change each rating.', 'Check by check, the values that add or take away a point at the next filing.')
-        . $li('Price Promise: what each price assumes.', 'The growth built into today\'s price, and how much interest rates move its value.')
+        . $li('Price Promise: what each price assumes.', 'The growth built into the price, and how much interest rates move its value.')
         . $li('Insider Conviction.', 'Cluster buying, and which purchases break the buyer\'s own pattern.')
-        . $li('Credit Mirror.', 'Each company\'s default risk read from its stock price, against what the junk-bond market charges today.')
+        . $li('Credit Mirror.', 'Each company\'s default risk read from its stock, and where it ranks among all companies.')
+        . $li('Earnings Surprise.', 'How far the last quarter broke from the company\'s own trend, and the drift window after it.')
         . $li('Fault Lines: red flags from the filings.', 'Six classic warning tests, from earnings quality to bankruptcy risk, each with its numbers and the filing.')
-        . $li('Portfolio X-ray.', 'Your yearly dividend income, how much of an index fund you already own, how your holdings move together, and the economic forces they lean on.')
-        . $li('Alerts that work for you.', 'Rating changes on all your stocks, price targets, insider buying, earnings dates, stocks that newly match your saved screens, and stocks about to change rating.')
+        . $li('Alerts that work for you.', 'Rating changes on all your stocks, insider buying, earnings dates, stocks that newly match your saved screens, and stocks about to change rating.')
         . $li('The full Monday briefing.', 'Where funds are buying and the largest insider purchases each week.')
         . '</table>';
     if ($open) {

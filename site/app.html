@@ -898,6 +898,7 @@ async function openStock(t){
    <div class="dsec" id="disig"></div>
    <div class="dsec" id="dfil"></div>
    <div class="dsec" id="dcredit"></div>
+   <div class="dsec" id="dsur"></div>
    <div class="dsec" id="dfp"></div>
    <div class="dsec" id="dcycle"></div>
    ${PRICES?`<div class="dsec" id="dstyle">${styleSection(t)}</div>
@@ -952,7 +953,7 @@ function keelRead(s,j){
   const x=j&&j.x?j.x[0]:null; if(READ_X[x]) parts.push(READ_X[x]);
   if(s.passed!=null) parts.push(s.passed>=10?"the chart is trending up":s.passed<=4?"the chart is trending down":"the chart is mixed");
   let out=parts.join("; ")+".";
-  const nf=j&&j.f?j.f.n:null, watch=[...(pos.length?neg.slice(0,2):[]),...(nf>=2?[`${nf} accounting red flags`]:[]),...(j&&j.c==="above junk average"?["default risk above the junk-bond average"]:[])];
+  const nf=j&&j.f?j.f.n:null, watch=[...(pos.length?neg.slice(0,2):[]),...(nf>=2?[`${nf} accounting red flags`]:[]),...(j&&j.c==="high"?["a high default risk"]:[])];
   if(watch.length) out+=" Watch: "+(watch.length>1?watch.slice(0,-1).join(", ")+" and "+watch.at(-1):watch[0])+".";
   if(j&&j.i&&j.i[0]) out+=" Several insiders have been buying together.";
   return out;
@@ -1010,10 +1011,10 @@ async function fillProx(t){
     const sg=v=>v==null?"–":(v<0?"−":"")+Math.abs(v).toFixed(1)+"%";
     const pro = L ? `<div class="box boxlist" style="margin-top:8px"><ul class="list">
         <li><span style="flex:1"><b>Growth the price implies</b> <span class="num">${L.edge&&L.g<=-30?"below −30%":L.edge&&L.g>=60?"above 60%":sg(L.g)} a year</span><br><span class="mut" style="font-size:13px">for 10 years, then ${LM?LM.gT:2.5}% a year. Sales grew ${sg(L.sales)} last year${L.exp!=null?`; analysts expect earnings ${L.exp>=0?"up":"down"} ${sg(Math.abs(L.exp))} this fiscal year`:""}.</span></span></li>
-        <li><span style="flex:1"><b>Discount rate</b> <span class="num">${L.r.toFixed(2)}%</span><br><span class="mut" style="font-size:13px">10-year Treasury ${LM?LM.rf:""}% + beta ${L.beta.toFixed(2)} × ${LM?LM.erp:5}% equity risk premium. Free-cash-flow yield ${L.fy.toFixed(1)}%.</span></span></li>
+        <li><span style="flex:1"><b>Discount rate</b> <span class="num">${L.r.toFixed(2)}%</span><br><span class="mut" style="font-size:13px">10-year Treasury ${LM?LM.rf:""}% + ${LM?LM.erp:5}% equity risk premium${L.beta!=null?` × beta ${L.beta.toFixed(2)}`:" at the market's average risk (beta 1: a stock's own beta takes daily prices)"}. Market value about ${capf(L.cap)} at the SEC's close of ${L.pxDate?new Date(L.pxDate+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"}):""}; free-cash-flow yield ${L.fy.toFixed(1)}%.</span></span></li>
         <li><span style="flex:1"><b>If interest rates rise 1 point</b> <span class="num dn">about −${L.rate.toFixed(1)}%</span><br><span class="mut" style="font-size:13px">Implied equity duration ${L.dur.toFixed(1)} years: the cash-flow-weighted average wait for its value. A model estimate, all else equal.</span></span></li></ul></div>`
       : proLink("The growth rate the price implies, the discount rate behind it and how much the value moves with each point of interest rates");
-    ln.innerHTML=`<h3>Price Promise <small>what the price assumes · at today's interest rates · not part of the score</small></h3><div class="box boxlist"><ul class="list">${li.map(x=>`<li><span>${x}</span></li>`).join("")}</ul></div>${pro}`;
+    ln.innerHTML=`<h3>Price Promise <small>what the price assumes · at the SEC's latest close and today's interest rates · not part of the score</small></h3><div class="box boxlist"><ul class="list">${li.map(x=>`<li><span>${x}</span></li>`).join("")}</ul></div>${pro}`;
   } else ln?.remove();
   // insider signals (insider_hist.py): clusters, and opportunistic vs routine buyers (Cohen, Malloy & Pomorski 2012)
   const si=$("disig");
@@ -1036,20 +1037,38 @@ async function fillProx(t){
     const fyT=new Date(fy+"T12:00:00").toLocaleDateString("en-US",{month:"short",year:"numeric"}), dT=new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"});
     fe.innerHTML=`<h3>What changed in the latest filing <small>annual report, year ended ${fyT} · picked up ${dT}</small></h3><div class="box boxlist"><ul class="list">${li}</ul></div>${F?"":proLink("The figures behind each check, before and after the report")}`;
   } else fe?.remove();
-  // Credit Mirror (credit.py): default risk read from the stock (Merton 1974; Bharath & Shumway 2008) against the junk-bond market
+  // Credit Mirror (credit.py): default risk read from the stock (Merton 1974; Bharath & Shumway 2008), with the SEC's delayed closes
   const cm=$("dcredit");
   if(cm&&j.c){
-    const C=P&&P.credit;
-    const XT={"very low":"the stock market sees almost no chance of default in the next year","low":"a small chance of default in the next year, well below what junk bonds are priced for","below junk average":"more risk than a solid borrower, but less than the average junk-rated company is priced for today","above junk average":"more default risk than the average junk-rated company is priced for today: a reason to look closely at its debt","no debt":"no debt on its latest balance sheet, so nothing to default on"};
+    const C=P&&P.credit, CM=P&&P.creditMarket;
+    const XT={"very low":"the stock market sees almost no chance of default in the next year","low":"a small chance of default in the next year","elevated":"a real chance of default in the next year by this model: worth a close look at its debt","high":"a high chance of default in the next year by this model: its debt deserves a close look","no debt":"no debt on its latest balance sheet, so nothing to default on"};
     const pc=v=>v<0.01?"under 0.01%":v<1?v.toFixed(2)+"%":v>20?"above 20%":v.toFixed(1)+"%";   // the model ranks risk well but overstates exact odds for distressed companies
+    const when=d=>d?new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"}):"";
     const pro = C ? (C.dd==null?"":`<div class="box boxlist" style="margin-top:8px"><ul class="list">
         <li><span style="flex:1"><b>Distance to default</b> <span class="num">${C.dd.toFixed(1)}</span><br><span class="mut" style="font-size:13px">How many standard deviations the company's assets sit above its debt, a year out. Above 3 is comfortable; near 1 or below is fragile.</span></span></li>
-        <li><span style="flex:1"><b>One-year default probability</b> <span class="num ${j.c==="above junk average"?"dn":""}">${pc(C.pd)}</span><br><span class="mut" style="font-size:13px">${j.c==="above junk average"?"Above":j.c==="no debt"?"Not comparable with":"Below"} the yearly default rate the junk-bond market is pricing today.</span></span></li>
-        <li><span style="flex:1"><b>Inputs</b><br><span class="mut" style="font-size:13px">Debt that counts: $${fmt(Math.round(C.F/1e6))} million (due within a year + half the long-term debt) · debt ${C.lev}% of debt plus market value · stock volatility ${C.sE}% · past-year return ${C.mu>=0?"+":""}${C.mu}%.</span></span></li></ul></div>`)
-      : proLink("The distance to default, the one-year probability and how it compares with the junk-bond market");
-    cm.innerHTML=`<h3>Credit Mirror <small>default risk against the credit market · not part of the score</small></h3><div class="box boxlist"><ul class="list"><li><span>Default risk: <b>${esc(j.c)}</b>; ${XT[j.c]||""}.</span></li></ul></div>${pro}
-      <p class="mut" style="font-size:12px;margin:6px 0 0">The stock is read as an option on the company's assets (Merton, 1974; Bharath and Shumway, 2008). A model reading for ranking risk, not a forecast.</p>`;
+        <li><span style="flex:1"><b>One-year default probability</b> <span class="num ${j.c==="high"||j.c==="elevated"?"dn":""}">${pc(C.pd)}</span><br><span class="mut" style="font-size:13px">${C.pd<0.01?`Among the lowest of the ${CM?.n?fmt(CM.n)+" ":""}companies Keel reads this way.`:`Riskier than ${C.pct}% of the ${CM?.n?fmt(CM.n)+" ":""}companies Keel reads this way.`} Under 0.1% is very low, under 1% low, under 5% elevated.</span></span></li>
+        <li><span style="flex:1"><b>Inputs</b><br><span class="mut" style="font-size:13px">Debt that counts: $${fmt(Math.round(C.F/1e6))} million (due within a year + half the long-term debt) · market value about ${capf(C.cap)} at the SEC's close of ${when(C.pxDate)} · debt ${C.lev}% of debt plus market value · stock volatility ${C.sE}% a year, from ${C.n} SEC closes · past-year return ${C.mu>=0?"+":""}${C.mu}%.</span></span></li></ul></div>`)
+      : proLink("The distance to default, the one-year probability, where it ranks and the inputs behind it");
+    cm.innerHTML=`<h3>Credit Mirror <small>default risk read from the stock · not part of the score</small></h3><div class="box boxlist"><ul class="list"><li><span>Default risk: <b>${esc(j.c)}</b>; ${XT[j.c]||""}.</span></li></ul></div>${pro}
+      <p class="mut" style="font-size:12px;margin:6px 0 0">The stock is read as an option on the company's assets (Merton, 1974; Bharath and Shumway, 2008), with the SEC's delayed closes. A model reading for ranking risk, not a forecast.</p>`;
   } else cm?.remove();
+  // Earnings Surprise (surprise.py): last quarter against the company's own trend, from SEC filings (Foster, Olsen & Shevlin 1984; Bernard & Thomas 1989)
+  const su=$("dsur");
+  if(su&&j.sd&&j.sd[0]){
+    const S2=P&&P.surprise, [x,left]=j.sd;
+    const XS={"large upside":"far above its own trend, among the top 10% of reports this season","upside":"above its own trend","in line":"in line with its own trend","downside":"below its own trend","large downside":"far below its own trend, among the bottom 10% of reports this season"};
+    const big=x.startsWith("large"), d2=d=>new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+    const li=[`Last quarter's earnings per share: <b>${esc(x)}</b>, ${XS[x]}.`];
+    if(big) li.push(left?`About ${left} of the 60 trading days left in which prices have tended to keep drifting the way of a large surprise.`:"The 60-day drift window after the report has closed.");
+    const e2=v=>(v<0?"−$":"$")+Math.abs(v).toFixed(2);
+    const pro = S2 ? `<div class="box boxlist" style="margin-top:8px"><ul class="list">
+        <li><span style="flex:1"><b>Earnings per share</b> <span class="num">${e2(S2.eps)}</span><br><span class="mut" style="font-size:13px">Quarter ended ${d2(S2.q)}${S2.d4?" (the fourth fiscal quarter: the year's figure minus the first three)":""}, against ${e2(S2.eps0)} a year earlier. Reported ${S2.est?"about ":""}${d2(S2.rd)}.</span></span></li>
+        <li><span style="flex:1"><b>Standardized surprise</b> <span class="num ${S2.sue>=0?"up":"dn"}">${S2.sue>=0?"+":"−"}${Math.abs(S2.sue).toFixed(2)}</span><br><span class="mut" style="font-size:13px">The year-on-year change divided by how much that change has varied over the previous ${S2.n} quarters. Higher than ${S2.pct}% of the reports in the last 90 days.</span></span></li>
+        ${S2.beat4?`<li><span style="flex:1"><b>Track record</b> <span class="num">${S2.beat4[0]} of ${S2.beat4[1]}</span><br><span class="mut" style="font-size:13px">Earlier quarters that came in above the company's own trend.</span></span></li>`:""}</ul></div>`
+      : proLink("The earnings behind it, the size of the surprise, where it ranks this season and the company's record");
+    su.innerHTML=`<h3>Earnings Surprise <small>against the company's own trend · from SEC filings · not part of the score</small></h3><div class="box boxlist"><ul class="list">${li.map(x=>`<li><span>${x}</span></li>`).join("")}</ul></div>${pro}
+      <p class="mut" style="font-size:12px;margin:6px 0 0">No analysts' forecasts: the expectation is the same quarter a year earlier (Foster, Olsen and Shevlin, 1984). After the largest surprises, prices have tended to keep drifting the same way for about 60 trading days (Bernard and Thomas, 1989).</p>`;
+  } else su?.remove();
   fillFp(t, j, P);
 }
 // Macro Fingerprint (fingerprint.py): the stock's daily moves against rates, the dollar, oil and credit, beyond the market
@@ -1404,7 +1423,7 @@ function checkPortfolio(){
   if(isPro()) fillXray(rows, haveVal, haveVal?tot:null);
   else if(FREE) $("pfx").innerHTML=`<section class="box sec" style="grid-column:1/-1"><h2>Portfolio X-ray</h2><p style="margin:0;color:var(--soft)">${PRICES?"How your holdings move together and with the market, what they pay you in dividends, how much each ETF already overlaps with them, and which economic forces they lean on.":"How much each ETF Keel covers already overlaps with your holdings."} <a href="#account" style="color:var(--brand-ink);font-weight:600;text-decoration:none">Free with a Keel account</a>.</p></section>`;
   else $("pfx").innerHTML=`<section class="box sec" style="grid-column:1/-1"><h2>Portfolio X-ray <span class="rt sm r-flag" style="margin-left:6px">Pro</span></h2>
-    <p style="margin:0;color:var(--soft)">How your holdings move together and with the market, what they pay you in dividends, how much each ETF already overlaps with them, and which economic forces they lean on. Part of <a href="pricing" style="color:var(--brand-ink);font-weight:600;text-decoration:none">Keel Pro</a>${PROOPEN||ME&&ME.billing?"":", coming soon"}.</p></section>`;
+    <p style="margin:0;color:var(--soft)">${PRICES?"How your holdings move together and with the market, what they pay you in dividends, how much each ETF already overlaps with them, and which economic forces they lean on.":"How much each ETF Keel covers already overlaps with your holdings."} Part of <a href="pricing" style="color:var(--brand-ink);font-weight:600;text-decoration:none">Keel Pro</a>${PROOPEN||ME&&ME.billing?"":", coming soon"}.</p></section>`;
 }
 // ---------- portfolio X-ray: risk, income, overlap with ETFs, hidden economic bets ----------
 let ETFH=null;
@@ -1840,7 +1859,7 @@ function renderAccount(){
    <div class="acct-grid">
     ${FREE&&!paid?`<section class="box asec"><h2>Plan <span class="rt" style="margin-left:6px">Free</span></h2><p>Keel is free right now: every feature works with your account, and nothing is ever charged. <a href="pricing">Why it's free</a>.</p>${adminBtn?`<div class="abtns">${adminBtn}</div>`:""}</section>`:`<section class="box asec"><h2>Plan <span class="rt ${pro?"r-flag":""}" style="margin-left:6px">${pro?"Pro":"Free"}</span></h2><p>${planLine}</p>
       <div class="abtns">${M.billing?planBtns+(paid?"":`<p class="mut" style="font-size:13px;margin:4px 0 0;flex-basis:100%">Subscriptions renew automatically at the price shown, plus any applicable tax, until you cancel. Cancel anytime online in Manage billing; Pro runs to the end of the period you paid for. <a href="terms">Terms</a></p>`):(M.waiting?`<span class="mut">Keel Pro is coming soon. You're on the list: one email the day it opens, with the founding price.</span>`:`<button class="btnp" data-acct="prowait">Tell me when Pro opens</button><span class="mut">Everything in your free account works today.</span>`)}</div><p class="fmsg" id="planmsg" role="status"></p>
-      ${pro?"":`<ul class="alist">${["Every alert, by email and on your phone: all your stocks, price targets, insider buys, earnings, new Flagships","The weekly Pro briefing: upgrades, fund buying, insider buys","Export any screen to CSV","Compare up to 10 stocks; saved screens"].map(x=>`<li>${chk}<span>${x}</span></li>`).join("")}</ul>`}</section>`}
+      ${pro?"":`<ul class="alist">${[PRICES?"Every alert, by email and on your phone: all your stocks, price targets, insider buys, earnings, new Flagships":"Every alert, by email and on your phone: all your stocks, insider buys, earnings, new Flagships, stocks about to change rating","Keel's research lenses in full: Tipping Point, Fault Lines, Price Promise, Credit Mirror, Earnings Surprise, Insider Conviction","The weekly Pro briefing: upgrades, fund buying, insider buys","Export any screen to CSV","Compare up to 10 stocks; saved screens"].map(x=>`<li>${chk}<span>${x}</span></li>`).join("")}</ul>`}</section>`}
     ${M.billing?`<section class="box asec"><h2>Invite friends, get Pro free</h2><p>Friends who join with your link get a month of Pro free. You get a free month each time one subscribes.</p>
       <div class="reflink"><input readonly value="${esc(M.refLink)}" aria-label="Your invite link" id="reflink"><button class="btn2" data-acct="copyref">Copy</button></div>
       <div style="margin-top:10px">${window.keelShareRow?window.keelShareRow(M.refLink,"I use Keel to check stocks: every US stock scored in the open, every point shown. Here's a free month of Pro:"):""}</div>
@@ -2141,7 +2160,7 @@ function renderAbout(){
 // ===================== optional real-time prices =====================
 // Deploy relay/worker.js (free Cloudflare Worker) and paste its address here: watchlist, portfolio
 // and the open stock then get live quotes every 10 seconds while the market is open.
-let RELAY = ""; let PROOPEN = false; const FREE = true;   // Keel is free for now (owner's decision, Dec 13, 2026): every feature with a free account   // "proOpen" in config.json: Keel Pro sign-ups open   // set in config.json ("relay"), not here
+let RELAY = ""; let PROOPEN = false; const FREE = false;   // true = every feature with a free account (Dec 13, 2026, while there was no good data)   // "proOpen" in config.json: Keel Pro sign-ups open   // set in config.json ("relay"), not here
 async function pollRelay(){
   if(!RELAY||document.visibilityState!=="visible"||session().k==="closed") return;
   const open=document.querySelector("#dpanel [data-star]")?.dataset.star;
