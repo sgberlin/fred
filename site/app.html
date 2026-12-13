@@ -390,6 +390,10 @@ table.gr{width:100%;border-collapse:collapse;font-size:14px}table.gr th{text-ali
 .cq.on{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 14%,transparent)}.cq.on b{color:var(--pc)}
 .ctl{display:flex;gap:2px;margin:12px 0 4px}.ctl i{flex:1;height:12px;border-radius:3px;opacity:.85}
 .tl{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid currentColor}
+.guide{display:flex;gap:14px;align-items:center;border:1px solid var(--line2);background:color-mix(in srgb,var(--brand,#e7b44c) 7%,var(--card));border-radius:14px;padding:12px 14px;margin:0 0 14px}
+.guide b{font-size:15px}.guide p{margin:2px 0 0;font-size:13.5px;color:var(--soft)}.gnum{font:600 22px/1 var(--serif,serif);color:var(--brand-ink,#e7b44c);min-width:34px}.gnum span{font-size:13px;color:var(--mut)}
+.gact{display:flex;gap:6px;align-items:center;flex:none}.gact .btnp{min-height:var(--h-ctl);padding:0 16px}.gact .x{width:32px;height:32px;border:0;background:none;color:var(--mut);cursor:pointer;font-size:15px}
+@media(max-width:760px){.guide{flex-wrap:wrap;gap:6px 10px;align-items:flex-start;position:relative}.gnum{font-size:15px;min-width:0;padding-top:2px}.guide>div:nth-child(2){padding-right:28px}.gact{width:100%;justify-content:flex-end}.gact .x{position:absolute;top:6px;right:6px}}
 .wxmore{display:none}
 .mapbar{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;min-height:28px;padding:0 4px 8px;font-size:13.5px}
 .mapsec{position:absolute;left:2px;right:2px;top:0;height:18px;padding:1px 3px;border:0;background:none;text-align:left;font-size:11px;font-weight:700;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:zoom-in}
@@ -739,10 +743,21 @@ function watchPanel(){
    <ul>${list.length?list.map(s=>`<li data-open="${esc(s.t)}" tabindex="0">${logo(s.t)}<div style="flex:1;min-width:0"><b>${esc(s.t)}</b><div class="mut" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.name)}</div></div><div style="display:grid;justify-items:end;gap:3px">${pill(s)}<span class="num" style="font-size:12px" data-px="${esc(s.t)}">${usd(s.px)} ${chgSpan(s.chg)}</span></div></li>`).join("")
     :`<li class="empty">Tap ☆ on any stock to keep it here.</li>`}</ul>${watchNote()}</section>`;
 }
+// First-visit guide: three short steps above the rankings, once per browser (never a blocking pop-up)
+const GUIDE=[["Every stock gets a Keel Score","Seven company checks from SEC filings and 14 chart checks add up to one number, then a rating: Flagship, Steady, Sound, Fair or Choppy. Higher is better."],
+  ["Open any stock to see why","Each point is listed, with the Keel Read in one sentence and Keel's lenses: what would change the rating, red flags, what the price assumes, and more."],
+  ["Make it yours","Slide the weights to match how you invest, try a preset, and tap ☆ to follow a stock. A free account keeps your list everywhere and emails you when a rating changes."]];
+let GSTEP=0;
+const guideCard=()=>store.get("guided",0)?"":`<div class="guide" id="guide" role="region" aria-label="Quick guide"><div class="gnum">${GSTEP+1}<span>/${GUIDE.length}</span></div><div style="flex:1;min-width:0"><b>${GUIDE[GSTEP][0]}</b><p>${GUIDE[GSTEP][1]}</p></div>
+  <div class="gact">${GSTEP===1?`<button class="btn2" data-guide="show">Show me</button>`:""}<button class="btnp" data-guide="${GSTEP<GUIDE.length-1?"next":"done"}">${GSTEP<GUIDE.length-1?"Next":"Got it"}</button><button class="x" data-guide="done" aria-label="Close the guide">✕</button></div></div>`;
+function guideAct(a){
+  if(a==="next") GSTEP++; else if(a==="show"){ GSTEP++; if(NAVLIST[0]) openStock(NAVLIST[0]); } else { store.set("guided",1); }
+  const g=$("guide"); if(g) g.outerHTML=guideCard();
+}
 function controls(){
   const sectors=[...new Set(STOCKS.map(s=>s.s).filter(Boolean))].sort(), opt=(v,l,c)=>`<option value="${esc(v)}"${v===c?" selected":""}>${esc(l)}</option>`;
   return `<div class="intro"><div><h1 class="serif">Every stock, scored in the open.</h1>
-    <p>${fmt(D.count)} US-listed stocks rated on seven company checks and 14 chart checks. Every point is shown, and you can change the weights. <a href="#how">How it works ›</a></p></div></div>
+    <p>${fmt(D.count)} US-listed stocks rated on seven company checks and 14 chart checks. Every point is shown, and you can change the weights. <a href="#how">How it works ›</a></p></div></div>${guideCard()}
    <div class="prow"><button class="pnav l" type="button" data-pnav="-1" aria-label="Scroll presets left">‹</button><div class="presets" id="presets" role="group" aria-label="Preset screens">${presetsHTML()}</div><button class="pnav r" type="button" data-pnav="1" aria-label="Scroll presets right">›</button></div>
    <button class="ftoggle" type="button" data-ftoggle aria-expanded="false">Filters and sorting${activeFilters()?` <span class="fcount">${activeFilters()}</span>`:""}</button>
    <div class="bar" role="search"><input id="fq" placeholder="Filter by ticker, company or industry" value="${esc(F.q)}" aria-label="Filter stocks">
@@ -2123,6 +2138,7 @@ document.addEventListener("click",e=>{
     if($("watch")) $("watch").innerHTML=watchPanel(); if(F.mine) renderResults(); return; }
   if(e.target.closest("[data-close]")) return closeDrawer();
   const stp=e.target.closest("[data-step]"); if(stp) return stepStock(+stp.dataset.step);
+  const gd=e.target.closest("[data-guide]"); if(gd) return guideAct(gd.dataset.guide);
   const dt=e.target.closest("[data-dtab]"); if(dt) return jumpSection(dt.dataset.dtab);
   const si=e.target.closest("[data-shareimg]"); if(si) return shareImage(si.dataset.shareimg);
   const coin=e.target.closest("[data-coin]"); if(coin) return openCoin(coin.dataset.coin);
