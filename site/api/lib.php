@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 if (PHP_SAPI !== 'cli' && basename($_SERVER['SCRIPT_FILENAME'] ?? '') === 'lib.php') { http_response_code(404); exit; }
 
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 // The owner's dashboard (/admin): open only to these accounts, stored as SHA-256 fingerprints of the email address so the
 // address itself isn't in the code. More can be added in config.php as 'admins' => ['someone@example.com'].
 const ADMIN_FINGERPRINTS = ['2b5bd9ab4c48dec2753ad761c2c3742d968e0ae6bc74a0571f56183ac9cd3c2a'];
@@ -151,6 +151,7 @@ function migrate(PDO $pdo): void {
         "CREATE TABLE IF NOT EXISTS events (id VARCHAR(80) PRIMARY KEY, at INT NOT NULL)$tail",
         "CREATE TABLE IF NOT EXISTS kv (k VARCHAR(40) PRIMARY KEY, v TEXT NULL)$tail",
         "CREATE TABLE IF NOT EXISTS devices (hash CHAR(64) PRIMARY KEY, user_id INT NOT NULL, ua VARCHAR(80) NOT NULL, seen INT NOT NULL)$tail",
+        "CREATE TABLE IF NOT EXISTS alert_log ($id, user_id INT NOT NULL, at INT NOT NULL, t VARCHAR(12) NOT NULL, line VARCHAR(300) NOT NULL" . (driver() === 'sqlite' ? '' : ', KEY ua (user_id, at)') . ")$tail",
         "CREATE TABLE IF NOT EXISTS push_subs (hash CHAR(64) PRIMARY KEY, user_id INT NOT NULL, endpoint VARCHAR(1000) NOT NULL, p256dh VARCHAR(200) NOT NULL, auth VARCHAR(100) NOT NULL, created INT NOT NULL)$tail",
     ];
     foreach ($sql as $s) $pdo->exec($s);

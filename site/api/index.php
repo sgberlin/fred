@@ -235,6 +235,12 @@ try {
     // Pro detail for one stock: each check's next step (prox.json), the red-flag tests (redflags.json) and the
     // quarter-by-quarter earnings surprises (outlook.json). Pro accounts only; the public files carry the summaries.
     // Macro Fingerprint for a whole portfolio at once (Pro): up to 200 tickers, one lookup against the hourly limit
+    // the alerts Keel sent this account in the last 90 days (email or phone), newest first
+    case 'GET alerts': {
+        $u = require_user();
+        $rows = q('SELECT at, t, line FROM alert_log WHERE user_id=? ORDER BY at DESC, id DESC LIMIT 60', [(int)$u['id']])->fetchAll();
+        out(['ok' => true, 'alerts' => array_map(fn($r) => ['at' => (int)$r['at'], 't' => $r['t'], 'line' => $r['line']], $rows)]);
+    }
     case 'GET fingerprints': {
         $u = require_user(); if (!is_pro($u)) fail(403, 'This is part of Keel Pro.', 'pro');
         if (limited('pro|' . (int)$u['id'], (int)cfg('pro_hourly', PRO_HOURLY), 3600)) fail(429, 'That\'s a lot of Pro detail in one hour. Please try again a little later.', 'rate');
@@ -362,6 +368,7 @@ try {
         }
         q('DELETE FROM sessions WHERE user_id=?', [(int)$u['id']]); q('DELETE FROM devices WHERE user_id=?', [(int)$u['id']]);
         q('DELETE FROM push_subs WHERE user_id=?', [(int)$u['id']]);
+        q('DELETE FROM alert_log WHERE user_id=?', [(int)$u['id']]);
         q('UPDATE users SET referred_by=NULL WHERE referred_by=?', [(int)$u['id']]);
         q('DELETE FROM users WHERE id=?', [(int)$u['id']]);
         set_cookie('', 1);

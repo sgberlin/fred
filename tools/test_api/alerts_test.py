@@ -39,6 +39,8 @@ T.ok(len(pushes) == 1 and json.loads(pushes[0])["enc"] == "aes128gcm" and json.l
 c, me = T.call(U, "/api/me"); T.ok("AAPL" not in (me["data"].get("targets") or {}), "fired price target switched off")
 out2 = subprocess.run(["php", "/tmp/e2e/api/cron.php", "alerts"], env={**os.environ, "KEEL_CONFIG": "/tmp/keelpriv/config.php", "KEEL_SITE_DIR": "/tmp/e2e"}, capture_output=True, text=True)
 T.ok(len([x for x in T.mails()[n0:] if x["to"] == "pro@example.com"]) == 1, "nothing sent twice")
+c, j = T.call(U, "/api/alerts"); al = j.get("alerts") or []
+T.ok(c == 200 and any(x["t"] == "AAPL" and "above your" in x["line"] for x in al) and len(al) == len({(x["t"], x["line"]) for x in al}), f"alert history lists what was sent, once ({len(al)})")
 n1 = len(T.mails())
 subprocess.run(["php", "/tmp/e2e/api/cron.php", "digest"], env={**os.environ, "KEEL_CONFIG": "/tmp/keelpriv/config.php", "KEEL_SITE_DIR": "/tmp/e2e"}, capture_output=True, text=True)
 d = [x for x in T.mails()[n1:] if x["to"] == "pro@example.com"]

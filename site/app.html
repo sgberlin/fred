@@ -1749,10 +1749,11 @@ function renderAccount(){
     <section class="box asec"><h2>Synced to your account</h2><p>Watchlist: <b>${watch.length}</b> stock${watch.length===1?"":"s"} · Portfolio: <b>${(store.get("holdings",[])||[]).length?`${store.get("holdings",[]).length} holdings`:`<a href="#portfolio">not saved</a>`}</b> · Paper portfolio: <b>${store.get("paper",null)?"yes":"not started"}</b> · Saved screens: <b>${scr.length}</b> · Price alerts: <b>${Object.keys(store.get("targets",{})||{}).length}</b></p>
       ${scr.length?`<ul class="list" style="margin-top:8px">${scr.map((x,i)=>`<li><a href="${esc(x.q)}" style="flex:1;color:var(--ink);font-weight:600;text-decoration:none">${esc(x.n)}</a>${pro?`<button class="linkbtn" data-scralert="${i}" aria-pressed="${!!x.a}" title="An email and phone notification when a stock newly matches this screen (checked hourly)">${x.a?"Alerts on":"Alert me"}</button>`:""}<button class="linkbtn" data-delscreen="${i}">Remove</button></li>`).join("")}</ul>${pro?`<p class="mut" style="font-size:13px;margin-top:6px">With alerts on, you get an email and a phone notification when a stock newly matches a screen. Checked every hour.</p>`:""}`:`<p class="mut" style="font-size:14px;margin-top:6px">${pro?"Save any screen from the Rankings page with Save screen.":"Pro can save screens from the Rankings page."}</p>`}</section>
     <section class="box asec" style="grid-column:1/-1"><h2>Account</h2><div class="abtns"><button class="btn2" data-acct="logout">Sign out</button><a class="btn2" href="${esc((window.KEELAPI||"api"))}/export" download>Download my data</a><button class="btn2 danger" data-acct="delask">Delete account</button></div>
+      <div id="alertbox" style="margin-top:16px"></div>
       <div id="devbox" style="margin-top:16px"></div>
       <div id="delbox" hidden style="margin-top:12px"><p>This erases your account, watchlist and settings${paid?" and cancels your subscription immediately":""}. It can't be undone. Type your email address to confirm.</p><div class="reflink"><input id="delconf" type="email" autocomplete="off" placeholder="${esc(M.email)}" aria-label="Type your email to confirm"><button class="btn2 danger" data-acct="delete">Delete forever</button></div><p class="fmsg" id="delmsg" role="status"></p></div></section>
    </div>`;
-  window.keelShareWire&&window.keelShareWire(v); fillPush(); fillDevices();
+  window.keelShareWire&&window.keelShareWire(v); fillPush(); fillDevices(); fillAlertLog();
   if(HQ.get("upgrade")&&!pro&&M.billing&&!M.canTrial) setTimeout(()=>document.querySelector('[data-acct="checkout"]')?.focus(),50);
 }
 async function acctAction(b){
@@ -1854,6 +1855,19 @@ async function pushOn(){
 async function pushOff(){ const reg=await navigator.serviceWorker.getRegistration(); const sub=reg&&await reg.pushManager.getSubscription(); if(sub){ await acctAPI("push-unsub",{endpoint:sub.endpoint}).catch(()=>{}); await sub.unsubscribe(); } }
 // signed-in devices: up to 5 per account; sign out any one, or all the others
 const devAgo=t=>{ const m=Math.round((Date.now()/1000-t)/60); return m<15?"active now":m<60?`${m} minutes ago`:m<1440?`${Math.round(m/60)} hours ago`:`${Math.round(m/1440)} days ago`; };
+// Recent alerts: what Keel sent this account in the last 90 days
+async function fillAlertLog(){
+  const box=$("alertbox"); if(!box) return;
+  try{
+    const a=(await acctAPI("alerts")).alerts||[], show=box.dataset.all?a:a.slice(0,8);
+    const when=at=>new Date(at*1000).toLocaleDateString("en-US",{month:"short",day:"numeric"})+", "+new Date(at*1000).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
+    box.innerHTML=`<h3 style="font-size:15px;margin:0 0 6px">Recent alerts <span class="mut" style="font-weight:400">last 90 days</span></h3>
+      ${a.length?`<ul class="list">${show.map(x=>`<li><span style="flex:1"><button class="linkbtn" data-open="${esc(x.t)}" style="font-weight:600">${esc(x.t)}</button> ${esc(x.line)}</span><span class="mut num" style="font-size:12.5px;white-space:nowrap">${when(x.at)}</span></li>`).join("")}</ul>
+      ${a.length>show.length?`<button class="linkbtn" id="alertall" style="margin-top:6px">Show all ${a.length}</button>`:""}`
+      :`<p class="mut" style="font-size:13.5px;margin:0">None yet. When a stock you follow changes rating${isPro()?", hits a price target, or insiders buy":""}, the alert shows up here as well as in your email.</p>`}`;
+    $("alertall")?.addEventListener("click",()=>{ box.dataset.all=1; fillAlertLog(); });
+  }catch(e){ box.innerHTML=""; }
+}
 async function fillDevices(){
   const box=$("devbox"); if(!box) return;
   try{

@@ -106,9 +106,12 @@ function notify_user(array $u, array $hits): bool {
         $sent = send_mail($u['email'], $subj, $html, "KEEL · $when\n\n$text\nYour watchlist: " . site() . "/app#watchlist\nEmail settings: " . site() . "/app#account\nUnsubscribe: $unsub\n\n" . cfg('mail.address', ''),
             ['List-Unsubscribe' => "<$unsub>", 'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click']);
     }
-    $body = count($hits) === 1 ? $first : implode(' · ', array_map(fn($h) => $h[0] . ' ' . strip_tags($h[2]), array_slice($hits, 0, 4)));
-    $url = count($hits) === 1 ? site() . '/app?s=' . rawurlencode($hits[0][0]) : site() . '/app#watchlist';
-    return push_user((int)$u['id'], count($hits) === 1 ? $hits[0][0] . ' · Keel' : 'Keel: ' . count($hits) . ' updates', mb_substr($body, 0, 180), $url, 'alerts') > 0 || $sent;
+    $pushed = push_user((int)$u['id'], count($hits) === 1 ? $hits[0][0] . ' · Keel' : 'Keel: ' . count($hits) . ' updates',
+        mb_substr(count($hits) === 1 ? $first : implode(' · ', array_map(fn($h) => $h[0] . ' ' . strip_tags($h[2]), array_slice($hits, 0, 4))), 0, 180),
+        count($hits) === 1 ? site() . '/app?s=' . rawurlencode($hits[0][0]) : site() . '/app#watchlist', 'alerts') > 0;
+    // the account's alert history (Account > Recent alerts): what was sent, kept 90 days
+    if ($sent || $pushed) foreach ($hits as [$t, $n, $line]) q('INSERT INTO alert_log (user_id, at, t, line) VALUES (?, ?, ?, ?)', [(int)$u['id'], now(), substr((string)$t, 0, 12), mb_substr(html_entity_decode(strip_tags((string)$line), ENT_QUOTES), 0, 300)]);
+    return $pushed || $sent;
 }
 if ($only === 'all' || $only === 'alerts') {
     $F = jload('feeds.json') ?: ['items' => []];
@@ -330,6 +333,7 @@ if ($only === 'all' || $only === 'clean') {
     q('DELETE FROM rl WHERE exp < ?', [$t]);
     q('DELETE FROM used_ch WHERE exp < ?', [$t]);
     q('DELETE FROM events WHERE at < ?', [$t - 90 * 86400]);
+    q('DELETE FROM alert_log WHERE at < ?', [$t - 90 * 86400]);
 }
 
 // heartbeat for /api/status: when the last full hourly run finished
