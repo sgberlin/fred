@@ -14,7 +14,7 @@
 <link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css"><link rel="stylesheet" href="css/chrome.css">
 <script src="js/forms.js" defer></script><script src="js/share.js" defer></script><script src="js/nudge.js" defer></script>
-<style>.np .pxo{display:none!important}.np a[href="#map"],.np a[href="#paper"],.np [data-tab="map"],.np [data-go="#paper"],.np [data-more="paper"],a[href="#crypto"],[data-tab="crypto"],[data-more="crypto"]{display:none!important}
+<style>.np .pxo{display:none!important}.np a[href="#paper"],.np [data-go="#paper"],.np [data-more="paper"],a[href="#crypto"],[data-tab="crypto"],[data-more="crypto"]{display:none!important}
 /* VOICE: plain-spoken and open: every score shows its working, and you can change the weights
    IDEA: a ship's log and chart table: each stock gets a rating for how seaworthy it is, the market gets a weather report
    PICTURE: the score ring plus the "what drives it" waterfall on every card; the weather strip; the sector map
@@ -570,6 +570,7 @@ function groupPts(s){
   return {value:f[5]?f[5][0]:null, growth:sum(0,1), profit:sum(2,3), health:sum(4,6), momentum:s.passed==null?null:s.passed-7, insider:ins};
 }
 let PRICES=true;   // false while Keel has no free price source: no prices, market values or chart checks anywhere
+let DLY=null;   // delayed closes from the SEC's fails-to-deliver data (secprices.py): {asOf, v: {T: [close, date, 1m, 3m, 12m, market value]}}
 let D=null, STOCKS=[], BY={}, SPARK={}, CUT=[], RANKMAP={}, TODAY=null, TRACK=null, FXD=null, CRYPTO=null, INS=null, SH=null, ECON=null, ATT={}, VEND=null;
 const attOf = t => ATT[t] || null;                 // [avg daily Wikipedia readers last 7 days, ratio vs 8 weeks before, 30-day spark]
 const spiking = t => { const a=ATT[t]; return a&&a[1]!=null&&a[1]>=2&&a[0]>=300; };
@@ -705,7 +706,7 @@ function renderFiled(){
   const soon=STOCKS.filter(s=>s.e&&s.e[0]>=t0&&s.e[0]<=t1).sort((a,b)=>(b.cap||0)-(a.cap||0));
   $("wx").innerHTML = `<div class="top"><div class="idx">${FXD?.dollar?`<div><span class="lab" title="US dollar index, from ECB rates">Dollar index</span><b class="num">${FXD.dollar.v.toFixed(2)}</b><span class="c">${chgSpan(FXD.dollar.d1)} <span class="mut">today</span></span></div>`:""}</div>
     <div class="mood"><div><span class="lab">Free edition</span><strong>Rated from SEC filings</strong>
-      <p>Every score comes from companies' own reports to the SEC. Prices, market values and chart checks are off: no source of daily stock prices is free to republish. <a href="methodology#prices">Why</a></p></div></div>
+      <p>Every score comes from companies' own reports to the SEC. No source of daily stock prices is free to republish, so the prices shown are the SEC's delayed closes${DLY?.asOf?` (latest ${new Date(DLY.asOf+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})})`:""}. <a href="methodology#prices">Why</a></p></div></div>
     <div class="mkt ${ses.k}" id="mktbox"><b>${ses.a}</b><span class="mut">${ses.b}</span></div></div>
    <div class="stats s4">
     <div><span class="lab">Insider buying, 7 days</span><span class="v num">${insWeek}</span><span class="mut" style="font-size:12px">companies</span></div>
@@ -887,7 +888,7 @@ async function openStock(t){
      <nav class="dtabs" aria-label="Sections">${[["top","Score"],["lens","Lenses"],...(PRICES?[["dstyle","Risk"],["dval","Valuation"]]:[]),["dhist","History"],["dfunds","Ownership"]].map(([k,l])=>`<button data-dtab="${k}">${l}</button>`).join("")}</nav></div>
    <div style="display:flex;gap:18px;align-items:center;margin-top:18px;flex-wrap:wrap">${ring(s,96)}<div style="flex:1;min-width:200px"><span class="rt lg ${RCLS[r]}">${r}</span>
      <p style="margin:6px 0 0;color:var(--soft)">Ranks <b>${ord(rankOf(s))}</b> of ${fmt(STOCKS.length)}${s.irk&&s.i?` and <b>${ord(s.irk[0])}</b> of ${s.irk[1]} in ${esc(s.i)}`:""}${custom()?" under your weights":""}.</p>
-     ${PRICES?`<p style="margin:4px 0 0"><b class="num" style="font-size:22px" data-px="${esc(s.t)}">${usd(s.px)}</b> ${chgSpan(s.chg)}</p>`:`<p style="margin:4px 0 0"><b class="num" style="font-size:22px">${capf(s.cap)}</b> <span class="mut">annual sales</span></p>`}
+     ${PRICES?`<p style="margin:4px 0 0"><b class="num" style="font-size:22px" data-px="${esc(s.t)}">${usd(s.px)}</b> ${chgSpan(s.chg)}</p>`:`<p style="margin:4px 0 0"><b class="num" style="font-size:22px">${capf(s.cap)}</b> <span class="mut">annual sales</span></p>${dlyLine(s.t)}`}
      ${STANDALONE?`<p style="margin:8px 0 0;font-size:13px"><a href="stocks/${encodeURIComponent(s.t)}/" style="color:var(--brand-ink);font-weight:600">${esc(s.t)}'s page</a> <span class="mut">· shareable, with rating alerts</span></p>`:""}</div></div>
    <p class="kread" id="dread"><b>The Keel Read</b><span>${esc(keelRead(s,null))}</span></p>
    <div class="dsec"><h3>What drives the score</h3><div class="box" style="padding:12px 14px">${waterfall(s,true)}</div></div>
@@ -1465,7 +1466,7 @@ function squarify(items,x,y,w,h){ const out=[], total=items.reduce((a,b)=>a+b.v,
     if(W2>=H2){ X+=th; W2-=th; } else { Y+=th; H2-=th; } rest=rest.slice(row.length); } return out; }
 // text on a map tile: white or ink, whichever has more contrast with the tile
 function inkOn(c){ const h=c[0]==="#"?[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)):(c.match(/\d+/g)||[]).slice(0,3).map(Number); if(h.length<3) return "var(--ink)"; const L=x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4}; const l=.2126*L(h[0])+.7152*L(h[1])+.0722*L(h[2]); return 1.05/(l+.05) >= (l+.05)/.0592 ? "#fff" : "#121826"; }
-function tileBg(s){ return mapBy==="score"?mapColor(rating(s)):mapVal(s)==null?"var(--card2)":mapColor(mapVal(s)*3/MAPBY[mapBy][2]); }
+function tileBg(s){ return mapBy==="score"?mapColor(rating(s)):mapVal(s)==null?"var(--card2)":mapColor(mapVal(s)*3/MBY()[2]); }
 function mapColor(v){ const dark=document.documentElement.dataset.theme!=="light";
   if(mapBy==="score"){ const i=RATINGS.indexOf(v); return ["#b7862b","#5d6a84","#4a5671","#38435c","#a85a4c","#b8442e"][i]; }
   const c=Math.max(-3,Math.min(3,v||0)), k=Math.abs(c)/3; const base=dark?[34,44,66]:[200,206,218];
@@ -1475,22 +1476,30 @@ function mapColor(v){ const dark=document.documentElement.dataset.theme!=="light
   for(let n=0;n<8 && 1.05/(lum(rgb)+.05)<4.5 && (lum(rgb)+.05)/.0592<4.5;n++) rgb=rgb.map(x=>Math.round(x*.94));
   return `rgb(${rgb.join(",")})`; }
 const MAPBY = {chg:["Today","today",3],w1:["1 week","over the past week",6],m1:["1 month","over the past month",12],ytd:["Year to date","this year",30],score:["Keel rating","",0]};
-const mapVal = s => mapBy==="chg"?s.chg:mapBy==="w1"?s.per?.[0]:mapBy==="m1"?s.per?.[1]:mapBy==="ytd"?s.per?.[2]:null;
-function renderMap(){ if(!MAPBY[mapBy]) mapBy="chg";
-  $("view").innerHTML = `<div class="intro"><div><h1 class="serif">Market map</h1><p>The 500 largest US-listed stocks by sector, sized by market value. Tap a sector to zoom in, then any box to open the stock.</p></div>
-   <div class="tog" role="group" aria-label="Color by">${Object.entries(MAPBY).map(([k,v])=>`<button data-mapby="${k}" aria-pressed="${mapBy===k}">${v[0]}</button>`).join("")}</div></div>
+const MBY = () => (PRICES?MAPBY:MAPBY_DLY)[mapBy] || ["","",1];
+const MAPBY_DLY = {score:["Keel rating","",0],m1:["1 month","over a month",12],m3:["3 months","over 3 months",25],m12:["12 months","over 12 months",50]};
+const dly = t => DLY?.v?.[t] || null;
+const mapSize = s => PRICES ? s.cap : (dly(s.t)?.[5] || 0);
+function dlyLine(t){ const x=dly(t); if(!x) return "";
+  const [px,d,m1,m3,m12,cap]=x, when=new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+  const mv=[["1 month",m1],["3 months",m3],["12 months",m12]].filter(z=>z[1]!=null).map(([l,v])=>`${l} <span class="${v>=0?"up":"dn"}">${pct(v,1)}</span>`).join(" · ");
+  return `<p class="mut" style="margin:4px 0 0;font-size:13px"><b class="num" style="color:var(--ink);font-size:15px">${usd(px)}</b> close on ${when}${mv?" · "+mv:""}${cap?` · about ${capf(cap)} market value`:""} · <a href="methodology#delayed">delayed SEC data</a></p>`; }
+const mapVal = s => !PRICES ? (mapBy==="m1"?dly(s.t)?.[2]:mapBy==="m3"?dly(s.t)?.[3]:mapBy==="m12"?dly(s.t)?.[4]:null) : mapBy==="chg"?s.chg:mapBy==="w1"?s.per?.[0]:mapBy==="m1"?s.per?.[1]:mapBy==="ytd"?s.per?.[2]:null;
+function renderMap(){ const MB=PRICES?MAPBY:MAPBY_DLY; if(!MB[mapBy]) mapBy=PRICES?"chg":"score";
+  $("view").innerHTML = `<div class="intro"><div><h1 class="serif">Market map</h1><p>${PRICES?"The 500 largest US-listed stocks by sector, sized by market value":`The 500 largest US-listed stocks by sector, sized by market value at the SEC's latest published closes (${DLY?.asOf?new Date(DLY.asOf+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"}):""}, <a href="methodology#delayed">delayed</a>). Foreign companies are left out: their US shares often stand for several of their own`}. Tap a sector to zoom in, then any box to open the stock.</p></div>
+   <div class="tog" role="group" aria-label="Color by">${Object.entries(MB).map(([k,v])=>`<button data-mapby="${k}" aria-pressed="${mapBy===k}">${v[0]}</button>`).join("")}</div></div>
    <div class="box" style="padding:8px"><div id="mapbar" class="mapbar"></div><div id="map" style="position:relative;height:min(72vh,760px);min-height:420px"></div></div>
-   <p class="mut" style="font-size:12px;margin-top:8px">${mapBy==="score"?"Colored by Keel rating: Flagship in brass, then darker for each step down, with Choppy and Rough in coral.":`Coral to green: −${MAPBY[mapBy][2]}% to +${MAPBY[mapBy][2]}% ${MAPBY[mapBy][1]}.`}</p>`;
+   <p class="mut" style="font-size:12px;margin-top:8px">${mapBy==="score"?"Colored by Keel rating: Flagship in brass, then darker for each step down, with Choppy and Rough in coral.":`Coral to green: −${MB[mapBy][2]}% to +${MB[mapBy][2]}% ${MB[mapBy][1]}${PRICES?"":", to the SEC's latest close"}.`}</p>`;
   drawMap();
 }
-// cap-weighted value of a group of stocks, for the sector tiles and the zoom bar
-function groupVal(items){ let w=0,v=0; for(const x of items){ const m=mapVal(x); if(m==null) continue; w+=x.cap; v+=m*x.cap; } return w?v/w:null; }
-function groupRating(items){ let w=0,v=0; for(const x of items){ const i=RATINGS.indexOf(rating(x)); if(i<0) continue; w+=x.cap; v+=i*x.cap; } return w?RATINGS[Math.round(v/w)]:null; }
-function groupLabel(items){ if(mapBy==="score"){ const r=groupRating(items); return r?`mostly ${r}`:""; } const g=groupVal(items); return g==null?"":`${pct(g,1)} ${MAPBY[mapBy][1]}`; }
+// cap-weighted value of a group of stocks (map size: market value; without live prices, the SEC's delayed close × shares), for the sector tiles and the zoom bar
+function groupVal(items){ let w=0,v=0; for(const x of items){ const m=mapVal(x); if(m==null) continue; w+=mapSize(x); v+=m*mapSize(x); } return w?v/w:null; }
+function groupRating(items){ let w=0,v=0; for(const x of items){ const i=RATINGS.indexOf(rating(x)); if(i<0) continue; w+=mapSize(x); v+=i*mapSize(x); } return w?RATINGS[Math.round(v/w)]:null; }
+function groupLabel(items){ if(mapBy==="score"){ const r=groupRating(items); return r?`mostly ${r}`:""; } const g=groupVal(items); return g==null?"":`${pct(g,1)} ${MBY()[1]}`; }
 function drawMap(){
   const el=$("map"); if(!el) return; const W2=el.clientWidth,H2=el.clientHeight;
-  const top=[...STOCKS].sort((a,b)=>b.cap-a.cap).slice(0,500), groups={}; for(const s of top) (groups[s.s||"Other"] ||= []).push(s);
-  let secs=Object.entries(groups).map(([k,v])=>({k,v:v.reduce((a,b)=>a+b.cap,0),items:v})).sort((a,b)=>b.v-a.v);
+  const top=STOCKS.filter(s=>mapSize(s)>0).sort((a,b)=>mapSize(b)-mapSize(a)).slice(0,500), groups={}; for(const s of top) (groups[s.s||"Other"] ||= []).push(s);
+  let secs=Object.entries(groups).map(([k,v])=>({k,v:v.reduce((a,b)=>a+mapSize(b),0),items:v})).sort((a,b)=>b.v-a.v);
   if(mapSec && !groups[mapSec]) mapSec=null;
   const bar=$("mapbar");
   if(bar) bar.innerHTML = mapSec ? `<button class="linkbtn" data-msec="">‹ All sectors</button><b>${esc(mapSec)}</b><span class="mut">${groups[mapSec].length} stocks · ${groupLabel(groups[mapSec])}</span>`
@@ -1499,7 +1508,7 @@ function drawMap(){
   // phones, whole market: one tile per sector (stock boxes would be too small to read)
   if(!mapSec && MAPPHONE()){
     for(const sec of squarify(secs,0,0,W2,H2)){
-      const bg=mapBy==="score"?(groupRating(sec.items)?mapColor(groupRating(sec.items)):"var(--card2)"):(groupVal(sec.items)==null?"var(--card2)":mapColor(groupVal(sec.items)*3/MAPBY[mapBy][2]));
+      const bg=mapBy==="score"?(groupRating(sec.items)?mapColor(groupRating(sec.items)):"var(--card2)"):(groupVal(sec.items)==null?"var(--card2)":mapColor(groupVal(sec.items)*3/MBY()[2]));
       const big=sec.w>90&&sec.h>54, name=sec.k.length*7.5>sec.w-12?(SECSHORT[sec.k]||sec.k):sec.k;
       html+=`<button data-msec="${esc(sec.k)}" aria-label="${esc(sec.k)}: ${sec.items.length} stocks, ${esc(groupLabel(sec.items))}" style="position:absolute;left:${sec.x}px;top:${sec.y}px;width:${sec.w}px;height:${sec.h}px;border:1px solid var(--card);background:${bg};color:${inkOn(bg)};padding:6px;overflow:hidden;display:grid;place-content:center;text-align:center;line-height:1.2;cursor:pointer">
         <b style="font-size:${big?15:12}px">${esc(name)}</b>${sec.h>38?`<span style="font-size:12px;opacity:.9">${mapBy==="score"?esc(groupRating(sec.items)||""):groupVal(sec.items)==null?"":pct(groupVal(sec.items),1)}</span>`:""}${big?`<span style="font-size:11px;opacity:.75">${sec.items.length} stocks</span>`:""}</button>`;
@@ -1509,8 +1518,8 @@ function drawMap(){
   if(mapSec) secs=secs.filter(x=>x.k===mapSec);
   for(const sec of squarify(secs,0,0,W2,H2)){ const head=mapSec?0:sec.h>40&&sec.w>70?18:0;
     html+=`<div style="position:absolute;left:${sec.x}px;top:${sec.y}px;width:${sec.w}px;height:${sec.h}px;outline:1px solid var(--card)">${head?`<button data-msec="${esc(sec.k)}" title="Zoom in on ${esc(sec.k)}" class="mapsec">${esc(sec.k.length*6.6>sec.w-8?(SECSHORT[sec.k]||sec.k):sec.k)}</button>`:""}`;
-    for(const t of squarify(sec.items.map(s=>({s,v:s.cap})).sort((a,b)=>b.v-a.v),1,head+1,Math.max(0,sec.w-2),Math.max(0,sec.h-head-2))){ const s=t.s, fs=Math.max(9,Math.min(22,Math.sqrt(t.w*t.h)/5)), show=t.w>30&&t.h>18;
-      html+=`<button data-open="${esc(s.t)}" title="${esc(s.t)} · ${esc(s.name)} · ${mapBy==="score"?rating(s):MAPBY[mapBy][0]+" "+(mapVal(s)==null?"–":pct(mapVal(s),1))}" style="position:absolute;left:${t.x}px;top:${t.y}px;width:${t.w}px;height:${t.h}px;border:1px solid var(--card);background:${tileBg(s)};color:${inkOn(tileBg(s))};padding:0;overflow:hidden;display:grid;place-content:center;text-align:center;line-height:1.1">${show?`<b style="font-size:${fs}px">${esc(s.t)}</b>${t.h>fs*2.6?`<span class="num" style="font-size:${Math.max(9,fs*.6)}px;opacity:.92">${mapBy==="score"?fmtScore(s.ps):mapVal(s)==null?"–":pct(mapVal(s),mapBy==="chg"?2:1)}</span>`:""}`:""}</button>`; }
+    for(const t of squarify(sec.items.map(s=>({s,v:mapSize(s)})).sort((a,b)=>b.v-a.v),1,head+1,Math.max(0,sec.w-2),Math.max(0,sec.h-head-2))){ const s=t.s, fs=Math.max(9,Math.min(22,Math.sqrt(t.w*t.h)/5)), show=t.w>30&&t.h>18;
+      html+=`<button data-open="${esc(s.t)}" title="${esc(s.t)} · ${esc(s.name)} · ${mapBy==="score"?rating(s):MBY()[0]+" "+(mapVal(s)==null?"–":pct(mapVal(s),1))}" style="position:absolute;left:${t.x}px;top:${t.y}px;width:${t.w}px;height:${t.h}px;border:1px solid var(--card);background:${tileBg(s)};color:${inkOn(tileBg(s))};padding:0;overflow:hidden;display:grid;place-content:center;text-align:center;line-height:1.1">${show?`<b style="font-size:${fs}px">${esc(s.t)}</b>${t.h>fs*2.6?`<span class="num" style="font-size:${Math.max(9,fs*.6)}px;opacity:.92">${mapBy==="score"?fmtScore(s.ps):mapVal(s)==null?"–":pct(mapVal(s),mapBy==="chg"?2:1)}</span>`:""}`:""}</button>`; }
     html+="</div>"; }
   el.innerHTML=html;
 }
@@ -2013,6 +2022,7 @@ const ABOUT=["sources","terms","privacy","support"];
 function renderAbout(){
   const want=(location.hash||"").slice(1), sec=(id,h,body)=>`<section class="box sec" id="a-${id}"><h2>${h}</h2>${body}</section>`;
   const src=[["SEC EDGAR","Company financials (annual filings), shares outstanding, industry codes (SIC), earnings-release dates (8-K), insider purchases (Form 4), fresh filings","sec.gov","Every weekday morning"],
+    ["SEC fails-to-deliver data","Delayed closing prices: the SEC lists each stock's previous close on every day it had failed deliveries","sec.gov","Twice a month, two to six weeks behind"],
     ["SEC Form 13F","What every fund over $100M held at the end of each quarter","sec.gov","Each quarter, about 45 days after it ends"],
     ["SEC XBRL frames","Dividends per share by year","sec.gov","Weekly"],
     ["European Central Bank","Currency rates, used for the dollar index and foreign companies' P/E","ecb.europa.eu","Every weekday"],
@@ -2106,7 +2116,7 @@ function drawMembers(){
     const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"})); a.download=`keel-members-${new Date().toISOString().slice(0,10)}.csv`; a.click(); };
 }
 const VIEWS = {members:renderMembers,etfs:renderEtfs,watchlist:renderWatchlist,account:renderAccount,rankings:renderScanner,scanner:renderScanner,today:renderToday,economy:renderEconomy,record:renderRecord,portfolio:renderPortfolio,map:renderMap,crypto:renderCrypto,earnings:renderEarnings,how:renderHow,sources:renderAbout,terms:renderAbout,privacy:renderAbout,support:renderAbout,compare:renderCompare,paper:renderPaper};
-function route(){ let h=(location.hash||"#rankings").slice(1); HQ=new URLSearchParams(h.includes("?")?h.slice(h.indexOf("?")+1):""); h=h.split("?")[0]; if(h==="scanner") h="rankings"; if(h==="crypto"||(!PRICES&&["map","paper"].includes(h))) h="rankings"; const v=VIEWS[h]?h:"rankings";
+function route(){ let h=(location.hash||"#rankings").slice(1); HQ=new URLSearchParams(h.includes("?")?h.slice(h.indexOf("?")+1):""); h=h.split("?")[0]; if(h==="scanner") h="rankings"; if(h==="crypto"||(!PRICES&&h==="paper")||(!PRICES&&h==="map"&&!DLY)) h="rankings"; const v=VIEWS[h]?h:"rankings";
   const navv = v==="paper"?"portfolio":v==="compare"?"rankings":v;
   document.querySelectorAll("header nav a").forEach(a=>a.setAttribute("aria-current", a.getAttribute("href")==="#"+navv?"page":"false"));
   $("acct")?.setAttribute("aria-current", v==="account"||v==="members"?"page":"false");
@@ -2289,10 +2299,10 @@ document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==
 $("view").innerHTML=`<div aria-busy="true" aria-label="Loading today's scores"><div class="skel" style="height:34px;width:min(520px,80%);margin:6px 0 10px"></div><div class="skel" style="height:16px;width:min(680px,90%);margin-bottom:20px"></div>
   <div class="cards">${Array.from({length:6},()=>`<div class="box card" style="cursor:default"><div class="skel" style="height:32px;width:60%"></div><div class="skel" style="height:68px"></div><div class="skel" style="height:90px"></div></div>`).join("")}</div></div>`;
 if(document.documentElement.dataset.theme==="light"){ $("theme").setAttribute("aria-label","Switch to dark theme"); document.querySelector('meta[name="theme-color"]')?.setAttribute("content","#f5f6f9"); }
-Promise.all([getJSON("scores.json"),getJSON("today.json"),getJSON("track.json"),getJSON("fx.json"),getJSON("crypto.json"),getJSON("economy.json"),getJSON("attention.json"),getJSON("vendors.json"),getJSON("logos/index.json",true),getJSON("dividends.json",true)]).then(([d,t,tr,fx,cr,ec,at,ve,lg,dv])=>{
+Promise.all([getJSON("scores.json"),getJSON("today.json"),getJSON("track.json"),getJSON("fx.json"),getJSON("delayed.json",true),getJSON("economy.json"),getJSON("attention.json"),getJSON("vendors.json"),getJSON("logos/index.json",true),getJSON("dividends.json",true)]).then(([d,t,tr,fx,cr,ec,at,ve,lg,dv])=>{
   ECON=ec; if(Array.isArray(lg)) LOGOS=new Set(lg); DIV=dv; ATT=(at&&at.a)||{}; VEND=ve&&ve.v?ve:null;
   if(!d){ $("view").innerHTML=`<h1 style="padding:40px 0">Scores didn't load. Refresh the page to try again.</h1>`; return; }
-  TODAY=t; TRACK=tr; FXD=fx; CRYPTO=cr; ingest(d); readURL(); renderWeather(); tick(); route();
+  TODAY=t; TRACK=tr; FXD=fx; DLY=cr&&cr.v?cr:null; ingest(d); readURL(); renderWeather(); tick(); route();
   if(F.fb||F.sr||F.style||F.est||F.cheap||["fb","sv"].includes(F.sort)) Promise.all([F.fb?needFunds():0,F.sr?needShorts():0,F.style||F.cheap?needStats():0,F.est?needOutlook():0,sortNeeds(F.sort)]).then(()=>{ if(["","#rankings","#scanner"].includes(location.hash)) renderResults(); });
   const want=(new URLSearchParams(location.search).get("s")||"").toUpperCase(); if(want&&BY[want]) openStock(want);
   if(!STANDALONE) document.querySelectorAll("footer .pub").forEach(a=>a.remove()); $("fyear").textContent=new Date().getFullYear();

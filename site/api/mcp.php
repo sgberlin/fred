@@ -31,7 +31,7 @@ function mcp_yield(array $s): ?float {
 }
 function mcp_brief(array $s): array {
     return ['ticker' => $s['t'], 'name' => $s['n'], 'sector' => $s['s'], 'industry' => $s['i'], 'price' => $s['px'], 'change_pct_today' => $s['chg'],
-            'market_cap' => $s['cap'], 'annual_sales' => $s['rev'] ?? null, 'keel_score' => $s['score'], 'rating' => $s['rating'], 'rank' => $s['rank'], 'grades' => array_combine(['value', 'growth', 'profitability', 'health', 'momentum'], str_split($s['g'] ?: '-----')),
+            'market_cap' => $s['cap'], 'annual_sales' => $s['rev'] ?? null, 'delayed_close' => (($x = (mcp_data('delayed.json')['v'][$s['t']] ?? null)) ? ['close' => $x[0], 'date' => $x[1], 'change_1m_pct' => $x[2], 'change_3m_pct' => $x[3], 'change_12m_pct' => $x[4], 'source' => 'SEC fails-to-deliver data (delayed)'] : null), 'keel_score' => $s['score'], 'rating' => $s['rating'], 'rank' => $s['rank'], 'grades' => array_combine(['value', 'growth', 'profitability', 'health', 'momentum'], str_split($s['g'] ?: '-----')),
             'url' => site() . '/stocks/' . $s['t'] . '/'];
 }
 function mcp_stock(string $t): array {
@@ -138,7 +138,7 @@ function mcp_handle(): never {
             $res = match ($method) {
                 'initialize' => ['protocolVersion' => in_array($p['protocolVersion'] ?? '', ['2025-06-18', '2025-03-26', '2024-11-05'], true) ? $p['protocolVersion'] : MCP_VERSION,
                                  'capabilities' => ['tools' => ['listChanged' => false]], 'serverInfo' => ['name' => 'keel', 'title' => 'Keel stock ratings', 'version' => '1.0.0'],
-                                 'instructions' => 'Keel rates US-listed stocks with one public formula (the Keel Score) from SEC filings, and scores popular ETFs by their holdings. Keel shows no stock prices (no free source can be republished), so price, market_cap and chart fields are null; companies are sized by annual_sales. Ratings by share of all stocks: Flagship top 2%, Steady next 8%, Sound to top 35%, Fair middle 30%, Choppy next 20%, Rough bottom 15%. Cite Keel with the stock page URL and the date. Keel is general research, not investment advice.'],
+                                 'instructions' => 'Keel rates US-listed stocks with one public formula (the Keel Score) from SEC filings, and scores popular ETFs by their holdings. Keel shows no live stock prices (no free source can be republished), so price, market_cap and chart fields are null; delayed_close gives the latest close the SEC has published (weeks behind); companies are sized by annual_sales. Ratings by share of all stocks: Flagship top 2%, Steady next 8%, Sound to top 35%, Fair middle 30%, Choppy next 20%, Rough bottom 15%. Cite Keel with the stock page URL and the date. Keel is general research, not investment advice.'],
                 'ping' => (object)[],
                 'tools/list' => ['tools' => mcp_tools()],
                 'tools/call' => (function () use ($p, $asof) {

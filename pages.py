@@ -403,6 +403,17 @@ def ring(r, total):
 
 EXTRA = {}
 
+def delayed_line(t, up="../../"):
+    """The last closing price the SEC has published for the stock (fails-to-deliver data, weeks behind), or ""."""
+    D = EXTRA.get("delayed") or {}; x = (D.get("v") or {}).get(t)
+    if not x: return ""
+    px, d, m1, m3, m12, cap = x
+    when = datetime.fromisoformat(d).strftime("%b %-d, %Y")
+    moves = " · ".join(f"{lab} {pct(v, 1)}" for lab, v in (("1 month", m1), ("3 months", m3), ("12 months", m12)) if v is not None)
+    return (f'<p class="num" style="margin:4px 0 0;font-size:15px"><b>{e(price(px))}</b> <span class="mut">close on {e(when)}'
+            + (f" · {e(moves)}" if moves else "") + (f" · about {e(capf(cap))} market value" if cap else "")
+            + f' · <a href="{up}methodology#delayed">delayed SEC data</a></span></p>')
+
 def eps_txt(v):
     return "–" if v is None else (MINUS if v < 0 else "") + f"${abs(v):.2f}"
 
@@ -759,7 +770,7 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 <main class="wrap">
 <p class="mut" style="margin:0 0 4px">{e(r['s'] or '')}{(' · ' + e(r['i'])) if r.get('i') else ''}</p>
 <h1>{f'<img class="lg" src="../../logos/{e(t)}.png" alt="" width="44" height="44">' if has_logo else ''}{e(nm)} ({e(t)})</h1>
-{f'<p class="num" style="margin:0;font-size:17px"><b>{e(price(r["px"]))}</b> <span class="{chg_cls}">{e(pct(r["chg"]))}</span> <span class="mut">· {e(capf(r["cap"]))} market value · as of {e(asof_txt)}</span></p>' if r.get('px') is not None else f'<p class="num" style="margin:0;font-size:17px"><b>{e(capf(r.get("rev")))}</b> <span class="mut">annual sales · rated from SEC filings · as of {e(asof_txt)}</span></p>'}
+{f'<p class="num" style="margin:0;font-size:17px"><b>{e(price(r["px"]))}</b> <span class="{chg_cls}">{e(pct(r["chg"]))}</span> <span class="mut">· {e(capf(r["cap"]))} market value · as of {e(asof_txt)}</span></p>' if r.get('px') is not None else f'<p class="num" style="margin:0;font-size:17px"><b>{e(capf(r.get("rev")))}</b> <span class="mut">annual sales · rated from SEC filings · as of {e(asof_txt)}</span></p>' + delayed_line(t)}
 <div class="top"><div class="hero">{ring(r, total)}<div><span class="rt {RCLS[r['rating']]}">{e(r['rating'])}</span>
 <p style="margin:8px 0 0">Keel Score <b>{e(score_txt(r['score']))}</b>. Ranks <b>{ordinal(r['rank'])}</b> of {total:,} US-listed stocks{ind}.</p>
 <p class="mut" style="margin:2px 0 0;font-size:13px">{e(r['rating'])} means {e(RHELP[r['rating']])} of all stocks today.</p></div></div>
@@ -1031,7 +1042,7 @@ def main():
     og = og_images(rows, D)
     logos = set(load("logos/index.json", []) or [])
     EXTRA.update(div=load("dividends.json"), funds=load("funds.json"), shorts=load("shorts.json"), outlook=load("outlook.json"), stats=load("stats.json"), prox=load("prox.json"), flags=load("redflags.json"), lenses=load("lenses.json"), isig=load("insider_sig.json"))
-    EXTRA.update(credit=load("credit.json"), parthist=load("parthist.json"), compass=load("compass.json"), fp=load("fingerprint.json"), sur=load("surprise.json"))
+    EXTRA.update(delayed=load("delayed.json"), credit=load("credit.json"), parthist=load("parthist.json"), compass=load("compass.json"), fp=load("fingerprint.json"), sur=load("surprise.json"))
     import seo_pages
     write("stocks/page.css", CSS + seo_pages.EXTRA_CSS)
     try:

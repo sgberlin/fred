@@ -74,6 +74,9 @@ def build(site, now=None):
     M = _load(site, "secmeta.json") or {}
     add("secmeta", "Industries and report dates", "Each company's SEC industry code and its earnings-release dates (8-K)", "SEC EDGAR",
         (S.get("fundamentalsAsOf") if M.get("c") else None), "each trading morning", dt.datetime.combine(want, dt.time(0, 0), NY))
+    DL = _load(site, "delayed.json") or {}
+    add("delayed", "Delayed prices", "Closing prices from the SEC's fails-to-deliver data, published twice a month", "SEC",
+        DL.get("asOf"), "twice a month, two to six weeks behind", now - dt.timedelta(days=50))
     E = _load(site, "etfs.json") or {}
     add("etfs", "ETF holdings", "What each ETF holds (Form N-PORT) and its score", "SEC", E.get("asOf"), "scores each trading morning; holdings quarterly",
         dt.datetime.combine(sess, dt.time(0, 0), NY))

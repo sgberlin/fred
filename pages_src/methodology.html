@@ -3,7 +3,7 @@ desc: The Keel Score adds up six company checks from SEC filings. Every point, e
 nav: methodology
 
 <main id="main" class="wrap doc">
-<nav class="toc" aria-label="On this page"><a href="#score">The score</a><a href="#prices">Why no prices</a><a href="#company">Company checks</a><a href="#chart">Chart checks</a><a href="#ratings">Ratings</a><a href="#grades">Grades and weights</a><a href="#extra">Also on each stock</a><a href="#data">Data and timing</a><a href="#limits">Limits</a></nav>
+<nav class="toc" aria-label="On this page"><a href="#score">The score</a><a href="#prices">Why no live prices</a><a href="#delayed">Delayed prices</a><a href="#company">Company checks</a><a href="#chart">Chart checks</a><a href="#ratings">Ratings</a><a href="#grades">Grades and weights</a><a href="#extra">Also on each stock</a><a href="#data">Data and timing</a><a href="#limits">Limits</a></nav>
 <article>
 <span class="eyebrow">Methodology</span>
 <h1 class="serif">How the Keel Score works</h1>
@@ -11,11 +11,15 @@ nav: methodology
 
 <h2 id="score">The score in one sentence</h2>
 <p>The Keel Score is the sum of points from six company checks, read from each company's latest annual SEC filing. A stock passing everything scores +19; one failing everything scores −15. Nothing is adjusted by hand, and no company can pay for coverage or a better score.</p>
-<h2 id="prices">Why Keel shows no prices</h2>
-<p>Keel uses only information that is in the public domain or free to republish: SEC filings, government data and openly licensed sources. Every source of daily US stock prices that can be shown on a public site is paid, so since December 13, 2026, Keel shows no prices, market values or chart checks, and the score leaves out the two parts that need a price: the valuation check and the fourteen chart checks. Scores from before that date included them, so they aren't directly comparable with today's, and the <a href="app#record">track record</a>, which measures price moves, is paused. Companies are sized by annual sales from their filings instead of market value.</p>
+<h2 id="prices">Why Keel shows no live prices</h2>
+<p>Keel uses only information that is in the public domain or free to republish: SEC filings, government data and openly licensed sources. Every source of daily US stock prices that can be shown on a public site is paid, so since December 13, 2026, Keel shows no live prices or chart checks, and the score leaves out the two parts that need a price: the valuation check and the fourteen chart checks. Scores from before that date included them, so they aren't directly comparable with today's, and the <a href="app#record">track record</a>, which measures price moves, is paused. Companies are ranked by annual sales from their filings. The only free closing prices, the SEC's, come out weeks late; Keel shows them as <a href="#delayed">delayed prices</a>.</p>
 <div class="callout">Every stock page shows each check, the number behind it and the points it earned, so you can see exactly why a stock is rated the way it is.</div>
 
-<h2 id="company">Seven company checks, from SEC filings</h2>
+<h2 id="delayed">Delayed prices from the SEC</h2>
+<p>The one public-domain record of US closing prices is the SEC's <a href="https://www.sec.gov/data-research/sec-markets-data/fails-deliver-data" target="_blank" rel="noopener">fails-to-deliver data</a>. For every stock with any failed delivery on a settlement date, it lists the stock's closing price the day before. Most stocks appear several times a month. The SEC publishes it twice a month (the first half of a month at the end of that month, the second half around the 15th of the next), so these prices run two to six weeks behind.</p>
+<p>Keel shows the latest of these closes on each stock, with its change over about 1, 3 and 12 months, and an approximate market value (the close times the shares outstanding on the company's latest SEC cover page; left out for foreign companies, whose US shares often stand for several of their own). The market map is sized and colored from them. The prices aren't adjusted for splits, so a change that looks like a split is left out. They are not part of the Keel Score.</p>
+
+<h2 id="company">Company checks, from SEC filings</h2>
 <p>Figures come from the financial data companies file with the SEC (XBRL), comparing the latest fiscal year with the year before. A stock needs at least five of the six to be scored.</p>
 <div class="tw"><table>
 <thead><tr><th>Check</th><th>What it measures</th><th>Points</th></tr></thead>
@@ -31,7 +35,7 @@ nav: methodology
 <p>Companies that report in another currency or under international rules are read from their own SEC data. Growth, margins and debt are ratios, so currency doesn't matter; for the P/E, profits are converted to dollars at the European Central Bank's daily rate.</p>
 
 <h2 id="chart">Fourteen chart checks, from daily prices (paused)</h2>
-<p>These checks need daily prices, so they are <a href="#prices">left out of the score while Keel shows no prices</a>. When they return: each check passes or fails. Chart points are the number passed minus 7, so they run from −7 to +7. Ten or more passing is labeled "Trending up"; four or fewer is "Trending down".</p>
+<p>These checks need daily prices, so they are <a href="#prices">left out of the score while Keel has no daily price source</a>. When they return: each check passes or fails. Chart points are the number passed minus 7, so they run from −7 to +7. Ten or more passing is labeled "Trending up"; four or fewer is "Trending down".</p>
 <ol>
 <li>Above its 20-day average</li><li>Above its 50-day average</li><li>Above its 200-day average</li><li>20-day average above the 50-day</li><li>50-day average above the 200-day</li><li>200-day average rising</li><li>50-day average rising</li><li>Within 15% of its 52-week high</li><li>At least 30% above its 52-week low</li><li>Up over 3 months</li><li>Up over 6 months</li><li>Beating the S&amp;P 500 over 6 months</li><li>Healthy momentum (RSI between 40 and 75)</li><li>More volume on up days than down days</li>
 </ol>
@@ -49,7 +53,7 @@ nav: methodology
 <p>In the rankings you can weight each group from 0 to 2× and add <b>insider buying</b>: open-market purchases by officers and directors in the last 30 days, from SEC Form 4, worth up to 3 points. Every stock is then re-scored and re-ranked in your browser. The published Keel Score always uses equal weights and leaves insider buying out.</p>
 
 <h2 id="lenses">Keel's lenses and the Proving Ground</h2>
-<p class="callout">While Keel shows no prices (<a href="#prices">why</a>), the parts below that need a price are paused: the price side of Tipping Point, Price Promise, Credit Mirror, Macro Fingerprint and the 6-month return. Fault Lines, Insider Conviction, the filing changes and the Cycle Compass work from filings and government data alone.</p>
+<p class="callout">While Keel has no daily price source (<a href="#prices">why</a>), the parts below that need a price are paused: the price side of Tipping Point, Price Promise, Credit Mirror, Macro Fingerprint and the 6-month return. Fault Lines, Insider Conviction, the filing changes and the Cycle Compass work from filings and government data alone.</p>
 <p>Beside the score, Keel reads every stock through its own lenses. Each one joins a sound piece of published research that most investing sites leave unused with live data on the economy and markets, then turns the answer into one plain sentence. The theories are public; how Keel combines them, sets their thresholds and reads them against today's economy is Keel's own approach.</p>
 <ul>
 <li><b>Tipping Point</b>: exactly what would move a stock to its next rating, check by check, and the price that would do it.</li>

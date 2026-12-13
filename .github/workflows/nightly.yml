@@ -76,7 +76,7 @@ jobs:
             # Not kept since Dec 13, 2026 (built from Nasdaq, FINRA or CoinGecko data, which can't be republished, or
             # needing daily prices): history, spark, crypto, shorts, lenses, prox, credit and fingerprint files.
             # Not being restored, they disappear from the live site with the next publish.
-            printf '%s\n' fundamentals.json secmeta.json insiders.json foreign.json track.json scorehist.json \
+            printf '%s\n' fundamentals.json secmeta.json secpx.json delayed.json insiders.json foreign.json track.json scorehist.json \
               fx.json scores.json live.json today.json economy.json attention.json wikimap.json feeds.json \
               funds.json dividends.json etfs.json etf_holdings.json social_state.json \
               redflags.json macro.json insider_hist.json insider_sig.json parthist.json chksnap.json compass.json cycle.json logos.tar > /tmp/keep.txt
@@ -155,6 +155,8 @@ jobs:
           python etfs.py site || echo "ETFs skipped this run"
           # analysts' estimates (outlook.py) and Surprise Drift (surprise.py) are off since Dec 13, 2026: the forecasts came
           # from Nasdaq, whose terms don't allow republishing. Turn them back on only with a licensed estimates source.
+          # delayed closing prices from the SEC's fails-to-deliver data (public domain; two to six weeks behind)
+          if [ "${{ steps.mode.outputs.mode }}" = "full" ] || [ ! -f site/delayed.json ]; then SEC_USER_AGENT="${{ vars.SEC_USER_AGENT }}" python secprices.py site || echo "SEC prices skipped this run"; fi
           # red flags from the filings (Sloan, Beneish, Altman, Piotroski...): each morning, from the SEC's XBRL frames
           if [ "${{ steps.mode.outputs.mode }}" = "full" ] || [ ! -f site/redflags.json ]; then SEC_USER_AGENT="${{ vars.SEC_USER_AGENT }}" python redflags.py site || echo "red flags skipped this run"; fi
           python stats.py site || echo "statistics skipped this run"

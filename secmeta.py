@@ -69,8 +69,12 @@ def parse(sub):
             d = r["filingDate"][i]
             if not ed or ed[-1][0] != d:
                 ed.append([d, _when(r["acceptanceDateTime"][i])])
+    # foreign private issuers file 20-F/40-F annual reports and 6-K; their US shares are often ADSs worth several
+    # ordinary shares, so the cover-page share count can't be multiplied by the US price
+    forms = set(r.get("form") or [])
+    fpi = bool(forms & {"20-F", "20-F/A", "40-F", "40-F/A", "6-K"})
     return {"sic": sub.get("sic") or "", "ind": sub.get("sicDescription") or "", "name": sub.get("name") or "",
-            "fye": sub.get("fiscalYearEnd") or "", "ed": ed[:12]}
+            "fye": sub.get("fiscalYearEnd") or "", "ed": ed[:12], "fpi": fpi}
 
 def update(M, ciks, fresh=(), seconds=None, log=print):
     """Read the SEC company record for new companies first, then those with a new filing (fresh), then the
@@ -79,7 +83,8 @@ def update(M, ciks, fresh=(), seconds=None, log=print):
     C = M.setdefault("c", {})
     today = dt.date.today()
     stale = (today - dt.timedelta(days=30)).isoformat()
-    order = [c for c in ciks if str(c) not in C] + [c for c in fresh if str(c) in C] + \
+    order = [c for c in ciks if str(c) not in C] + [c for c in ciks if str(c) in C and "fpi" not in C[str(c)]] + \
+            [c for c in fresh if str(c) in C] + \
             sorted((c for c in ciks if str(c) in C and C[str(c)].get("at", "") < stale), key=lambda c: C[str(c)].get("at", ""))
     t0, n, seen = time.time(), 0, set()
     for cik in order:
