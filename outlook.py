@@ -116,7 +116,9 @@ def update(site, seconds):
     V = {t: v for t, v in V.items() if t in live and (v.get("d") or "") >= cutoff}
     # most in need first: never fetched, then oldest; larger companies first within a day
     order = sorted(rows, key=lambda r: ((V.get(r[0]) or {}).get("d") or "", -r[1]))
-    order = [r for r in order if (V.get(r[0]) or {}).get("d") != today]
+    # due: not checked today, or still missing the report dates / analysts' range (added Dec 13, 2026)
+    lacks = lambda v: any(len(x) < 5 for x in v.get("s") or []) or (v.get("y") and "fc" not in v)
+    order = [r for r in order if (V.get(r[0]) or {}).get("d") != today or lacks(V.get(r[0]) or {})]
 
     def job(r):
         t, cap, nxt = r
