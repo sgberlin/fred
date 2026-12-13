@@ -394,6 +394,8 @@ table.gr{width:100%;border-collapse:collapse;font-size:14px}table.gr th{text-ali
 .guide b{font-size:15px}.guide p{margin:2px 0 0;font-size:13.5px;color:var(--soft)}.gnum{font:600 22px/1 var(--serif,serif);color:var(--brand-ink,#e7b44c);min-width:34px}.gnum span{font-size:13px;color:var(--mut)}
 .gact{display:flex;gap:6px;align-items:center;flex:none}.gact .btnp{min-height:var(--h-ctl);padding:0 16px}.gact .x{width:32px;height:32px;border:0;background:none;color:var(--mut);cursor:pointer;font-size:15px}
 @media(max-width:760px){.guide{flex-wrap:wrap;gap:6px 10px;align-items:flex-start;position:relative}.gnum{font-size:15px;min-width:0;padding-top:2px}.guide>div:nth-child(2){padding-right:28px}.gact{width:100%;justify-content:flex-end}.gact .x{position:absolute;top:6px;right:6px}}
+/* reserve the market box while it loads, so the page below doesn't jump */
+#wx:empty{min-height:199px}@media(min-width:701px){#wx:empty{min-height:484px}}@media(min-width:1201px){#wx:empty{min-height:311px}}
 .wxmore{display:none}
 .mapbar{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;min-height:28px;padding:0 4px 8px;font-size:13.5px}
 .mapsec{position:absolute;left:2px;right:2px;top:0;height:18px;padding:1px 3px;border:0;background:none;text-align:left;font-size:11px;font-weight:700;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:zoom-in}

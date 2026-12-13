@@ -63,3 +63,5 @@ footer a{text-decoration:none}
 .sh-r{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 56px),transparent)}
 .sh-l{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 56px),transparent)}
 .sh-l.sh-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 56px,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(to right,transparent,#000 56px,#000 calc(100% - 56px),transparent)}
+/* links inside running text: bold as well as coloured, so they stand out without colour alone (no underlines, by design) */
+p a:not([class]),.fine a,.fbase a,.lede a{font-weight:600}

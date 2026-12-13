@@ -66,7 +66,7 @@
     if (s.passed != null) why.push(`${s.passed} of 14 chart checks pass`);
     if (s.pts) { const best = GN.map((g, i) => [g, s.pts[i]]).filter(x => x[1] != null).sort((a, b) => b[1] - a[1]);
       if (best.length) { const [g, v] = best[0]; if (v > 0) why.push(`Strongest: ${g.toLowerCase()} (+${v} points)`); const w = best.at(-1); if (w[1] < 0) why.push(`Weakest: ${w[0].toLowerCase()} (${score(w[1])} points)`); } }
-    $("dcard").innerHTML = `<div class="sc">${logo(t, s, 44)}<div><h3>${esc(s.n)}</h3><p class="num" style="font-size:14px"><b>${px(s.px)}</b> <span class="${cls(s.chg)}">${pct(s.chg)}</span> <span class="mut">· ${esc(t)}${s.s ? " · " + esc(s.s) : ""}</span></p></div>${ring(s)}</div>
+    $("dcard").innerHTML = `<div class="sc">${logo(t, s, 44)}<div><h2 class="h3">${esc(s.n)}</h2><p class="num" style="font-size:14px"><b>${px(s.px)}</b> <span class="${cls(s.chg)}">${pct(s.chg)}</span> <span class="mut">· ${esc(t)}${s.s ? " · " + esc(s.s) : ""}</span></p></div>${ring(s)}</div>
       <p style="margin:12px 0 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="rt ${RCLS[s.rating]}">${esc(s.rating)}</span><span class="mut" style="font-size:14px">Ranks <b style="color:var(--ink)">${ord(s.rank)}</b> of ${fmt(H.total)} · ${esc(s.rating)} means the ${RHELP[s.rating]}</span></p>
       <div class="grades" style="margin-top:12px">${GN.map((g, i) => { const x = (s.g || "-----")[i]; return `<div><b class="g${x}">${x === "-" ? "–" : x}</b><span>${g}</span></div>`; }).join("")}</div>
       <ul class="why" style="margin-top:12px">${why.map(w => `<li><span class="mut">›</span>${esc(w)}</li>`).join("")}</ul>
