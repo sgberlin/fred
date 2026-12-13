@@ -128,7 +128,8 @@ def update(site, seconds):
         rec = dict(m, d=today) if m else {"d": today}
         # surprises change only when a company reports: re-read monthly or once a report has passed
         last_s = old.get("sd") or ""
-        if m and (not last_s or last_s < (dt.date.today() - dt.timedelta(days=30)).isoformat() or (nxt and last_s < nxt <= today)):
+        no_dates = any(len(x) < 5 for x in old.get("s") or [])   # stored before report dates were kept: read again once
+        if m and (no_dates or not last_s or last_s < (dt.date.today() - dt.timedelta(days=30)).isoformat() or (nxt and last_s < nxt <= today)):
             s = surprises(sym, deadline)
             if s is not None:
                 rec["s"], rec["sd"] = s, today
