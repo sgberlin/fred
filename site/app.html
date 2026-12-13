@@ -363,6 +363,11 @@ footer a{color:var(--soft);text-decoration:none}footer a:hover{color:var(--ink)}
 
 
 .kread{margin:16px 0 0;padding:12px 16px;border:1px solid var(--line);border-left:3px solid var(--brand);border-radius:12px;background:var(--card);font-size:15px;line-height:1.5;text-wrap:pretty}.kread b{display:block;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--brand-ink);margin-bottom:2px}
+.memback{display:inline-flex;align-items:center;min-height:36px;margin:2px 0 6px;color:var(--brand-ink);font-weight:600;font-size:14px;text-decoration:none}
+.memtiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}.memtiles .big{font-size:30px}
+.memtiles .panel{display:grid;align-content:start;gap:2px}
+@media(max-width:800px){.memtiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.memtiles .big{font-size:26px}.memtiles .panel{padding:12px 14px}}
+.memq{flex:1 1 200px;max-width:320px;min-height:var(--h-ctl);border:1px solid var(--line2);border-radius:var(--r-ctl);background:var(--card);color:var(--ink);padding:0 14px;font:inherit;font-size:14px}
 .wxmore{display:none}
 .mapbar{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;min-height:28px;padding:0 4px 8px;font-size:13.5px}
 .mapsec{position:absolute;left:2px;right:2px;top:0;height:18px;padding:1px 3px;border:0;background:none;text-align:left;font-size:11px;font-weight:700;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:zoom-in}
@@ -1469,7 +1474,7 @@ function paperTrade(side){
 }
 
 // ===================== account: sign-in, Pro, invites, syncing across devices =====================
-var ME=null, APIOK=null, HQ=new URLSearchParams(), SYNCT=null, SYNCING=false;   // var: read by store.set and route before this line runs
+var ME=null, MEDONE=false, APIOK=null, HQ=new URLSearchParams(), SYNCT=null, SYNCING=false;   // var: read by store.set and route before this line runs
 const isPro = () => !!ME && ME.plan==="pro";
 const acctAPI = (p,b,m) => window.KeelAPI ? window.KeelAPI.api(p,b,m) : Promise.reject(Object.assign(new Error("offline"),{code:"noapi"}));
 const dateLong = t => new Date(t*1000).toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"});
@@ -1479,8 +1484,8 @@ async function loadMe(){
   catch(e){ if(e.code==="noapi"||e.code==="noconfig"){ APIOK=false; ME=null; } }
   store.set("me", ME?{email:ME.email,plan:ME.plan}:null);
   if(!isPro()&&CMP.length>4){ CMP=CMP.slice(-4); store.set("cmp",CMP); }
-  drawAcct(); if(ME) pullData();
-  const h=(location.hash||"").split("?")[0]; if(h==="#account") renderAccount(); else if(h==="#rankings"||h===""||h==="#scanner") { if($("watch")) $("watch").innerHTML=watchPanel(); }
+  MEDONE=true; drawAcct(); if(ME) pullData();
+  const h=(location.hash||"").split("?")[0]; if(h==="#account") renderAccount(); else if(h==="#members") renderMembers(); else if(h==="#rankings"||h===""||h==="#scanner") { if($("watch")) $("watch").innerHTML=watchPanel(); }
   return ME;
 }
 // what an account keeps: watchlist, paper portfolio, saved screens
@@ -1535,7 +1540,7 @@ function renderAccount(){
   const planLine = paid ? (M.cancelAtEnd?`Keel Pro ends on <b>${dateLong(M.periodEnd)}</b>. You won't be charged again.`:M.status==="past_due"?`Your last payment didn't go through. Update your card in Manage billing to keep Pro.`:M.status==="trialing"&&M.periodEnd?`Keel Pro, ${M.interval==="month"?"monthly":"yearly"}. Free until <b>${dateLong(M.periodEnd)}</b>, then billing starts.`:`Keel Pro, ${M.amount?`$${M.amount} a ${M.interval==="month"?"month":"year"}`:M.interval==="month"?"monthly":"yearly"}. Renews automatically on <b>${dateLong(M.periodEnd)}</b>. Cancel anytime in Manage billing.`)
     : M.proUntil ? `Free Pro until <b>${dateLong(M.proUntil)}</b>. Subscribe to keep it; billing starts only when your free time ends.` : `Free account. Alerts on up to ${M.limits.alerts} stocks.`;
   const bill = sessionStorage.getItem("keel-bill")==="month"?"month":"year";
-  const adminBtn = M.admin ? `<a class="btn2" href="admin" style="text-decoration:none">Members dashboard</a>` : "";
+  const adminBtn = M.admin ? `<a class="btn2" href="#members" style="text-decoration:none">Members</a>` : "";
   const planBtns = paid ? `<button class="btn2" data-acct="portal">Manage billing</button>${adminBtn}`
     : `${M.canTrial?`<button class="btnp" data-acct="trial">Start 14-day free trial</button>`:""}<button class="${M.canTrial?"btn2":"btnp"}" data-acct="checkout" data-bill="year">Subscribe · $${(M.prices||{}).founding||(M.prices||{}).year||129}/year${(M.prices||{}).founding?" (founding price)":""}</button><button class="btn2" data-acct="checkout" data-bill="month">$${(M.prices||{}).month||15}/month</button>${adminBtn}`;
   const scr = store.get("screens",[]);
@@ -1847,11 +1852,63 @@ async function pollRelay(){
 }
 
 // ===================== routing, live, events =====================
-const VIEWS = {etfs:renderEtfs,watchlist:renderWatchlist,account:renderAccount,rankings:renderScanner,scanner:renderScanner,today:renderToday,economy:renderEconomy,record:renderRecord,portfolio:renderPortfolio,map:renderMap,crypto:renderCrypto,earnings:renderEarnings,how:renderHow,sources:renderAbout,terms:renderAbout,privacy:renderAbout,support:renderAbout,compare:renderCompare,paper:renderPaper};
+// ===================== Members (owner only) =====================
+// Every account, free or paying. /api/admin answers only for the owner's account; the view lives inside the app so it
+// keeps the same header, menu, tab bar and theme.
+let MEM=null, memF="all", memQ="", memSort="joined", memDir=-1;
+async function renderMembers(){
+  const v=$("view"), back=`<a class="memback" href="#account">‹ Your account</a>`;
+  if(!ME&&!MEDONE&&STANDALONE){ v.innerHTML=`${back}<p class="empty" style="padding:30px 0">Loading…</p>`; return; }   // still checking who's signed in; loadMe() draws this again
+  if(!ME){ v.innerHTML=`${back}<div class="box panel" style="max-width:560px;margin-top:10px"><p style="margin:0 0 12px">Sign in with your owner account to see the members list.</p><a class="btnp" href="#account" style="text-decoration:none">Sign in</a></div>`; return; }
+  if(!ME.admin){ v.innerHTML=`${back}<p class="empty" style="padding:30px 0">This page is only for the site owner.</p>`; return; }
+  if(!MEM){ v.innerHTML=`${back}<p class="empty" style="padding:30px 0">Loading members…</p>`;
+    try{ MEM=await acctAPI("admin"); }catch(e){ v.innerHTML=`${back}<p class="empty" style="padding:30px 0">Couldn't load the members list. Please try again.</p>`; return; }
+    if(location.hash.split("?")[0]!=="#members") return; }
+  drawMembers();
+}
+function drawMembers(){
+  const D=MEM, s=D.summary, money=n=>"$"+(Math.round(n*100)/100).toLocaleString("en-US",{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
+  const fmtD=t=>t?new Date(t*1000).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"America/New_York"}):"";
+  const since=t=>{ if(!t) return "never"; const m=(Date.now()/1000-t)/60; return m<60?"just now":m<1440?Math.round(m/60)+"h ago":Math.round(m/1440)+"d ago"; };
+  const plan=u=>{ if(u.kind==="paying"){ const per=u.interval==="month"?"month":"year"; let h=`<span class="rt r-flag" style="font-size:12px">Pro ${u.amount!=null?money(u.amount):""}/${per}</span>`;
+      if(u.amount!=null&&Math.round(u.amount)===79&&per==="year") h+=` <span class="mut" style="font-size:12px">founding</span>`;
+      if(u.status==="past_due") h+=` <span class="dn" style="font-size:12px">payment failed</span>`; if(u.cancelling) h+=` <span class="dn" style="font-size:12px">cancels ${fmtD(u.periodEnd)}</span>`; return h; }
+    if(u.kind==="trial") return `<span class="rt" style="font-size:12px">Trial to ${fmtD(u.proUntil)}</span>`; return `<span class="mut">Free</span>`; };
+  const rank=u=>u.kind==="paying"?3:u.kind==="trial"?2:1;
+  const COLS=[["email","Email",u=>esc(u.email),u=>u.email],["plan","Plan",plan,rank],["joined","Joined",u=>fmtD(u.joined),u=>u.joined],["lastActive","Last active",u=>since(u.lastActive),u=>u.lastActive],
+    ["watch","Watchlist",u=>u.watch||"",u=>u.watch,1],["devices","Devices",u=>u.devices||"",u=>u.devices,1],["invited","Invited",u=>u.invited||"",u=>u.invited,1],
+    ["emails","Emails",u=>[u.monday?"Monday":"",u.alerts?"alerts":""].filter(Boolean).join(", ")||'<span class="mut">none</span>',u=>(u.monday?2:0)+(u.alerts?1:0)],
+    ["list","Pro list",u=>u.waitlist?"yes":"",u=>u.waitlist?1:0],["stripe","Stripe",u=>u.stripe?`<a href="https://dashboard.stripe.com/customers/${encodeURIComponent(u.stripe)}" target="_blank" rel="noopener" style="color:var(--brand-ink);text-decoration:none">open</a>`:"",u=>u.stripe?1:0]];
+  const FILT=[["all","All"],["paying","Paying"],["trial","Trial"],["free","Free"],["waitlist","Pro list"],["cancelling","Cancelling"]];
+  let rows=D.users.filter(u=>memF==="all"||(memF==="waitlist"?u.waitlist:memF==="cancelling"?u.cancelling:u.kind===memF));
+  if(memQ) rows=rows.filter(u=>u.email.toLowerCase().includes(memQ));
+  const c=COLS.find(c=>c[0]===memSort); rows.sort((a,b)=>{ const x=c[3](a),y=c[3](b); return (x>y?1:x<y?-1:0)*memDir; });
+  const tiles=[[s.total,"Accounts"],[s.paying,"Paying",`${s.monthly} monthly · ${s.yearly} yearly${s.founding?` · ${s.founding} founding`:""}${s.cancelling?` · ${s.cancelling} cancelling`:""}${s.pastDue?` · ${s.pastDue} failed`:""}`],[money(s.mrr),"Monthly revenue","MRR"],[s.trial,"On a free trial"],
+    [s.free,"Free accounts"],[s.waitlist,"On the Pro list"],[s.new7,"New this week",`${s.new30} in 30 days`],[s.active7,"Active this week","signed in or used Keel"]];
+  $("view").innerHTML=`<a class="memback" href="#account">‹ Your account</a>
+   <div class="intro"><div><h1 class="serif">Members</h1><p>Every Keel account, free or paying. Private: only your account can open this page.</p></div>
+    <div style="display:flex;gap:8px"><button class="btn2" id="memcsv">Download CSV</button><button class="btn2" id="memreload">Refresh</button></div></div>
+   <div class="memtiles">${tiles.map(t=>`<div class="box panel"><span class="lab">${t[1]}</span><div class="serif big num">${t[0]}</div>${t[2]?`<span class="mut" style="font-size:12.5px">${t[2]}</span>`:""}</div>`).join("")}</div>
+   <div class="bar" style="margin:0 0 10px">${FILT.map(f=>`<button class="pill" data-memf="${f[0]}" aria-pressed="${memF===f[0]}">${f[1]}</button>`).join("")}
+    <input id="memq" class="memq" type="search" placeholder="Search email" aria-label="Search email" value="${esc(memQ)}"><span class="mut" style="font-size:13px">${rows.length} shown</span></div>
+   <div class="tbl"><table><thead><tr>${COLS.map(c=>`<th${c[4]?' class="n"':""}${c[0]===memSort?` aria-sort="${memDir<0?"descending":"ascending"}"`:""}><button data-memsort="${c[0]}">${c[1]}${c[0]===memSort?(memDir<0?" ↓":" ↑"):""}</button></th>`).join("")}</tr></thead>
+    <tbody>${rows.map(u=>`<tr style="cursor:default">${COLS.map(c=>`<td${c[4]?' class="n num"':""}>${c[2](u)}</td>`).join("")}</tr>`).join("")||`<tr><td colspan="${COLS.length}" class="mut">No accounts match.</td></tr>`}</tbody></table></div>
+   <p class="mut" style="font-size:12.5px;margin-top:10px">Pro ${D.proOpen?"is open":"is not open yet"}${D.announced?"":" (not announced yet)"}${D.foundingUntil?` · founding price until ${new Date(D.foundingUntil+"T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"})}`:""}. MRR counts yearly plans as a twelfth a month. Updated ${new Date(D.asOf*1000).toLocaleString("en-US",{timeZone:"America/New_York",dateStyle:"medium",timeStyle:"short"})} New York time. Please don't share this list.</p>`;
+  document.querySelectorAll("[data-memf]").forEach(b=>b.onclick=()=>{ memF=b.dataset.memf; drawMembers(); });
+  document.querySelectorAll("[data-memsort]").forEach(b=>b.onclick=()=>{ const k=b.dataset.memsort; memDir=k===memSort?-memDir:(k==="email"?1:-1); memSort=k; drawMembers(); });
+  const q=$("memq"); q.oninput=()=>{ memQ=q.value.trim().toLowerCase(); const pos=q.selectionStart; drawMembers(); const n=$("memq"); n.focus(); n.setSelectionRange(pos,pos); };
+  $("memreload").onclick=()=>{ MEM=null; renderMembers(); };
+  $("memcsv").onclick=()=>{
+    const head=["email","plan","price","billing","status","cancelling","period_end","trial_until","joined","last_active","watchlist","devices","invited","monday_email","alerts","pro_list"], iso=t=>t?new Date(t*1000).toISOString().slice(0,10):"";
+    const lines=[head.join(",")].concat(D.users.map(u=>[u.email,u.kind,u.amount??"",u.interval,u.status,u.cancelling,iso(u.periodEnd),iso(u.proUntil),iso(u.joined),iso(u.lastActive),u.watch,u.devices,u.invited,u.monday,u.alerts,u.waitlist]
+      .map(x=>{ x=String(x??""); if(/^[=+\-@]/.test(x)) x="'"+x; return /[",\n]/.test(x)?`"${x.replace(/"/g,'""')}"`:x; }).join(",")));
+    const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"})); a.download=`keel-members-${new Date().toISOString().slice(0,10)}.csv`; a.click(); };
+}
+const VIEWS = {members:renderMembers,etfs:renderEtfs,watchlist:renderWatchlist,account:renderAccount,rankings:renderScanner,scanner:renderScanner,today:renderToday,economy:renderEconomy,record:renderRecord,portfolio:renderPortfolio,map:renderMap,crypto:renderCrypto,earnings:renderEarnings,how:renderHow,sources:renderAbout,terms:renderAbout,privacy:renderAbout,support:renderAbout,compare:renderCompare,paper:renderPaper};
 function route(){ let h=(location.hash||"#rankings").slice(1); HQ=new URLSearchParams(h.includes("?")?h.slice(h.indexOf("?")+1):""); h=h.split("?")[0]; if(h==="scanner") h="rankings"; const v=VIEWS[h]?h:"rankings";
   const navv = v==="paper"?"portfolio":v==="compare"?"rankings":v;
   document.querySelectorAll("header nav a").forEach(a=>a.setAttribute("aria-current", a.getAttribute("href")==="#"+navv?"page":"false"));
-  $("acct")?.setAttribute("aria-current", v==="account"?"page":"false");
+  $("acct")?.setAttribute("aria-current", v==="account"||v==="members"?"page":"false");
   markTabs(v); if(typeof closeMore==="function") closeMore();
   drawTray();
   VIEWS[v](); }
