@@ -241,7 +241,8 @@ try {
         $p = $rd('prox.json'); $o = $rd('outlook.json');
         $L = is_file("$site/lenses.json") ? json_decode((string)file_get_contents("$site/lenses.json"), true) : null;
         out(['ok' => true, 't' => $t, 'checks' => $p[6] ?? [], 'flags' => $rd('redflags.json'), 'surprises' => $o['s'] ?? [],
-             'lens' => $L['v'][$t] ?? null, 'lensMarket' => $L['m'] ?? null, 'insider' => $rd('insider_sig.json')]);
+             'lens' => $L['v'][$t] ?? null, 'lensMarket' => $L['m'] ?? null, 'insider' => $rd('insider_sig.json'),
+             'credit' => $rd('credit.json'), 'creditMarket' => (is_file("$site/credit.json") ? (json_decode((string)file_get_contents("$site/credit.json"), true)['m'] ?? null) : null)]);
     }
 
     // "Tell me when Pro opens" for someone already signed in

@@ -803,6 +803,7 @@ async function openStock(t){
    <div class="dsec" id="dflags"></div>
    <div class="dsec" id="dlens"></div>
    <div class="dsec" id="disig"></div>
+   <div class="dsec" id="dcredit"></div>
    <div class="dsec" id="dstyle">${styleSection(t)}</div>
    <div class="dsec" id="dout"><h3>What analysts expect</h3><p class="empty">Loading…</p></div>
    <div class="dsec" id="dval"><h3>Valuation</h3><p class="empty">Loading…</p></div>
@@ -881,7 +882,7 @@ async function fillProx(t){
     const ck=P&&P.checks;
     const pro = ck&&ck.length ? `<div class="box boxlist" style="margin-top:8px"><ul class="list">${ck.map(([i,val,ua,up_,da,dn])=>`<li><span style="flex:1"><b>${PROXN[i]}</b> <span class="num">${v(val,i)}</span><br><span class="mut" style="font-size:13px">${ua!=null?`${low(i)?"At or below":"At or above"} ${v(ua,i)} adds ${pl(up_)}`:"Already at its best step"}${da!=null?`; ${low(i)?"above":"below"} ${v(da,i)} takes away ${pl(dn)}`:""}.</span></span></li>`).join("")}</ul></div>`
       : proLink("Check by check, the values that add or take away a point at the next filing, and alerts when a stock you follow is about to change rating");
-    el.innerHTML=`<h3>What would change this rating <small>at today's numbers${custom()?", standard weights":""}</small></h3><div class="box boxlist"><ul class="list">${li.map(x=>`<li><span>${x}</span></li>`).join("")}</ul></div>${pro}
+    el.innerHTML=`<h3>Tipping Point <small>what would change this rating · at today's numbers${custom()?", standard weights":""}</small></h3><div class="box boxlist"><ul class="list">${li.map(x=>`<li><span>${x}</span></li>`).join("")}</ul></div>${pro}
       <p class="mut" style="font-size:12px;margin:6px 0 0">Holds each company's filings, its moving averages and 52-week range, and today's rating cut-offs as they are.</p>`;
   } else el.remove();
   if(fl&&j.f){
@@ -897,7 +898,7 @@ async function fillProx(t){
         debtdue:D.due?`Debt due within a year $${fmt(D.due[0])}M against $${fmt(D.due[1])}M of cash and short-term investments.`:"No debt due within a year reported."}[k];
       return `<li><span class="${on?"dn":"up"}" aria-label="${on?"flag":"no flag"}">${on?"⚑":"✓"}</span><span style="flex:1"><b>${FLAGT.find(x=>x[0]===k)[1]}</b><br><span class="mut" style="font-size:13px">${txt}</span></span></li>`; };
     const lead=`<li><span>${f.n?`<b>${f.n} of ${ran.length}</b> warning tests raise a flag.`:`<b>None</b> of the ${ran.length} warning tests raises a flag.`}${f.fs!=null?` Financial strength (Piotroski): <b>${f.fs} of 9</b>.`:""}</span></li>`;
-    fl.innerHTML=`<h3>Red flags from the filings <small>year ended ${fy} · <a href="${link}" target="_blank" rel="noopener" style="color:var(--brand-ink);text-decoration:none">SEC filing</a> · not part of the score</small></h3>
+    fl.innerHTML=`<h3>Fault Lines <small>red flags from the filings · year ended ${fy} · <a href="${link}" target="_blank" rel="noopener" style="color:var(--brand-ink);text-decoration:none">SEC filing</a> · not part of the score</small></h3>
       <div class="box boxlist"><ul class="list">${lead}${D?ran.map(([k])=>line(k)).join(""):""}</ul></div>${D?`<p class="mut" style="font-size:12px;margin:6px 0 0">A flag is a reason to look closer, not a verdict.</p>`:proLink("Which tests flag, the numbers behind each and what they mean")}`;
   } else fl?.remove();
   // what the price assumes and interest-rate sensitivity (lenses.py)
@@ -915,7 +916,7 @@ async function fillProx(t){
         <li><span style="flex:1"><b>Discount rate</b> <span class="num">${L.r.toFixed(2)}%</span><br><span class="mut" style="font-size:13px">10-year Treasury ${LM?LM.rf:""}% + beta ${L.beta.toFixed(2)} × ${LM?LM.erp:5}% equity risk premium. Free-cash-flow yield ${L.fy.toFixed(1)}%.</span></span></li>
         <li><span style="flex:1"><b>If interest rates rise 1 point</b> <span class="num dn">about −${L.rate.toFixed(1)}%</span><br><span class="mut" style="font-size:13px">Implied equity duration ${L.dur.toFixed(1)} years: the cash-flow-weighted average wait for its value. A model estimate, all else equal.</span></span></li></ul></div>`
       : proLink("The growth rate the price implies, the discount rate behind it and how much the value moves with each point of interest rates");
-    ln.innerHTML=`<h3>What the price assumes <small>at today's interest rates · not part of the score</small></h3><div class="box boxlist"><ul class="list">${li.map(x=>`<li><span>${x}</span></li>`).join("")}</ul></div>${pro}`;
+    ln.innerHTML=`<h3>Price Promise <small>what the price assumes · at today's interest rates · not part of the score</small></h3><div class="box boxlist"><ul class="list">${li.map(x=>`<li><span>${x}</span></li>`).join("")}</ul></div>${pro}`;
   } else ln?.remove();
   // insider signals (insider_hist.py): clusters, and opportunistic vs routine buyers (Cohen, Malloy & Pomorski 2012)
   const si=$("disig");
@@ -926,9 +927,23 @@ async function fillProx(t){
     const CL={opportunistic:["up","Opportunistic"],routine:["mut","Routine"],unclassified:["mut","Under 3 years of trading"],pending:["mut","History being read"]};
     const pro = D ? `<div class="box boxlist" style="margin-top:8px"><ul class="list">${D.buys.map(([d,nm,title,usd,c])=>`<li><span style="flex:1"><b>${esc(nm)}</b> <span class="mut">${esc(title)}</span><br><span class="mut" style="font-size:13px">${new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})} · $${fmt(usd)}</span></span><span class="${CL[c][0]}" style="font-size:13px;font-weight:600;text-align:right">${CL[c][1]}</span></li>`).join("")}</ul></div>`
       : proLink("Which purchases break the buyer's own pattern and which are routine");
-    si.innerHTML=`<h3>Insider signals <small>open-market purchases, last 90 days · not part of the score</small></h3><div class="box boxlist"><ul class="list">${li.map(x=>`<li><span>${x}</span></li>`).join("")}</ul></div>${pro}
+    si.innerHTML=`<h3>Insider Conviction <small>open-market purchases, last 90 days · not part of the score</small></h3><div class="box boxlist"><ul class="list">${li.map(x=>`<li><span>${x}</span></li>`).join("")}</ul></div>${pro}
       <p class="mut" style="font-size:12px;margin:6px 0 0">Routine buyers trade in the same month every year; purchases that break a buyer's pattern have historically carried more information (Cohen, Malloy and Pomorski, 2012).</p>`;
   } else si?.remove();
+  // Credit Mirror (credit.py): default risk read from the stock (Merton 1974; Bharath & Shumway 2008) against the junk-bond market
+  const cm=$("dcredit");
+  if(cm&&j.c){
+    const C=P&&P.credit, CM=P&&P.creditMarket;
+    const XT={"very low":"the stock market sees almost no chance of default in the next year","low":"a small chance of default in the next year, well below what junk bonds are priced for","below junk average":"more risk than a solid borrower, but less than the average junk-rated company is priced for today","above junk average":"more default risk than the average junk-rated company is priced for today: a reason to look closely at its debt","no debt":"no debt on its latest balance sheet, so nothing to default on"};
+    const pc=v=>v<0.01?"under 0.01%":v<1?v.toFixed(2)+"%":v>20?"above 20%":v.toFixed(1)+"%";   // the model ranks risk well but overstates exact odds for distressed companies
+    const pro = C ? (C.dd==null?"":`<div class="box boxlist" style="margin-top:8px"><ul class="list">
+        <li><span style="flex:1"><b>Distance to default</b> <span class="num">${C.dd.toFixed(1)}</span><br><span class="mut" style="font-size:13px">How many standard deviations the company's assets sit above its debt, a year out. Above 3 is comfortable; near 1 or below is fragile.</span></span></li>
+        <li><span style="flex:1"><b>One-year default probability</b> <span class="num ${j.c==="above junk average"?"dn":""}">${pc(C.pd)}</span><br><span class="mut" style="font-size:13px">Against ${CM?CM.hyPd.toFixed(1):"–"}% a year that junk bonds are priced for today (spread ${CM?CM.hy:"–"}% ÷ 60%)${C.vs!=null?`: ${C.vs<0.01?"a small fraction of":C.vs<1?`about ${Math.round(C.vs*100)}% of`:C.pd>20?"several times":`about ${C.vs.toFixed(1)}×`} the junk-bond rate`:""}.</span></span></li>
+        <li><span style="flex:1"><b>Inputs</b><br><span class="mut" style="font-size:13px">Debt that counts: $${fmt(Math.round(C.F/1e6))} million (due within a year + half the long-term debt) · debt ${C.lev}% of debt plus market value · stock volatility ${C.sE}% · past-year return ${C.mu>=0?"+":""}${C.mu}%.</span></span></li></ul></div>`)
+      : proLink("The distance to default, the one-year probability and how it compares with the junk-bond market");
+    cm.innerHTML=`<h3>Credit Mirror <small>default risk against the credit market · not part of the score</small></h3><div class="box boxlist"><ul class="list"><li><span>Default risk: <b>${esc(j.c)}</b>; ${XT[j.c]||""}.</span></li></ul></div>${pro}
+      <p class="mut" style="font-size:12px;margin:6px 0 0">The stock is read as an option on the company's assets (Merton, 1974; Bharath and Shumway, 2008). A model reading for ranking risk, not a forecast.</p>`;
+  } else cm?.remove();
 }
 async function fillValuation(t){
   await needStats(); const el=$("dval"); if(!el||OPEN!==t) return;

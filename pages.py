@@ -489,7 +489,7 @@ def flags_section(t):
     x = ((EXTRA.get("flags") or {}).get("v") or {}).get(t)
     if not x: return ""
     fy = datetime.fromisoformat(x["fy"]).strftime("%b %Y")
-    head = (f'<h2>Red flags from the filings <span class="mut" style="font-weight:400;font-size:13px">annual report for the year ended {e(fy)}, '
+    head = (f'<h2>Fault Lines: red flags from the filings <span class="mut" style="font-weight:400;font-size:13px">annual report for the year ended {e(fy)}, '
             f'<a href="{e(filing_url(x["cik"], x["src"]))}" target="_blank" rel="noopener">SEC filing</a> · not part of the score</span></h2>')
     n = len(x["flags"]); ran = [name for k, name, _ in FLAG_TESTS if k != "altman" or "z" in x]
     lead = (f'<b>{n} of {len(ran)}</b> warning tests raise a flag.' if n else f'<b>None</b> of the {len(ran)} warning tests raises a flag.')
@@ -512,7 +512,7 @@ def lens_lines(ln):
 def insider_section(t):
     s = ((EXTRA.get("isig") or {}).get("v") or {}).get(t)
     if not s: return ""
-    head = '<h2>Insider signals <span class="mut" style="font-weight:400;font-size:13px">open-market purchases, last 90 days (SEC Form 4) · not part of the score</span></h2>'
+    head = '<h2>Insider Conviction: insider signals <span class="mut" style="font-weight:400;font-size:13px">open-market purchases, last 90 days (SEC Form 4) · not part of the score</span></h2>'
     li = [f'{"<b>Cluster buying:</b> " if s["cluster"] else ""}{s["buyers30"]} insider{"s" if s["buyers30"] != 1 else ""} bought in the last 30 days; {len(s["buys"])} purchase{"s" if len(s["buys"]) != 1 else ""} in 90 days.']
     if s["opp"] or s["routine"]:
         li.append(f'{s["opp"]} opportunistic and {s["routine"]} routine purchase{"s" if s["opp"] + s["routine"] != 1 else ""}, judged by each buyer\'s own trading pattern.')
@@ -525,16 +525,32 @@ def lens_section(t):
     ln = ((EXTRA.get("lenses") or {}).get("v") or {}).get(t)
     if not ln: return ""
     m = (EXTRA.get("lenses") or {}).get("m") or {}
-    head = f'<h2>What the price assumes <span class="mut" style="font-weight:400;font-size:13px">at today\'s interest rates (10-year Treasury {m.get("rf", "")}%) · not part of the score</span></h2>'
+    head = f'<h2>Price Promise: what the price assumes <span class="mut" style="font-weight:400;font-size:13px">at today\'s interest rates (10-year Treasury {m.get("rf", "")}%) · not part of the score</span></h2>'
     li = "".join(f"<li><span>{x}</span></li>" for x in lens_lines(ln))
     return (head + f'<ul class="list">{li}</ul><p class="mut" style="font-size:13px;margin:8px 0 0">From a reverse discounted-cash-flow model and the cash flows\' duration, explained in the '
             '<a href="../../methodology#extra">methodology</a>. The growth rate the price implies, the discount rate behind it and how much the value moves with each point of interest rates are part of '
             '<a href="../../pricing">Keel Pro</a>.</p>')
 
+CREDIT_X = {"very low": "the stock market sees almost no chance of default in the next year",
+            "low": "a small chance of default in the next year, well below what junk bonds are priced for",
+            "below junk average": "more risk than a solid borrower, but less than the average junk-rated company is priced for today",
+            "above junk average": "more default risk than the average junk-rated company is priced for today: a reason to look closely at its debt",
+            "no debt": "no debt on its latest balance sheet, so nothing to default on"}
+
+def credit_section(t):
+    c = ((EXTRA.get("credit") or {}).get("v") or {}).get(t)
+    if not c: return ""
+    m = (EXTRA.get("credit") or {}).get("m") or {}
+    head = f'<h2>Credit Mirror: default risk against the credit market <span class="mut" style="font-weight:400;font-size:13px">read from the stock price; junk-bond spread {m.get("hy", "")}% · not part of the score</span></h2>'
+    li = f'<li><span>Default risk: <b>{e(c["x"])}</b>; {CREDIT_X[c["x"]]}.</span></li>'
+    return (head + f'<ul class="list">{li}</ul><p class="mut" style="font-size:13px;margin:8px 0 0">Keel\'s lens combining the Merton (1974) model and Bharath and Shumway\'s (2008) distance to default with the '
+            'high-yield credit spread, explained in the <a href="../../methodology#lenses">methodology</a>. The distance to default, the one-year probability and how it compares with the junk-bond market are part of '
+            '<a href="../../pricing">Keel Pro</a>.</p>')
+
 def prox_section(t, px):
     p = ((EXTRA.get("prox") or {}).get("v") or {}).get(t)
     if not p: return ""
-    head = '<h2>What would change this rating <span class="mut" style="font-weight:400;font-size:13px">at today\'s numbers</span></h2>'
+    head = '<h2>Tipping Point: what would change this rating <span class="mut" style="font-weight:400;font-size:13px">at today\'s numbers</span></h2>'
     li = "".join(f"<li><span>{x}</span></li>" for x in prox_lines(p, px))
     return (head + f'<ul class="list">{li}</ul><p class="mut" style="font-size:13px;margin:8px 0 0">Holds each company\'s filings, its moving averages and 52-week range, and today\'s rating cut-offs as they are. '
             'Check by check, the values that add or take away a point at the next filing, and alerts when a stock you follow is about to change rating, are part of <a href="../../pricing">Keel Pro</a>.</p>')
@@ -659,6 +675,7 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 {f'<section class="proxs">{prox_section(t, r["px"])}</section>' if ((EXTRA.get("prox") or {}).get("v") or {}).get(t) else ""}
 {f'<section class="proxs">{flags_section(t)}</section>' if ((EXTRA.get("flags") or {}).get("v") or {}).get(t) else ""}
 {f'<section class="proxs">{lens_section(t)}</section>' if ((EXTRA.get("lenses") or {}).get("v") or {}).get(t) else ""}
+{f'<section class="proxs">{credit_section(t)}</section>' if ((EXTRA.get("credit") or {}).get("v") or {}).get(t) else ""}
 {f'<section class="proxs">{insider_section(t)}</section>' if ((EXTRA.get("isig") or {}).get("v") or {}).get(t) else ""}
 <div class="cols"><section><h2>Company checks <span class="mut" style="font-weight:400;font-size:13px">from SEC filings{(', fiscal year ended ' + fy.strftime('%b %Y')) if fy else ''}</span></h2>
 <ul class="list">{''.join(comp) or '<li class="mut">No filing data yet.</li>'}{f'<li class="mut">Not enough data for: {e(", ".join(missing))}.</li>' if missing and comp else ''}</ul>
@@ -918,6 +935,7 @@ def main():
     og = og_images(rows, D)
     logos = set(load("logos/index.json", []) or [])
     EXTRA.update(div=load("dividends.json"), funds=load("funds.json"), shorts=load("shorts.json"), outlook=load("outlook.json"), stats=load("stats.json"), prox=load("prox.json"), flags=load("redflags.json"), lenses=load("lenses.json"), isig=load("insider_sig.json"))
+    EXTRA.update(credit=load("credit.json"))
     import seo_pages
     write("stocks/page.css", CSS + seo_pages.EXTRA_CSS)
     try:
@@ -943,7 +961,8 @@ def main():
         ln_ = ((EXTRA.get("lenses") or {}).get("v") or {}).get(r["t"])
         is_ = ((EXTRA.get("isig") or {}).get("v") or {}).get(r["t"])
         fl_pub = {"fy": fl_["fy"], "cik": fl_["cik"], "src": fl_["src"], "n": len(fl_["flags"]), "z": "z" in fl_, "fs": fl_.get("fs") if fl_.get("fn") == 9 else None} if fl_ else None
-        if px_ or fl_ or ln_ or is_: write(f"stocks/{r['t']}/near.json", json.dumps({"asOf": (EXTRA.get("prox") or {}).get("asOf"), "p": px_[:6] if px_ else None, "f": fl_pub, "x": [ln_["x"], ln_["rl"]] if ln_ else None, "i": [is_["cluster"], is_["buyers30"], is_["opp"], is_["routine"], len(is_["buys"])] if is_ else None}, separators=(",", ":")))
+        cr_ = ((EXTRA.get("credit") or {}).get("v") or {}).get(r["t"])
+        if px_ or fl_ or ln_ or is_ or cr_: write(f"stocks/{r['t']}/near.json", json.dumps({"asOf": (EXTRA.get("prox") or {}).get("asOf"), "c": cr_["x"] if cr_ else None, "p": px_[:6] if px_ else None, "f": fl_pub, "x": [ln_["x"], ln_["rl"]] if ln_ else None, "i": [is_["cluster"], is_["buyers30"], is_["opp"], is_["routine"], len(is_["buys"])] if is_ else None}, separators=(",", ":")))
         keep.add(r["t"])
     # drop pages for stocks no longer scored
     sdir = os.path.join(SITE, "stocks")
