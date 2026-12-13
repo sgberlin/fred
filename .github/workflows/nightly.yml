@@ -161,7 +161,7 @@ jobs:
           if [ "${{ steps.mode.outputs.mode }}" = "full" ] || [ ! -f site/redflags.json ]; then SEC_USER_AGENT="${{ vars.SEC_USER_AGENT }}" python redflags.py site || echo "red flags skipped this run"; fi
           python stats.py site || echo "statistics skipped this run"
           # Treasury yields, credit spreads, dollar, oil (FRED) each morning; the finance lenses every run
-          if [ "${{ steps.mode.outputs.mode }}" = "full" ] || [ ! -f site/macro.json ]; then python macro.py site || echo "market data skipped this run"; fi
+          if [ "${{ steps.mode.outputs.mode }}" = "full" ] || ! grep -q CPIAUCSL site/macro.json 2>/dev/null; then python macro.py site || echo "market data skipped this run"; fi
           python lenses.py site || echo "finance lenses skipped this run"
           python credit.py site || echo "credit mirror skipped this run"
           # the lens records move once a morning, in the full rebuild
