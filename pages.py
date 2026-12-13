@@ -567,6 +567,24 @@ def credit_section(t):
             'high-yield credit spread, explained in the <a href="../../methodology#lenses">methodology</a>. The distance to default, the one-year probability and how it compares with the junk-bond market are part of '
             '<a href="../../pricing">Keel Pro</a>.</p>')
 
+# Cycle Compass (cycle.py): the phase is public (compass.json); each stock's own record is Pro
+CYCLE_TILT = {1: "usually leads", -1: "usually lags", 0: "has no usual lean"}
+def cycle_fit(sector):
+    C = EXTRA.get("compass") or {}
+    if not C.get("phase") or not sector or sector == "Miscellaneous": return None
+    return 1 if sector in C["fav"] else -1 if sector in C["lag"] else 0
+def cycle_section(t, sector):
+    C = EXTRA.get("compass") or {}; fit = cycle_fit(sector)
+    if fit is None: return ""
+    sr = next((x for x in C.get("sectors") or [] if x[0] == sector), None)
+    did = (f' Over the past year, in the {sr[2]} months of this phase, {e(sector)} stocks did <b>{"+" if sr[1] >= 0 else "−"}{abs(sr[1]):.1f}%</b> a month '
+           f'{"better" if sr[1] >= 0 else "worse"} than all stocks, on average.') if sr else ""
+    head = f'<h2>Cycle Compass: the business cycle <span class="mut" style="font-weight:400;font-size:13px">economy now: <b>{e(C["phase"])}</b> · not part of the score</span></h2>'
+    li = f'<li><span>In this phase {e(sector)} {CYCLE_TILT[fit]}.{did}</span></li>'
+    return (head + f'<ul class="list">{li}</ul><p class="mut" style="font-size:13px;margin:8px 0 0">{e(C["say"])} Keel\'s lens on the Investment Clock, explained in the '
+            '<a href="../../methodology#lenses">methodology</a>; the whole picture is on the <a href="../../app#economy">Economy</a> page. How this stock itself did in these months is part of '
+            '<a href="../../pricing">Keel Pro</a>.</p>')
+
 # The Keel Read: one plain sentence per stock from fixed rules (grades, chart, lens summaries); the same rules as keelRead() in app.html
 READ_POS = [(2, "highly profitable"), (1, "fast-growing"), (3, "financially strong"), (0, "cheaply priced")]
 READ_NEG = [(2, "weak profits"), (1, "shrinking sales or earnings"), (3, "a stretched balance sheet"), (0, "an expensive price")]
@@ -726,6 +744,7 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 {f'<section class="proxs">{filing_section(t)}</section>' if latest_filing(t) else ""}
 {f'<section class="proxs">{credit_section(t)}</section>' if ((EXTRA.get("credit") or {}).get("v") or {}).get(t) else ""}
 {f'<section class="proxs">{insider_section(t)}</section>' if ((EXTRA.get("isig") or {}).get("v") or {}).get(t) else ""}
+{f'<section class="proxs">{cycle_section(t, r["s"])}</section>' if cycle_fit(r["s"]) is not None else ""}
 <div class="cols"><section><h2>Company checks <span class="mut" style="font-weight:400;font-size:13px">from SEC filings{(', fiscal year ended ' + fy.strftime('%b %Y')) if fy else ''}</span></h2>
 <ul class="list">{''.join(comp) or '<li class="mut">No filing data yet.</li>'}{f'<li class="mut">Not enough data for: {e(", ".join(missing))}.</li>' if missing and comp else ''}</ul>
 </section><section><h2>Chart checks <span class="mut" style="font-weight:400;font-size:13px">{f'{chk} of 14 pass, {signed(chart_pts)} points' if chk is not None else 'not enough price history'}</span></h2>
@@ -984,7 +1003,7 @@ def main():
     og = og_images(rows, D)
     logos = set(load("logos/index.json", []) or [])
     EXTRA.update(div=load("dividends.json"), funds=load("funds.json"), shorts=load("shorts.json"), outlook=load("outlook.json"), stats=load("stats.json"), prox=load("prox.json"), flags=load("redflags.json"), lenses=load("lenses.json"), isig=load("insider_sig.json"))
-    EXTRA.update(credit=load("credit.json"), parthist=load("parthist.json"))
+    EXTRA.update(credit=load("credit.json"), parthist=load("parthist.json"), compass=load("compass.json"))
     import seo_pages
     write("stocks/page.css", CSS + seo_pages.EXTRA_CSS)
     try:

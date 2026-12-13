@@ -384,7 +384,12 @@ footer a{color:var(--soft);text-decoration:none}footer a:hover{color:var(--ink)}
 .dtabs button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--soft);border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:600;cursor:pointer}.dtabs button:hover{color:var(--ink);border-color:var(--line2)}
 @media(min-width:1440px){body.docked .drawer{left:auto;width:min(640px,42vw);pointer-events:none}body.docked .drawer .scrim{display:none}body.docked .drawer .panel2{pointer-events:auto;width:100%;animation:none}
   body.docked main,body.docked footer{margin-right:min(640px,42vw)}body.docked .cards{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}}
-table.gr{width:100%;border-collapse:collapse;font-size:14px}table.gr th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}table.gr td{padding:9px 8px;border-bottom:1px solid var(--line)}table.gr .num{text-align:right;font-variant-numeric:tabular-nums}table.gr tr:last-child td{border-bottom:0}table.gr .grn{font-size:12px;margin-left:6px}@media(max-width:760px){table.gr .grn{display:block;margin:2px 0 0}table.gr td,table.gr th{padding:8px 6px}}
+table.gr{width:100%;border-collapse:collapse;font-size:14px}table.gr th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}table.gr td{padding:9px 8px;border-bottom:1px solid var(--line)}table.gr .num{text-align:right;font-variant-numeric:tabular-nums}table.gr tr:last-child td{border-bottom:0}table.gr .grn{font-size:12px;margin-left:6px}table.gr td,table.gr th{white-space:normal}table.gr th.num{white-space:nowrap}@media(max-width:760px){table.gr .grn{display:block;margin:2px 0 0}table.gr td,table.gr th{padding:8px 6px}}
+.cgrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:26px;align-items:start}@media(max-width:760px){.cgrid{grid-template-columns:1fr;gap:16px}}
+.clock{display:grid;grid-template-columns:1fr 1fr;gap:6px}.cq{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:2px;color:var(--mut)}.cq b{font-size:15px;color:var(--soft)}.cq span{font-size:12px}
+.cq.on{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 14%,transparent)}.cq.on b{color:var(--pc)}
+.ctl{display:flex;gap:2px;margin:12px 0 4px}.ctl i{flex:1;height:12px;border-radius:3px;opacity:.85}
+.tl{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid currentColor}
 .wxmore{display:none}
 .mapbar{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;min-height:28px;padding:0 4px 8px;font-size:13.5px}
 .mapsec{position:absolute;left:2px;right:2px;top:0;height:18px;padding:1px 3px;border:0;background:none;text-align:left;font-size:11px;font-weight:700;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:zoom-in}
@@ -840,6 +845,7 @@ async function openStock(t){
    <div class="dsec" id="disig"></div>
    <div class="dsec" id="dfil"></div>
    <div class="dsec" id="dcredit"></div>
+   <div class="dsec" id="dcycle"></div>
    <div class="dsec" id="dstyle">${styleSection(t)}</div>
    <div class="dsec" id="dout"><h3>What analysts expect</h3><p class="empty">Loading…</p></div>
    <div class="dsec" id="dval"><h3>Valuation</h3><p class="empty">Loading…</p></div>
@@ -869,7 +875,7 @@ async function openStock(t){
   const hs=own?own.s:((SH.s||{})[t]||[]), hd=own?own.d:(SH.dates||[]).slice(-hs.length), el=$("dhist");
   if(el){ const vals=hs.map((v,i)=>[hd[i],v]).filter(x=>x[1]!=null);
     el.innerHTML = `<h3>Score history <small>standard weights</small></h3>` + (vals.length<2 ? `<p class="empty">Scores are recorded every morning. This stock's history starts ${vals.length?new Date(vals[0][0]+"T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric"}):"with the next update"} and fills in from there.</p>` : histChart(vals)); }
-  fillFunds(t); fillShort(t); fillOutlook(t); fillValuation(t); fillProx(t);
+  fillFunds(t); fillShort(t); fillOutlook(t); fillValuation(t); fillProx(t); fillCycle(t);
   if(!INS) INS = await getJSON("insiders.json") || {buys:[]};
   const buys=(INS.buys||[]).filter(b=>b[0]===t), di=$("dins");
   if(di) di.innerHTML = `<h3>Insider buying <small>last 90 days, open-market purchases (SEC Form 4)</small></h3>` + (buys.length ? `<div class="box boxlist"><ul class="list">${buys.slice(0,12).map(b=>`<li><span style="flex:1"><b>${esc(b[2])}</b> <span class="mut">${esc(b[3])}</span></span><span class="mut">${new Date(b[1]+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})}</span><span class="pt num">${fmt(b[4])} sh × ${usd(b[5])} = <b>${capf(b[4]*b[5])}</b></span></li>`).join("")}</ul></div>` : `<p class="empty">No open-market purchases by insiders in the last 90 days.</p>`);
@@ -1005,6 +1011,20 @@ async function fillProx(t){
       <p class="mut" style="font-size:12px;margin:6px 0 0">The stock is read as an option on the company's assets (Merton, 1974; Bharath and Shumway, 2008). A model reading for ranking risk, not a forecast.</p>`;
   } else cm?.remove();
 }
+// Cycle Compass (cycle.py): the phase and sectors are public (compass.json); the stock's own record comes from the Pro API
+const CYC_TILT={1:"usually leads",[-1]:"usually lags",0:"has no usual lean"};
+const cycFit=(C,s)=>!C?.phase||!s||s==="Miscellaneous"?null:C.fav.includes(s)?1:C.lag.includes(s)?-1:0;
+async function fillCycle(t){
+  const el=$("dcycle"); if(!el) return; const C=await getJSON("compass.json",true); if(OPEN!==t) return;
+  const s=BY[t], fit=cycFit(C,s?.s); if(fit==null){ el.remove(); return; }
+  const P=isPro()?await proDetail(t):null; if(OPEN!==t) return;
+  const sr=(C.sectors||[]).find(x=>x[0]===s.s), Y=P&&P.cycle, sg=v=>`${v>=0?"+":"−"}${Math.abs(v).toFixed(1)}%`;
+  const did = sr?` Over the past year, in the ${sr[2]} months of this phase, ${esc(s.s)} stocks did <b class="${sr[1]>=0?"up":"dn"}">${sg(sr[1])}</b> a month ${sr[1]>=0?"better":"worse"} than all stocks, on average.`:"";
+  const own = Y ? `<li><span style="flex:1"><b>${esc(t)} itself</b> in those ${Y[1]} months: <b class="${Y[0]>=0?"up":"dn"}">${sg(Y[0])}</b> a month ${Y[0]>=0?"better":"worse"} than all stocks, on average.<br><span class="mut" style="font-size:13px">A handful of months is a small sample: a hint of how the stock has behaved in this kind of economy, not a forecast.</span></span></li>`
+    : P ? "" : "";
+  el.innerHTML=`<h3>Cycle Compass <small>the business cycle · economy now: ${esc(C.phase)} · not part of the score</small></h3><div class="box boxlist"><ul class="list"><li><span>In this phase ${esc(s.s)} ${CYC_TILT[fit]}.${did}</span></li>${own}</ul></div>${P?"":proLink("How this stock itself did in the months of this phase")}
+    <p class="mut" style="font-size:12px;margin:6px 0 0">${esc(C.say)} The Investment Clock (Merrill Lynch, 2004), checked against what the market actually did. <a href="#economy">The whole picture</a></p>`;
+}
 async function fillValuation(t){
   await needStats(); const el=$("dval"); if(!el||OPEN!==t) return;
   const v=STATS.v?.[t]?.val, head=`<h3>Valuation <small>latest annual filing and today's price</small></h3>`;
@@ -1058,7 +1078,7 @@ function showDrawer(){ const d=$("drawer"); d.classList.add("open");
 function closeDrawer(){ if(OPEN){ OPEN=""; syncURL(); } $("drawer").classList.remove("open"); document.body.classList.remove("docked"); document.body.style.overflow=""; }
 function stepStock(d){ const i=NAVLIST.indexOf(OPEN), n=NAVLIST[i+d]; if(i<0||!n) return; openStock(n); document.querySelector(`#results [data-open="${CSS.escape(n)}"]`)?.scrollIntoView({block:"nearest"}); }
 function jumpSection(k){ const p=$("dpanel"), h=p.querySelector(".dh");
-  const el = k==="top" ? null : k==="lens" ? ["dprox","dfil","dflags","dlens","dcredit","disig"].map(id=>$(id)).find(x=>x&&x.innerHTML.trim()) : $(k);
+  const el = k==="top" ? null : k==="lens" ? ["dprox","dfil","dflags","dlens","dcredit","disig","dcycle"].map(id=>$(id)).find(x=>x&&x.innerHTML.trim()) : $(k);
   p.scrollTo({top: el ? el.offsetTop-(h?.offsetHeight||0)-8 : 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}); }
 // swipe left or right on the stock panel (phones) for the next or previous stock
 (()=>{ let x0=null,y0=0; const p=()=>$("dpanel");
@@ -1150,6 +1170,33 @@ function lineChart(series, w, h=220){
     ${series.map((s,k)=>`<path d="${s.pts.map((p,i)=>`${i?"L":"M"}${x(i).toFixed(1)},${y(p[1]).toFixed(1)}`).join("")}" fill="none" stroke="${s.color}" stroke-width="2.4"/><text x="${x(n-1)+6}" y="${(ly[k]+4).toFixed(1)}" font-size="12" font-weight="600" fill="${s.color}">${esc(s.label)}</text>`).join("")}
     <text x="${pad}" y="${h-4}" font-size="11" fill="var(--mut)">${esc(series[0].pts[0][0])}</text><text x="${w-gut}" y="${h-4}" font-size="11" fill="var(--mut)" text-anchor="end">${esc(series[0].pts.at(-1)[0])}</text></svg>`;
 }
+// Cycle Compass on the Economy page: the phase, the textbook sector tilt and what actually happened (compass.json)
+const PHC={Recovery:"var(--teal)",Overheat:"var(--amb)",Stagflation:"var(--coral)",Reflation:"#7c9cff"};
+async function fillCompass(){
+  const el=$("compass"); if(!el) return; const C=await getJSON("compass.json",true); if(!$("compass")) return;
+  if(!C?.phase){ el.remove(); return; }
+  const mon=k=>new Date(k+"-15T12:00:00").toLocaleDateString("en-US",{month:"short",year:"numeric"}), P=C.parts||{};
+  const q=(n,g,i)=>`<div class="cq${C.phase===n?" on":""}" style="--pc:${PHC[n]}"><b>${n}</b><span>growth ${g}<br>inflation ${i}</span></div>`;
+  const rows=(C.sectors||[]).map(([s,v,n,tl])=>`<tr><td>${esc(s)}</td><td>${tl===1?`<span class="tl up">Leads</span>`:tl===-1?`<span class="tl dn">Lags</span>`:`<span class="mut">–</span>`}</td><td class="num"><b class="${v>=0?"up":"dn"}">${v>=0?"+":"−"}${Math.abs(v).toFixed(1)}%</b></td></tr>`).join("");
+  const hits=(C.sectors||[]).filter(x=>x[3]!==0), right=hits.filter(x=>(x[3]===1)===(x[1]>=0)).length;
+  const R=C.rec||{}, rs=R.series||[], rl=rs.at(-1);
+  el.innerHTML=`<h2>Cycle Compass <small>where the economy sits in the business cycle · Keel's lens, not part of the score</small></h2>
+   <div class="cgrid">
+    <div><div class="serif" style="font-size:44px;line-height:1;color:${PHC[C.phase]}">${esc(C.phase)}</div>
+     <p style="margin:10px 0 0;color:var(--soft)">${esc(C.say)}</p>
+     <ul class="list" style="font-size:14px;margin-top:10px">
+      <li><span><b>Growth ${C.growth>0?"picking up":"slowing"}</b><br><span class="mut" style="font-size:13px">Industrial production growth ${P.ip>=0?"up":"down"} ${Math.abs(P.ip).toFixed(1)} pts · building permits ${P.permits>=0?"up":"down"} ${Math.abs(P.permits).toFixed(1)}% · jobless claims ${P.claims>=0?"down":"up"} ${Math.abs(P.claims).toFixed(1)}%</span></span></li>
+      <li><span><b>Inflation ${C.inflation>0?"rising":"easing"}</b><br><span class="mut" style="font-size:13px">Consumer prices ${P.cpiYoy.toFixed(1)}% a year, ${P.cpi>=0?"up":"down"} ${Math.abs(P.cpi).toFixed(2)} pts${C.by==="breakeven"?"; too small a move, so the bond market's inflation expectation decided":""}</span></span></li></ul>
+     <p class="mut" style="font-size:12px;margin:8px 0 0">Each a 3-month average against 6 months earlier · data through ${mon(C.dataMonth)} · this phase since ${mon(C.since)}</p></div>
+    <div><div class="clock" role="img" aria-label="Investment Clock: ${esc(C.phase)}">${q("Recovery","up","down")}${q("Overheat","up","up")}${q("Reflation","down","down")}${q("Stagflation","down","up")}</div>
+     <div class="ctl" title="The phase each month, last 2 years">${(C.hist||[]).map(([m,p])=>`<i style="background:${PHC[p]}" title="${mon(m)}: ${p}"></i>`).join("")}</div>
+     <div class="mut" style="display:flex;justify-content:space-between;font-size:11px"><span>${mon(C.hist?.[0]?.[0]||C.dataMonth)}</span><span>${mon(C.dataMonth)}</span></div></div>
+   </div>
+   <h3 style="margin:18px 0 6px;font-size:16px">The textbook against what happened <small class="mut" style="font-weight:400">sectors in ${C.months?.length||0} months of ${esc(C.phase)} over the past year</small></h3>
+   ${rows?`<div class="tbl"><table class="gr"><thead><tr><th>Sector</th><th>Textbook</th><th class="num">Month vs all</th></tr></thead><tbody>${rows}</tbody></table></div>
+   <p class="mut" style="font-size:13px;margin-top:8px">${hits.length?`The textbook called ${right} of ${hits.length} sectors right this time. `:""}"Month vs all" is the sector's average monthly return minus that of all stocks. A few months are a small sample; each phase is labelled as it was known then, with no hindsight.</p>`:`<p class="empty">None of the past year's months fell in this phase, so there's nothing to check yet.</p>`}
+   <p class="mut" style="font-size:13px;margin:6px 0 0"><b>Forward record</b> (from ${R.start?dshort(R.start):"its first morning"}): ${rs.length>1?`the favoured sectors' stocks <b class="${rl[1]>=0?"up":"dn"}">${pct(rl[1],2)}</b> against all scored stocks <b class="${rl[2]>=0?"up":"dn"}">${pct(rl[2],2)}</b>, over ${rs.length-1} session${rs.length===2?"":"s"}.`:"the first result appears after the next session."} Method in the <a href="methodology#lenses">methodology</a>.</p>`;
+}
 function renderEconomy(){
   const E=ECON;
   if(!E){ $("view").innerHTML=`<div class="intro"><div><h1 class="serif">The economy, before the headlines</h1><p>Leading signals from US agencies and the Federal Reserve, plus real business spending on AI from the Ramp AI Index.</p></div></div>
@@ -1171,6 +1218,7 @@ function renderEconomy(){
   const bars = arr => (arr||[]).slice().sort((a,b)=>b.v-a.v).map(x=>`<div style="display:grid;grid-template-columns:150px minmax(0,1fr) 92px;gap:10px;align-items:center;margin:7px 0;font-size:14px"><span>${esc(x.label)}</span><div style="height:12px;background:var(--card2);border-radius:6px"><div style="height:100%;width:${Math.min(100,x.v)}%;background:var(--teal);border-radius:6px"></div></div><span class="num" style="text-align:right"><b>${x.v.toFixed(1)}%</b> <span class="${x.v-x.yearAgo>=0?"up":"dn"}" style="font-size:12px">${x.v-x.yearAgo>=0?"+":""}${(x.v-x.yearAgo).toFixed(1)}</span></span></div>`).join("");
   $("view").innerHTML = `<div class="intro"><div><h1 class="serif">The economy, before the headlines</h1>
     <p>Leading signals tend to turn before jobs, earnings and stock prices do. ${lead.length?`Right now <b>${imp}</b> of ${lead.length} are improving and <b>${wor}</b> are worsening.`:""} Updated ${ago(E.asOf)}.</p></div></div>
+   <section class="box sec" id="compass" style="margin-bottom:22px"></section>
    <h2 style="font-size:20px;margin:6px 0 10px">Leading signals</h2>
    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px">${lead.map(card).join("")}</div>
    ${all?`<section class="box sec" style="margin-top:22px"><h2>Businesses paying for AI <small>${esc(E.credits.ramp)}</small></h2>
@@ -1184,6 +1232,7 @@ function renderEconomy(){
    <h2 style="font-size:20px;margin:22px 0 10px">Where things stand</h2>
    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px">${lag.map(card).join("")}</div>
    <p class="mut" style="font-size:12px;margin-top:14px">Signals from the US Department of Labor, Bureau of Labor Statistics, Census Bureau, Federal Reserve and the Federal Reserve Bank of Chicago, via ${esc(E.credits.fred)}. "Improving" and "worsening" compare the latest reading with three months earlier.</p>`;
+  fillCompass();
 }
 
 // ===================== Track record =====================
