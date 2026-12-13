@@ -249,6 +249,25 @@ try {
         $v = []; foreach ($ts as $t) if (isset($j['v'][$t])) $v[$t] = $j['v'][$t];
         out(['ok' => true, 'v' => (object)$v, 'avg' => $j['avg'] ?? null, 'moves' => $j['moves'] ?? null, 'from' => $j['from'] ?? null, 'to' => $j['to'] ?? null]);
     }
+    // Deals screens (Pro): the buyout screen and the companies cheapest against their peers, from corpfin.json
+    case 'GET dealscreens': {
+        $u = require_user(); if (!is_pro($u)) fail(403, 'This is part of Keel Pro.', 'pro');
+        if (limited('pro|' . (int)$u['id'], (int)cfg('pro_hourly', PRO_HOURLY), 3600)) fail(429, 'That\'s a lot of Pro detail in one hour. Please try again a little later.', 'rate');
+        $f = dirname(__DIR__) . '/corpfin.json'; $j = is_file($f) ? json_decode((string)file_get_contents($f), true) : null;
+        if (!$j) out(['ok' => true, 'lbo' => [], 'cheap' => [], 'assume' => null, 'pxAsOf' => null]);
+        $lbo = [];
+        foreach ($j['top']['lbo'] ?? [] as $t) { $b = $j['v'][$t]['lbo'] ?? null; if ($b) $lbo[] = ['t' => $t, 'irr' => $b['irr'], 'entry' => $b['entry'], 'lev' => $b['lev'], 'cov' => $b['cov'], 'x' => $b['x']]; }
+        $cheap = [];
+        foreach ($j['v'] as $t => $o) {
+            $c = $o['comps'] ?? null;
+            // EV/EBITDA only, companies worth $300 million or more, and not more than 80% below: beyond that it's usually a data slip
+            if (!$c || $c['gap'] === null || $c['gap'] > -25 || $c['gap'] < -80 || ($c['key'] ?? '') !== 'eve' || ($c['cap'] ?? 0) < 300e6) continue;
+            $cheap[] = ['t' => $t, 'gap' => $c['gap'], 'key' => $c['key'], 'v' => $c['m'][$c['key']] ?? null, 'med' => $c['med'][$c['key']] ?? null];
+        }
+        usort($cheap, fn($a, $b) => $a['gap'] <=> $b['gap']);
+        $a = $j['m']['lbo'] ?? []; if (isset($a['rf'], $a['spread'])) $a['rate'] = round($a['rf'] + $a['spread'], 2);
+        out(['ok' => true, 'lbo' => $lbo, 'cheap' => array_slice($cheap, 0, 150), 'assume' => $a, 'pxAsOf' => $j['pxAsOf'] ?? null]);
+    }
     case 'GET pro': {
         $u = require_user(); if (!is_pro($u)) fail(403, 'This is part of Keel Pro.', 'pro');
         if (limited('pro|' . (int)$u['id'], (int)cfg('pro_hourly', PRO_HOURLY), 3600)) fail(429, 'That\'s a lot of Pro detail in one hour. Please try again a little later.', 'rate');
@@ -262,7 +281,8 @@ try {
              'filing' => (function () use ($site, $t) { $j = is_file("$site/parthist.json") ? json_decode((string)file_get_contents("$site/parthist.json"), true) : null; return $j['fil'][$t] ?? null; })(),
              'fingerprint' => $rd('fingerprint.json'), 'fpMarket' => (function () use ($site) { $j = is_file("$site/fingerprint.json") ? json_decode((string)file_get_contents("$site/fingerprint.json"), true) : null; return $j ? ['avg' => $j['avg'], 'moves' => $j['moves'], 'from' => $j['from'], 'to' => $j['to']] : null; })(), 'cycle' => $rd('cycle.json'), 'credit' => (function () use ($rd) { $c = $rd('credit.json'); if (is_array($c)) unset($c['vs']); return $c; })(),   // no junk-bond spread figures: ICE BofA index data may not be republished
              'creditMarket' => (function () use ($site) { $j = is_file("$site/credit.json") ? json_decode((string)file_get_contents("$site/credit.json"), true) : null; return $j ? ['n' => $j['m']['n'] ?? null, 'pxAsOf' => $j['m']['pxAsOf'] ?? null] : null; })(),
-             'surprise' => $rd('surprise.json'), 'forecast' => $rd('forecast.json'),
+             'surprise' => $rd('surprise.json'), 'forecast' => $rd('forecast.json'), 'deal' => $rd('corpfin.json'),
+             'dealModel' => (function () use ($site) { $j = is_file("$site/corpfin.json") ? json_decode((string)file_get_contents("$site/corpfin.json"), true) : null; return $j ? ($j['m']['lbo'] ?? null) : null; })(),
              'forecastModel' => (function () use ($site) { $j = is_file("$site/forecast.json") ? json_decode((string)file_get_contents("$site/forecast.json"), true) : null; return $j ? ['years' => $j['m']['years'] ?? null, 'check' => $j['m']['check'] ?? [], 'thr' => $j['m']['thr'] ?? 10] : null; })()]);
     }
 

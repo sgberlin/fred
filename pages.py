@@ -606,6 +606,26 @@ def fc_section(t):
     return (head + f'<ul class="list"><li><span>By Keel\'s model, {FC_X[l]}.</span></li></ul><p class="mut" style="font-size:13px;margin:8px 0 0">One regression fitted on 10 years of SEC filings for all companies (Hou, van Dijk and Zhang, 2012; Li and Mohanram, 2014), explained in the '
             '<a href="../../methodology#lenses">methodology</a>.' + fc_record() + ' The forecast, the figures behind it and a model P/E are part of <a href="../../pricing">Keel Pro</a>.</p>')
 
+# Deal Lens (corpfin.py): the debt maturity ladder (facts) and the comps and buyout readings are public; the numbers are Pro
+def bigmoney(v):
+    return "–" if v is None else f"${v / 1e9:.1f}B" if v >= 1e9 else f"${v / 1e6:.0f}M" if v >= 1e6 else f"${v:,.0f}"
+DL_C = {"cheaper than peers": "valued at least 25% below its closest peers", "richer than peers": "valued at least 25% above its closest peers", "in line with peers": "valued in line with its closest peers"}
+DL_B = {"fits a buyout": "a buyer could take it over with debt and likely earn 20% a year or more by Keel's simple model",
+        "possible": "a leveraged buyout could earn 15 to 20% a year by Keel's simple model", "hard": "a leveraged buyout wouldn't pay by Keel's simple model"}
+def deal_section(t):
+    o = ((EXTRA.get("cf") or {}).get("v") or {}).get(t) or {}
+    c, b, lad = (o.get("comps") or {}).get("x"), (o.get("lbo") or {}).get("x"), o.get("ladder")
+    if not (c or b or lad): return ""
+    li = []
+    if c: li.append(f"Against its peers: <b>{e(c)}</b>, {DL_C[c]}.")
+    if b: li.append(f"Buyout screen: <b>{e(b)}</b>; {DL_B[b]}.")
+    if lad:
+        names = ["next 12 months", "year 2", "year 3", "year 4", "year 5", "after year 5"]
+        li.append("Debt coming due: " + ", ".join(f"{bigmoney(v)} {n}" for v, n in zip(lad["due"], names) if v) + (f"; cash {bigmoney(lad['cash'])}" if lad.get("cash") is not None else "") + ".")
+    head = '<h2>Deal Lens: debt, peers and buyout math <span class="mut" style="font-weight:400;font-size:13px">SEC filings and the SEC\'s delayed closes · not part of the score</span></h2>'
+    return (head + '<ul class="list">' + "".join(f"<li><span>{x}</span></li>" for x in li) + '</ul><p class="mut" style="font-size:13px;margin:8px 0 0">Peers are up to 8 companies in the same industry, closest in sales; the buyout screen is a simple published leveraged-buyout model, explained in the '
+            '<a href="../../methodology#lenses">methodology</a>. The peer table with every multiple and the buyout numbers are part of <a href="../../pricing">Keel Pro</a>. Mergers, offerings, private raises and activist stakes are on <a href="../../app#deals">Deals</a>.</p>')
+
 # Macro Fingerprint (fingerprint.py): the strongest clear link is public; the numbers are Pro
 FP_NAMES = ["rates", "dollar", "oil", "credit"]
 FP_WHEN = {"rates": "interest rates rise", "dollar": "the dollar strengthens", "oil": "oil prices rise", "credit": "credit gets tighter (junk-bond spreads widen)"}
@@ -805,6 +825,7 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 {f'<section class="proxs">{insider_section(t)}</section>' if ((EXTRA.get("isig") or {}).get("v") or {}).get(t) else ""}
 {f'<section class="proxs">{sd_section(t)}</section>' if sd_lab(t) else ""}
 {f'<section class="proxs">{fc_section(t)}</section>' if fc_lab(t) else ""}
+{f'<section class="proxs">{deal_section(t)}</section>' if deal_section(t) else ""}
 {f'<section class="proxs">{fp_section(t)}</section>' if fp_top(t) else ""}
 {f'<section class="proxs">{cycle_section(t, r["s"])}</section>' if cycle_fit(r["s"]) is not None else ""}
 <div class="cols"><section><h2>Company checks <span class="mut" style="font-weight:400;font-size:13px">from SEC filings{(', fiscal year ended ' + fy.strftime('%b %Y')) if fy else ''}{source_link(t, r.get('fy'))}</span></h2>
@@ -1065,7 +1086,7 @@ def main():
     og = og_images(rows, D)
     logos = set(load("logos/index.json", []) or [])
     EXTRA.update(div=load("dividends.json"), funds=load("funds.json"), shorts=load("shorts.json"), outlook=load("outlook.json"), stats=load("stats.json"), prox=load("prox.json"), flags=load("redflags.json"), lenses=load("lenses.json"), isig=load("insider_sig.json"))
-    EXTRA.update(fc=load("forecast.json"))
+    EXTRA.update(fc=load("forecast.json"), cf=load("corpfin.json"))
     EXTRA.update(delayed=load("delayed.json"), credit=load("credit.json"), parthist=load("parthist.json"), compass=load("compass.json"), fp=load("fingerprint.json"), sur=load("surprise.json"))
     import seo_pages
     write("stocks/page.css", CSS + seo_pages.EXTRA_CSS)
@@ -1095,7 +1116,10 @@ def main():
         cr_ = ((EXTRA.get("credit") or {}).get("v") or {}).get(r["t"])
         lf_ = latest_filing(r["t"])
         fp_, sd_, ef_ = fp_top(r["t"]), sd_lab(r["t"]), fc_lab(r["t"])
-        if px_ or fl_ or ln_ or is_ or cr_ or lf_ or fp_ or sd_ or ef_: write(f"stocks/{r['t']}/near.json", json.dumps({"asOf": (EXTRA.get("prox") or {}).get("asOf"), "c": cr_["x"] if cr_ else None, "fp": fp_, "sd": sd_, "ef": ef_,
+        cf_ = ((EXTRA.get("cf") or {}).get("v") or {}).get(r["t"]) or {}
+        dl_ = [(cf_.get("comps") or {}).get("x"), (cf_.get("lbo") or {}).get("x")] if cf_.get("comps") or cf_.get("lbo") else None
+        lad_ = (cf_["ladder"]["due"] + [cf_["ladder"]["cash"]]) if cf_.get("ladder") else None
+        if px_ or fl_ or ln_ or is_ or cr_ or lf_ or fp_ or sd_ or ef_ or dl_ or lad_: write(f"stocks/{r['t']}/near.json", json.dumps({"asOf": (EXTRA.get("prox") or {}).get("asOf"), "c": cr_["x"] if cr_ else None, "fp": fp_, "sd": sd_, "ef": ef_, "dl": dl_, "lad": lad_,
             "lf": [lf_["d"], lf_["fy"], [c[:3] for c in lf_["ch"]]] if lf_ else None, "p": px_[:6] if px_ else None, "f": fl_pub, "x": [ln_["x"], ln_["rl"]] if ln_ else None, "i": [is_["cluster"], is_["buyers30"], is_["opp"], is_["routine"], len(is_["buys"])] if is_ else None}, separators=(",", ":")))
         keep.add(r["t"])
     # drop pages for stocks no longer scored

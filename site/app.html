@@ -80,7 +80,7 @@ header nav a{flex:none}
 <header><div class="wrap">
   <a class="brand" href="#rankings" aria-label="Keel home"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="var(--brand)"/><path d="M6 13h22l-3.5 7.5a3 3 0 0 1-2.7 1.7H12.2a3 3 0 0 1-2.7-1.7Z" fill="var(--on-brand)"/><path d="M17 22.2v6.3" stroke="var(--on-brand)" stroke-width="2.6" stroke-linecap="round"/><path d="M17 6v6.2M17 6l5.5 6.2H17" fill="var(--on-brand)" stroke="var(--on-brand)" stroke-width="1.4" stroke-linejoin="round"/></svg>
     <b>Keel</b></a>
-  <nav aria-label="Views"><a href="#rankings">Rankings</a><a href="#today">Today</a><a href="#economy">Economy</a><a href="#record">Track record</a><a href="#portfolio">Portfolio</a><a href="#map">Map</a><a href="#etfs">ETFs</a><a href="#crypto">Crypto</a><a href="#earnings">Earnings</a></nav>
+  <nav aria-label="Views"><a href="#rankings">Rankings</a><a href="#today">Today</a><a href="#economy">Economy</a><a href="#record">Track record</a><a href="#portfolio">Portfolio</a><a href="#map">Map</a><a href="#etfs">ETFs</a><a href="#crypto">Crypto</a><a href="#earnings">Earnings</a><a href="#deals">Deals</a></nav>
   <div class="jump"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M11 11l4 4" stroke="currentColor" stroke-width="1.6"/></svg>
     <input id="jq" role="combobox" aria-expanded="false" aria-controls="jopts" aria-autocomplete="list" autocomplete="off" placeholder="Search, or try “cheap profitable tech”" aria-label="Search stocks and coins, or describe a screen" aria-keyshortcuts="Control+K Meta+K /">
     <ul class="jopts" id="jopts" role="listbox" hidden></ul></div>
@@ -705,7 +705,7 @@ function renderFiled(){
   const t0=etNow().date, t1=new Date(new Date(t0+"T12:00:00").getTime()+30*864e5).toISOString().slice(0,10);
   const soon=STOCKS.filter(s=>s.e&&s.e[0]>=t0&&s.e[0]<=t1).sort((a,b)=>(b.cap||0)-(a.cap||0));
   $("wx").innerHTML = `<div class="top"><div class="idx">${FXD?.dollar?`<div><span class="lab" title="US dollar index, from ECB rates">Dollar index</span><b class="num">${FXD.dollar.v.toFixed(2)}</b><span class="c">${chgSpan(FXD.dollar.d1)} <span class="mut">today</span></span></div>`:""}</div>
-    <div class="mood"><div><span class="lab">Free edition</span><strong>Rated from SEC filings</strong>
+    <div class="mood"><div><span class="lab">Public data only</span><strong>Rated from SEC filings</strong>
       <p>Every score comes from companies' own reports to the SEC. ${DLY?.src==="mine"?`The prices here are your own, from your Massive account (closes of ${new Date(DLY.asOf+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})}), and stay in this browser. <a href="#myprices">Settings</a>`:`No source of daily stock prices is free to republish, so the prices shown are the SEC's delayed closes${DLY?.asOf?` (latest ${new Date(DLY.asOf+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})})`:""}. <a href="#myprices">See fresher ones with your own free data</a> · <a href="methodology#prices">Why</a>`}</p></div></div>
     <div class="mkt ${ses.k}" id="mktbox"><b>${ses.a}</b><span class="mut">${ses.b}</span></div></div>
    <div class="stats s4">
@@ -900,6 +900,7 @@ async function openStock(t){
    <div class="dsec" id="dcredit"></div>
    <div class="dsec" id="dsur"></div>
    <div class="dsec" id="dfc"></div>
+   <div class="dsec" id="ddeal"></div>
    <div class="dsec" id="dfp"></div>
    <div class="dsec" id="dcycle"></div>
    ${PRICES?`<div class="dsec" id="dstyle">${styleSection(t)}</div>
@@ -943,7 +944,8 @@ const chgWord = (now,old) => { if(now==null||old==null) return ""; if(Math.abs(n
 // stocks/T/near.json has the summaries; each check's next step and the flag details come from the API, for Pro.
 const PROXN=["Earnings growth","Sales growth","Net margin","Free-cash-flow margin","Net debt to EBITDA","P/E","Change in share count"];
 const FLAGT=[["accruals","Profits backed by cash"],["beneish","Beneish M-score"],["altman","Bankruptcy risk"],["dilution","Dilution"],["receivables","Receivables vs sales"],["debtdue","Debt due within a year"]];
-const proLink=what=>`<p class="mut" style="font-size:13px;margin:8px 0 0">${what}: free with a <a href="#account" style="color:var(--brand-ink);font-weight:600;text-decoration:none">Keel account</a>, email only, no card.</p>`;
+const proLink=what=>FREE?`<p class="mut" style="font-size:13px;margin:8px 0 0">${what}: free with a <a href="#account" style="color:var(--brand-ink);font-weight:600;text-decoration:none">Keel account</a>, email only, no card.</p>`
+  :`<p class="mut" style="font-size:13px;margin:8px 0 0">${what}, with <a href="${ME?"#account?upgrade=1":"pricing"}" style="color:var(--brand-ink);font-weight:600;text-decoration:none">Keel Pro</a>${PROOPEN||ME&&ME.billing?(ME&&ME.canTrial!==false?" · try it free for 14 days":""):" (coming soon)"}.</p>`;
 let PROD={};   // Pro detail per stock, from the API
 // The Keel Read: one plain sentence from fixed rules; the same rules as keel_read() in pages.py
 const READ_POS=[[2,"highly profitable"],[1,"fast-growing"],[3,"financially strong"],[0,"cheaply priced"]], READ_NEG=[[2,"weak profits"],[1,"shrinking sales or earnings"],[3,"a stretched balance sheet"],[0,"an expensive price"]];
@@ -964,6 +966,7 @@ async function fillProx(t){
   const el=$("dprox"); if(!el) return;
   const j=await getJSON(`stocks/${encodeURIComponent(t)}/near.json`,true); if(OPEN!==t) return;
   { const rd=$("dread")?.querySelector("span"), st=BY[t]; if(rd&&st&&j) rd.textContent=keelRead(st,j); }
+  fillDeal(t, j);
   if(!j||(!j.p&&!j.f&&!j.x&&!j.i&&!j.c&&!j.lf&&!j.fp&&!j.sd&&!j.ef)){ el.remove(); ["dflags","dlens","disig","dcredit","dfil","dfp","dsur","dfc"].forEach(id=>$(id)?.remove()); return; }
   // A4: link the company checks to the annual report they come from (same fiscal year as the flags' filing)
   { const f=j.f, src=$("dcosrc"), st=BY[t]; if(f&&f.src&&f.cik&&src&&st?.fy&&Math.abs(new Date(f.fy)-new Date(st.fy))<=10*864e5) src.innerHTML=` · <a href="https://www.sec.gov/Archives/edgar/data/${f.cik}/${f.src.replace(/-/g,"")}/${f.src}-index.htm" target="_blank" rel="noopener" title="SEC accession ${esc(f.src)}">the annual report</a>`; }
@@ -1169,7 +1172,7 @@ function showDrawer(){ const d=$("drawer"); d.classList.add("open");
 function closeDrawer(){ if(OPEN){ OPEN=""; syncURL(); } $("drawer").classList.remove("open"); document.body.classList.remove("docked"); document.body.style.overflow=""; }
 function stepStock(d){ const i=NAVLIST.indexOf(OPEN), n=NAVLIST[i+d]; if(i<0||!n) return; openStock(n); document.querySelector(`#results [data-open="${CSS.escape(n)}"]`)?.scrollIntoView({block:"nearest"}); }
 function jumpSection(k){ const p=$("dpanel"), h=p.querySelector(".dh");
-  const el = k==="top" ? null : k==="lens" ? ["dprox","dfil","dflags","dlens","dcredit","disig","dsur","dfc","dfp","dcycle"].map(id=>$(id)).find(x=>x&&x.innerHTML.trim()) : $(k);
+  const el = k==="top" ? null : k==="lens" ? ["dprox","dfil","dflags","dlens","dcredit","disig","dsur","dfc","ddeal","dfp","dcycle"].map(id=>$(id)).find(x=>x&&x.innerHTML.trim()) : $(k);
   p.scrollTo({top: el ? el.offsetTop-(h?.offsetHeight||0)-8 : 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}); }
 // swipe left or right on the stock panel (phones) for the next or previous stock
 (()=>{ let x0=null,y0=0; const p=()=>$("dpanel");
@@ -1614,6 +1617,89 @@ document.addEventListener("click", e=>{ const b=e.target.closest("[data-mpx]"); 
   if(b.dataset.mpx==="refresh"){ loadMyPrices(); b.disabled=true; return; }
   if(b.dataset.mpx==="off"){ try{ localStorage.removeItem("keel-mkey"); localStorage.removeItem("keel-mpx"); }catch(x){} DLY=SECDLY; MYPX.err=""; renderWeather(); renderMyPrices(); }
 });
+// ===================== Deals: mergers, IPOs and offerings, private raises, activist stakes (deals.py, SEC filings) =====================
+// and the Deal Lens on each stock: debt maturity ladder, trading comparables and a buyout screen (corpfin.py, Pro numbers)
+let DEALS=null, DEALSPVT=null, DSCR=null;
+const needDeals=()=>DEALS?Promise.resolve(DEALS):getJSON("deals.json",true).then(d=>DEALS=d||{rows:[]});
+const needPvt=()=>DEALSPVT?Promise.resolve(DEALSPVT):getJSON("deals_pvt.json",true).then(d=>DEALSPVT=d||{rows:[]});
+const secUrl=r=>`https://www.sec.gov/Archives/edgar/data/${r.c}/${r.a.replace(/-/g,"")}/${r.a}-index.htm`;
+const bigUsd=v=>v==null?"–":v>=1e9?`$${(v/1e9).toFixed(1)}B`:v>=1e6?`$${(v/1e6).toFixed(v>=1e8?0:1)}M`:`$${fmt(Math.round(v))}`;
+const FUNDSRC={PF:"personal funds",WC:"working capital",BK:"bank loans",AF:"an affiliate's funds",OO:"other",SC:"the company itself",EN:"no funds"};
+const DTABS=[["ma","Mergers"],["ipo","IPOs and offerings"],["pvt","Private raises"],["act","Activist stakes"],["lbo","Buyout screen"],["cheap","Cheap vs peers"]];
+const party=p=>p[1]&&BY[p[1]]?`<a href="#rankings" data-open="${esc(p[1])}" style="color:var(--ink);font-weight:600;text-decoration:none">${esc(p[0])} <span class="mut">${esc(p[1])}</span></a>`:esc(p[0]);
+const dday=d=>new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"});
+function dealRow(r){
+  const x=r.x||{}; let det="";
+  if(r.k==="pvt") det=[x.ind,x.st,x.sold?`${bigUsd(x.sold)} sold`:"",x.size?`of ${bigUsd(x.size)}`:"",x.inv?`${fmt(x.inv)} investor${x.inv===1?"":"s"}`:""].filter(Boolean).map(esc).join(" · ");
+  if(r.k==="act") det=[x.pct!=null?`<b>${x.pct}%</b> stake`:"",x.who&&x.who.length?`by ${x.who.map(esc).join(", ")}`:"",x.funds&&x.funds.length?`funded from ${x.funds.map(f=>FUNDSRC[f]||f).join(", ")}`:""].filter(Boolean).join(" · ");
+  return `<li style="display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:12px;align-items:start;padding:10px 14px">
+    <span class="num mut" style="font-size:13px">${dday(r.d)}</span>
+    <span style="min-width:0"><span>${r.p.map(party).join(" · ")}</span><br><span class="mut" style="font-size:13px">${esc(r.w)} <span class="mut">(${esc(r.f)})</span>${det?" · "+det:""}</span></span>
+    <a href="${secUrl(r)}" target="_blank" rel="noopener" class="mut" style="font-size:13px;text-decoration:none;white-space:nowrap">SEC filing ›</a></li>`;
+}
+async function renderDeals(){
+  const tab=DTABS.some(x=>x[0]===HQ.get("tab"))?HQ.get("tab"):"ma", q=(HQ.get("q")||"").toLowerCase(), rated=HQ.get("rated")==="1", n=+HQ.get("n")||100;
+  const head=`<div class="intro"><div><h1 class="serif">Deals</h1><p>Mergers, IPOs and offerings, private raises and new activist stakes, read each weekday from the SEC's own filings, with links to each one. The buyout screen and the cheapest companies against their peers are Keel's own reading, part of Keel Pro.</p></div></div>
+   <div class="tog" role="group" aria-label="Deal type" style="flex-wrap:wrap;margin-bottom:12px">${DTABS.map(([k,l])=>`<button data-dealtab="${k}" aria-pressed="${k===tab}">${l}</button>`).join("")}</div>`;
+  $("view").innerHTML=head+`<p class="empty">Loading…</p>`;
+  const go=(over)=>{ const p=new URLSearchParams({tab, ...(q?{q}:{}), ...(rated?{rated:"1"}:{}), ...over}); location.hash="#deals?"+p.toString(); };
+  if(tab==="lbo"||tab==="cheap"){
+    if(!MEDONE){ $("view").innerHTML=head+`<p class="empty">Loading…</p>`; return; }
+    if(!isPro()){ $("view").innerHTML=head+`<section class="box sec">${tab==="lbo"?`<h2>Buyout screen</h2><p style="color:var(--soft);margin:0">Which companies a private-equity buyer could take over with debt and still earn 15 to 20% a year or more: a simple leveraged-buyout model on every company's latest annual report and the SEC's delayed closes, with every assumption published.</p>`:`<h2>Cheap vs peers</h2><p style="color:var(--soft);margin:0">Companies worth $300 million or more valued furthest below their closest peers on EV/EBITDA, from SEC filings and the SEC's delayed closes.</p>`}${proLink("The full list with every number")}</section>`; return; }
+    if(!DSCR){ try{ DSCR=await acctAPI("dealscreens"); }catch(e){ DSCR=null; } }
+    if(!DSCR){ $("view").innerHTML=head+`<p class="empty">Couldn't load the screen. Try again in a minute.</p>`; return; }
+    const L=tab==="lbo"?DSCR.lbo:DSCR.cheap, A=DSCR.assume||{};
+    const rows=L.filter(r=>BY[r.t]&&(!q||r.t.toLowerCase().includes(q)||(BY[r.t].name||"").toLowerCase().includes(q)));
+    $("view").innerHTML=head+`<section class="box sec"><h2>${tab==="lbo"?"Buyout screen":"Cheap vs peers"} <small>${rows.length} companies · at the SEC's closes of ${DSCR.pxAsOf?dday(DSCR.pxAsOf):""}</small></h2>
+      ${tab==="lbo"?`<p class="mut" style="font-size:13px;margin:0 0 8px">Bought at a ${Math.round((A.premium||.3)*100)}% premium, financed with the smaller of ${A.maxLev||5.5}× EBITDA and ${Math.round((A.debtShare||.6)*100)}% of the price at ${A.rate||""}% interest, cash flow repays debt for ${A.years||5} years with EBITDA held flat, sold at the same multiple. Equity return a year. A first pass, not a valuation.</p>`:`<p class="mut" style="font-size:13px;margin:0 0 8px">The company's EV/EBITDA against the median of up to 8 peers in its industry, closest in sales; companies worth $300 million or more, at least 25% below. A gap of more than 80% is left out as a likely data slip.</p>`}
+      <ul class="list">${rows.slice(0,n).map(r=>stockLine(r.t,tab==="lbo"?`<span class="mut" style="font-size:13px;text-align:right">entry ${r.entry}× · debt ${r.lev}× · cover ${r.cov??"–"}×</span><b class="num ${r.irr>=20?"up":""}" style="width:64px;text-align:right">${r.irr.toFixed(1)}%</b>`
+        :`<span class="mut" style="font-size:13px;text-align:right">${r.key==="eve"?"EV/EBITDA":r.key==="evs"?"EV/sales":"P/E"} ${r.v} vs peers ${r.med}</span><b class="num up" style="width:64px;text-align:right">${r.gap.toFixed(0)}%</b>`)).join("")}</ul></section>`;
+    return;
+  }
+  const D_=tab==="pvt"?await needPvt():await needDeals();
+  let rows=(D_.rows||[]).filter(r=>r.k===tab);
+  if(rated) rows=rows.filter(r=>r.p.some(p=>p[1]&&BY[p[1]]));
+  if(q) rows=rows.filter(r=>r.p.some(p=>p[0].toLowerCase().includes(q)||(p[1]||"").toLowerCase().includes(q))||(r.x&&r.x.ind||"").toLowerCase().includes(q));
+  const note={ma:"Merger votes, shares issued in mergers, tender offers, going-private deals and merger communications (the latest per company).",ipo:"IPO filings, registrations, priced offerings, shelf registrations and sales off a shelf, and spin-offs.",pvt:"Form D notices of private (Regulation D) raises of $1 million or more by companies; pooled investment funds left out. Amounts are as the company reports them.",act:"New Schedule 13D filings: a holder above 5% who may seek to influence the company. Amendments aren't shown."}[tab];
+  $("view").innerHTML=head+`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 10px"><input id="dealq" type="search" placeholder="Filter by company or industry" value="${esc(q)}" aria-label="Filter deals" style="flex:1;min-width:200px;max-width:360px;background:var(--card);border:1px solid var(--line2);color:var(--ink);padding:9px 12px;border-radius:var(--r-ctl);font:inherit"><label class="tgl" style="margin:0"><input type="checkbox" id="dealrated"${rated?" checked":""}> Keel-rated companies only</label></div>
+    <section class="box sec" style="padding:0"><p class="mut" style="font-size:13px;margin:12px 14px 6px">${note} ${rows.length} in the last ${D_.days||90} weekdays${D_.latest?`, through ${dday(D_.latest)}`:""}.${D_.pending&&(tab==="pvt"||tab==="act")?` Details for ${fmt(D_.pending)} recent filings are still being read.`:""}</p>
+    ${rows.length?`<ul class="list" style="margin:0">${rows.slice(0,n).map(dealRow).join("")}</ul>${rows.length>n?`<p style="padding:10px 14px"><button class="btn2" data-dealmore="${n+100}">Show more</button></p>`:""}`:`<p class="empty" style="padding:14px">Nothing matches.</p>`}</section>
+    <p class="mut" style="font-size:12px;margin-top:10px">Source: ${esc(D_.source||"SEC EDGAR")}. Filings are facts as filed; Keel adds no opinion on any deal.</p>`;
+  const qi=$("dealq"); if(qi){ let tm; qi.addEventListener("input",()=>{ clearTimeout(tm); tm=setTimeout(()=>go({q:qi.value.trim()}),350); }); if(q){ qi.focus(); qi.setSelectionRange(q.length,q.length); } }
+  $("dealrated")?.addEventListener("change",e=>go({rated:e.target.checked?"1":""}));
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-dealtab]"); if(b){ location.hash="#deals?tab="+b.dataset.dealtab; return; }
+  const m=e.target.closest("[data-dealmore]"); if(m){ const p=new URLSearchParams(HQ); p.set("n",m.dataset.dealmore); location.hash="#deals?"+p.toString(); }
+});
+// Deal Lens on one stock
+async function fillDeal(t, j){
+  const el=$("ddeal"); if(!el) return;
+  const P=isPro()?await proDetail(t):null, DL=P&&P.deal, M=P&&P.dealModel;
+  const lad=j&&j.lad, dl=j&&j.dl;
+  const D_=await needDeals(); if(OPEN!==t) return;
+  const ev=(D_.rows||[]).filter(r=>r.p.some(p=>p[1]===t)).slice(0,6);
+  if(!lad&&!dl&&!ev.length){ el.remove(); return; }
+  const parts=[];
+  if(lad){ const [due,cash]=[lad.slice(0,6),lad[6]], mx=Math.max(...due.map(v=>v||0),cash||0,1), L=["Next 12 months","Year 2","Year 3","Year 4","Year 5","After year 5"];
+    parts.push(`<p style="margin:0 0 6px"><b>Debt coming due</b> <span class="mut" style="font-size:13px">principal by year, from the latest annual report</span></p>${due.map((v,i)=>`<div style="display:grid;grid-template-columns:110px minmax(0,1fr) 70px;gap:10px;align-items:center;margin:4px 0;font-size:13px"><span class="mut">${L[i]}</span><div style="height:9px;background:var(--card2);border-radius:5px"><div style="height:100%;width:${(v||0)/mx*100}%;background:${i<2&&cash!=null&&(due[0]||0)+(due[1]||0)>cash?"var(--coral)":"var(--slate)"};border-radius:5px"></div></div><span class="num" style="text-align:right">${v==null?"–":bigUsd(v)}</span></div>`).join("")}${cash!=null?`<p class="mut" style="font-size:13px;margin:6px 0 0">Cash ${bigUsd(cash)}${(due[0]||0)+(due[1]||0)>cash?": less than the debt due within two years.":"."}</p>`:""}`); }
+  const XC={"cheaper than peers":"valued at least 25% below its closest peers","richer than peers":"valued at least 25% above its closest peers","in line with peers":"valued in line with its closest peers"};
+  const XB={"fits a buyout":"a buyer could take it over with debt and likely earn 20% a year or more by Keel's simple model","possible":"a leveraged buyout could earn 15 to 20% a year by Keel's simple model","hard":"a leveraged buyout wouldn't pay by Keel's simple model"};
+  const li=[]; if(dl&&dl[0]) li.push(`Against its peers: <b>${esc(dl[0])}</b>, ${XC[dl[0]]}.`); if(dl&&dl[1]) li.push(`Buyout screen: <b>${esc(dl[1])}</b>; ${XB[dl[1]]}.`);
+  let pro="";
+  if(DL&&(DL.comps||DL.lbo)){
+    const C=DL.comps, B=DL.lbo, mv=v=>v==null?"–":v.toFixed(1)+"×", K={evs:"EV/sales",eve:"EV/EBITDA",pe:"P/E",pb:"Price/book"};
+    pro=`<div class="box" style="margin-top:8px;padding:10px 14px;overflow:auto">${C?`<table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr><th style="text-align:left;font-weight:600">${C.level===4?"Peers, same industry":"Peers, related industries"}</th>${Object.keys(K).map(k=>`<th style="text-align:right;font-weight:600">${K[k]}</th>`).join("")}</tr></thead><tbody>
+      <tr><td><b>${esc(t)}</b></td>${Object.keys(K).map(k=>`<td class="num" style="text-align:right"><b>${mv(C.m[k])}</b></td>`).join("")}</tr>
+      ${C.peers.map(([u,m])=>`<tr><td>${BY[u]?`<a href="#rankings" data-open="${esc(u)}" style="color:var(--ink);text-decoration:none">${esc(u)}</a>`:esc(u)}</td>${Object.keys(K).map(k=>`<td class="num mut" style="text-align:right">${mv(m[k])}</td>`).join("")}</tr>`).join("")}
+      <tr><td class="mut">Peer median</td>${Object.keys(K).map(k=>`<td class="num" style="text-align:right">${mv(C.med[k])}</td>`).join("")}</tr></tbody></table>
+      <p class="mut" style="font-size:12px;margin:6px 0 0">Enterprise value ${bigUsd(C.ev)} = market value ${bigUsd(C.cap)} at the SEC's close of ${C.pxDate?dday(C.pxDate):""} + debt − cash. ${C.gap!=null?`${K[C.key]} ${C.gap>0?"+":""}${C.gap}% against the peer median.`:""}</p>`:""}
+      ${B?`<p style="margin:${C?"12px":"0"} 0 4px"><b>Buyout model</b> <span class="num ${B.irr>=20?"up":B.irr<15?"dn":""}">${B.irr.toFixed(1)}% a year</span></p><p class="mut" style="font-size:13px;margin:0">Price ${bigUsd(B.price)} (${B.entry}× EBITDA, a ${Math.round((M?.premium||.3)*100)}% premium) · debt ${bigUsd(B.debt0)} (${B.lev}× EBITDA at ${B.rate}%) · equity ${bigUsd(B.eq0)} · EBITDA covers interest ${B.cov??"–"}× · debt left after ${M?.years||5} years ${bigUsd(B.debt5)}.</p>`:""}</div>`;
+  } else if(dl&&(dl[0]||dl[1])) pro=proLink("The peer table with every multiple, and the buyout model's numbers");
+  if(ev.length) parts.push(`<p style="margin:${lad?"14px":"0"} 0 4px"><b>Recent deal filings</b></p><ul class="list">${ev.map(r=>`<li><span class="mut num" style="width:56px">${dday(r.d)}</span><span style="flex:1">${esc(r.w)}${r.k==="act"&&r.x&&r.x.pct!=null?` · ${r.x.pct}% by ${esc((r.x.who||[])[0]||"")}`:""}</span><a href="${secUrl(r)}" target="_blank" rel="noopener" class="mut" style="font-size:13px;text-decoration:none">SEC ›</a></li>`).join("")}</ul>`);
+  el.innerHTML=`<h3>Deal Lens <small>debt, peers and buyout math · SEC filings · not part of the score</small></h3>${li.length?`<div class="box boxlist"><ul class="list">${li.map(x=>`<li><span>${x}</span></li>`).join("")}</ul></div>`:""}${pro}${parts.length?`<div class="box" style="margin-top:8px;padding:12px 14px">${parts.join("")}</div>`:""}
+    <p class="mut" style="font-size:12px;margin:6px 0 0">Market values use the SEC's delayed closes; debt and earnings come from the latest annual report. <a href="#deals">All deals</a></p>`;
+}
 function renderMap(){ const MB=PRICES?MAPBY:MAPBY_DLY; if(!MB[mapBy]) mapBy=PRICES?"chg":"score";
   $("view").innerHTML = `<div class="intro"><div><h1 class="serif">Market map</h1><p>${PRICES?"The 500 largest US-listed stocks by sector, sized by market value":`The 500 largest US-listed stocks by sector, sized by market value at ${DLY?.src==="mine"?`the closes of ${new Date(DLY.asOf+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})} from <a href="#myprices">your own Massive account</a>, with share counts from SEC filings`:`the SEC's latest published closes (${DLY?.asOf?new Date(DLY.asOf+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"}):""}, <a href="methodology#delayed">delayed</a>; <a href="#myprices">see fresher ones</a>)`}. Foreign companies are left out: their US shares often stand for several of their own`}. Tap a sector to zoom in, then any box to open the stock.</p></div>
    <div class="tog" role="group" aria-label="Color by">${Object.entries(MB).map(([k,v])=>`<button data-mapby="${k}" aria-pressed="${mapBy===k}">${v[0]}</button>`).join("")}</div></div>
@@ -1812,7 +1898,7 @@ async function loadMe(){
   store.set("me", ME?{email:ME.email,plan:ME.plan}:null);
   if(!isPro()&&CMP.length>4){ CMP=CMP.slice(-4); store.set("cmp",CMP); }
   MEDONE=true; drawAcct(); if(ME) pullData();
-  const h=(location.hash||"").split("?")[0]; if(h==="#account") renderAccount(); else if(h==="#members") renderMembers(); else if(h==="#rankings"||h===""||h==="#scanner") { if($("watch")) $("watch").innerHTML=watchPanel(); }
+  const h=(location.hash||"").split("?")[0]; if(h==="#account") renderAccount(); else if(h==="#members") renderMembers(); else if(h==="#deals"&&/tab=(lbo|cheap)/.test(location.hash)) renderDeals(); else if(h==="#rankings"||h===""||h==="#scanner") { if($("watch")) $("watch").innerHTML=watchPanel(); }
   return ME;
 }
 // what an account keeps: watchlist, paper portfolio, saved screens
@@ -2117,7 +2203,7 @@ function renderWatchlist(){
 }
 const MOREV=[["economy","Economy",'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>'],["record","Track record",'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],["portfolio","Portfolio",'<path d="M4 7h16v12H4z"/><path d="M9 7V5h6v2"/>'],
   ["paper","Paper trading",'<path d="M4 4h16v16H4z"/><path d="M8 15l3-3 2 2 4-5"/>'],["compare","Compare",'<rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/>'],["crypto","Crypto",'<circle cx="12" cy="12" r="9"/><path d="M9 8h4.5a2 2 0 0 1 0 4H9h5a2 2 0 0 1 0 4H9V8zM11 6v2M11 16v2"/>'],
-  ["earnings","Earnings",'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'],["etfs","ETFs",'<path d="M4 19V9l4-4 4 4 4-4 4 4v10z"/><path d="M4 19h16"/>'],["how","How it works",'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3 2.4c-.6.2-.5.8-.5 1.6M12 17h.01"/>'],["account","Account",'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>']];
+  ["earnings","Earnings",'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'],["deals","Deals",'<path d="M7 11l3-3 4 4 3-3"/><path d="M3 12l4-4 2 2M21 12l-4-4"/><path d="M8 15l3 3 5-5"/>'],["etfs","ETFs",'<path d="M4 19V9l4-4 4 4 4-4 4 4v10z"/><path d="M4 19h16"/>'],["how","How it works",'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3 2.4c-.6.2-.5.8-.5 1.6M12 17h.01"/>'],["account","Account",'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>']];
 function openMore(){
   const cur=(location.hash||"#rankings").slice(1).split("?")[0];
   const inst = STANDALONE_APP ? "" : INSTALL ? `<button class="minstall" data-install style="border:0;width:100%;text-align:left"><b>Install Keel</b>Add it to your home screen: opens full-screen, like an app.</button>`
@@ -2245,7 +2331,7 @@ function drawMembers(){
       .map(x=>{ x=String(x??""); if(/^[=+\-@]/.test(x)) x="'"+x; return /[",\n]/.test(x)?`"${x.replace(/"/g,'""')}"`:x; }).join(",")));
     const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"})); a.download=`keel-members-${new Date().toISOString().slice(0,10)}.csv`; a.click(); };
 }
-const VIEWS = {members:renderMembers,etfs:renderEtfs,watchlist:renderWatchlist,account:renderAccount,rankings:renderScanner,scanner:renderScanner,today:renderToday,economy:renderEconomy,record:renderRecord,portfolio:renderPortfolio,map:renderMap,crypto:renderCrypto,earnings:renderEarnings,how:renderHow,sources:renderAbout,terms:renderAbout,privacy:renderAbout,support:renderAbout,compare:renderCompare,paper:renderPaper,myprices:renderMyPrices};
+const VIEWS = {members:renderMembers,etfs:renderEtfs,watchlist:renderWatchlist,account:renderAccount,rankings:renderScanner,scanner:renderScanner,today:renderToday,economy:renderEconomy,record:renderRecord,portfolio:renderPortfolio,map:renderMap,crypto:renderCrypto,earnings:renderEarnings,how:renderHow,sources:renderAbout,terms:renderAbout,privacy:renderAbout,support:renderAbout,compare:renderCompare,paper:renderPaper,myprices:renderMyPrices,deals:renderDeals};
 function route(){ let h=(location.hash||"#rankings").slice(1); HQ=new URLSearchParams(h.includes("?")?h.slice(h.indexOf("?")+1):""); h=h.split("?")[0]; if(h==="scanner") h="rankings"; if(h==="crypto"||(!PRICES&&h==="paper")||(!PRICES&&h==="map"&&!DLY)) h="rankings"; const v=VIEWS[h]?h:"rankings";
   const navv = v==="paper"?"portfolio":v==="compare"?"rankings":v;
   document.querySelectorAll("header nav a").forEach(a=>a.setAttribute("aria-current", a.getAttribute("href")==="#"+navv?"page":"false"));
