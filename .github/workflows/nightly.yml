@@ -116,14 +116,18 @@ jobs:
           # Free key from fred.stlouisfed.org (My Account > API Keys), saved as a repository secret.
           # Without it the economy page keeps its last data; everything else still runs.
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
-        run: python build_scores.py site
+        # Nasdaq answers only browser-like clients; Keel identifies itself honestly since Dec 13, 2026, so this can fail.
+        # Then the last published scores and prices stay (the status page shows their age) and the rest still publishes.
+        run: |
+          python build_scores.py site || echo "::warning::Full rebuild failed (Nasdaq unreachable?), kept the last published scores"
 
       - name: Price refresh (live Nasdaq quotes, 20 stocks per request)
         if: steps.mode.outputs.mode == 'prices'
         env:
           SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
-        run: python refresh_prices.py site
+        run: |
+          python refresh_prices.py site || echo "::warning::Price refresh failed (Nasdaq unreachable?), kept the last published prices"
 
       - name: Crypto refresh
         if: steps.mode.outputs.mode == 'crypto'
