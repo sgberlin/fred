@@ -368,6 +368,7 @@ footer a{color:var(--soft);text-decoration:none}footer a:hover{color:var(--ink)}
 .memtiles .panel{display:grid;align-content:start;gap:2px}
 @media(max-width:800px){.memtiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.memtiles .big{font-size:26px}.memtiles .panel{padding:12px 14px}}
 .memq{flex:1 1 200px;max-width:320px;min-height:var(--h-ctl);border:1px solid var(--line2);border-radius:var(--r-ctl);background:var(--card);color:var(--ink);padding:0 14px;font:inherit;font-size:14px}
+.list li.why{padding-top:0;border-top:0;margin-top:-6px;font-size:12.5px;color:var(--mut)}.list li.why b{color:var(--soft);font-weight:600}
 .wxmore{display:none}
 .mapbar{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;min-height:28px;padding:0 4px 8px;font-size:13.5px}
 .mapsec{position:absolute;left:2px;right:2px;top:0;height:18px;padding:1px 3px;border:0;background:none;text-align:left;font-size:11px;font-weight:700;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:zoom-in}
@@ -810,6 +811,7 @@ async function openStock(t){
    <div class="dsec" id="dflags"></div>
    <div class="dsec" id="dlens"></div>
    <div class="dsec" id="disig"></div>
+   <div class="dsec" id="dfil"></div>
    <div class="dsec" id="dcredit"></div>
    <div class="dsec" id="dstyle">${styleSection(t)}</div>
    <div class="dsec" id="dout"><h3>What analysts expect</h3><p class="empty">Loading…</p></div>
@@ -889,7 +891,7 @@ async function fillProx(t){
   const el=$("dprox"); if(!el) return;
   const j=await getJSON(`stocks/${encodeURIComponent(t)}/near.json`,true); if(OPEN!==t) return;
   { const rd=$("dread")?.querySelector("span"), st=BY[t]; if(rd&&st&&j) rd.textContent=keelRead(st,j); }
-  if(!j||(!j.p&&!j.f&&!j.x&&!j.i&&!j.c)){ el.remove(); ["dflags","dlens","disig","dcredit"].forEach(id=>$(id)?.remove()); return; }
+  if(!j||(!j.p&&!j.f&&!j.x&&!j.i&&!j.c&&!j.lf)){ el.remove(); ["dflags","dlens","disig","dcredit","dfil"].forEach(id=>$(id)?.remove()); return; }
   const P=isPro()?await proDetail(t):null; if(OPEN!==t) return;
   const s=BY[t], pl=n=>`${n} point${n===1?"":"s"}`, fl=$("dflags");
   if(j.p){
@@ -952,6 +954,15 @@ async function fillProx(t){
     si.innerHTML=`<h3>Insider Conviction <small>open-market purchases, last 90 days · not part of the score</small></h3><div class="box boxlist"><ul class="list">${li.map(x=>`<li><span>${x}</span></li>`).join("")}</ul></div>${pro}
       <p class="mut" style="font-size:12px;margin:6px 0 0">Routine buyers trade in the same month every year; purchases that break a buyer's pattern have historically carried more information (Cohen, Malloy and Pomorski, 2012).</p>`;
   } else si?.remove();
+  // What changed in the latest filing (track.update_parts): the company checks a new annual report moved; values before and after for Pro
+  const fe=$("dfil");
+  if(fe&&j.lf){
+    const [d,fy,chs]=j.lf, F=P&&P.filing, val=(i,v)=>{ try{ return v==null?"–":RULES[i].say(v); }catch(e){ return "–"; } };
+    const li=chs.map(([i,op,np])=>{ const fv=F?.ch?.find(c=>c[0]===i);
+      return `<li><span style="flex:1"><b>${esc(RULES[i].name)}</b> ${op==null?"":`${op} → `}<b>${np}</b> point${Math.abs(np)===1?"":"s"}${fv&&i>0?`<br><span class="mut" style="font-size:13px">${esc(val(i,fv[3]))} → ${esc(val(i,fv[4]))}</span>`:""}</span>${op!=null?`<span class="pt ${np>op?"up":"dn"}">${np>op?"+":"−"}${Math.abs(np-op)}</span>`:""}</li>`; }).join("");
+    const fyT=new Date(fy+"T12:00:00").toLocaleDateString("en-US",{month:"short",year:"numeric"}), dT=new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"});
+    fe.innerHTML=`<h3>What changed in the latest filing <small>annual report, year ended ${fyT} · picked up ${dT}</small></h3><div class="box boxlist"><ul class="list">${li}</ul></div>${F?"":proLink("The figures behind each check, before and after the report")}`;
+  } else fe?.remove();
   // Credit Mirror (credit.py): default risk read from the stock (Merton 1974; Bharath & Shumway 2008) against the junk-bond market
   const cm=$("dcredit");
   if(cm&&j.c){
@@ -1058,7 +1069,7 @@ function stockLine(t, right){ const s=BY[t]; if(!s) return ""; return `<li data-
 function renderToday(){
   const T=TODAY, since = T?.since ? new Date(T.since+"T12:00:00").toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric"}) : null;
   const ratingPill = (r,v) => `<span class="rt ${RCLS[r]}"><b>${fmtScore(v)}</b>${r}</span>`;
-  const ch = arr => arr.map(([t,a,b,o,n])=>stockLine(t,`<span style="display:flex;gap:6px;align-items:center">${ratingPill(a,o)}<span class="mut">→</span>${ratingPill(b,n)}</span>`)).join("");
+  const ch = arr => arr.map(([t,a,b,o,n,why])=>stockLine(t,`<span style="display:flex;gap:6px;align-items:center">${ratingPill(a,o)}<span class="mut">→</span>${ratingPill(b,n)}</span>`)+(why&&why.length?`<li class="why"><span><b>Why:</b> ${esc(why.join("; "))}</span></li>`:"")).join("");
   const sec = (title, sub, body, empty) => `<section class="box sec"><h2>${title} ${sub?`<small>${sub}</small>`:""}</h2>${body?`<ul class="list">${body}</ul>`:`<p class="empty">${empty}</p>`}</section>`;
   $("view").innerHTML = `<div class="intro"><div><h1 class="serif">What changed today</h1><p>Rating changes, fresh SEC filings, insider buying and new highs among the best-rated stocks. ${T?`Updated ${ago(T.asOf)}.`:""}${STANDALONE?` <a href="rss/">Get rating changes by RSS ›</a>`:""}</p></div></div>
    <div class="grid2">

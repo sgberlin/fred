@@ -70,3 +70,50 @@ def save(obj, p):
     with open(p + ".tmp", "w") as fh:
         json.dump(obj, fh, separators=(",", ":"))
     os.replace(p + ".tmp", p)
+
+# ---------- why ratings change: each stock's checks, kept for the last few mornings ----------
+# parthist.json = {"dates": [...], "v": {date: {ticker: [[points of the 7 company checks], chart-check bits, fiscal year end, [values]]}},
+#                  "fil": {ticker: {"d": morning, "fy0": old year end, "fy": new year end, "ch": [[check, old pts, new pts, old value, new value]]}}}
+RULE_NAMES = ["Earnings growth", "Sales growth", "Profitability", "Cash generation", "Balance sheet", "Valuation", "Share count"]
+KEEP_PARTS = 3
+
+def parts_of(row, ix):
+    f = row[ix["f"]] or []
+    return [[x[0] if x else None for x in f], row[ix["bits"]], row[ix["fy"]], [x[1] if x and len(x) > 1 else None for x in f]]
+
+def update_parts(PH, S, day):
+    ix = {k: i for i, k in enumerate(S["fields"])}
+    v = PH.setdefault("v", {}); fil = PH.setdefault("fil", {})
+    prev_day = max((d for d in v if d < day), default=None)
+    prev = v.get(prev_day) or {}
+    snap = {}
+    for row in S["rows"]:
+        t = row[ix["t"]]; p = parts_of(row, ix); snap[t] = p
+        o = prev.get(t)
+        if o and o[2] and p[2] and o[2] != p[2]:   # a new annual report since the last morning
+            ch = [[i, o[0][i] if i < len(o[0]) else None, p[0][i], (o[3][i] if len(o) > 3 and i < len(o[3]) else None), p[3][i]]
+                  for i in range(len(p[0])) if (o[0][i] if i < len(o[0]) else None) != p[0][i]]
+            fil[t] = {"d": day, "fy0": o[2], "fy": p[2], "ch": ch}
+    v[day] = snap
+    for d in sorted(v)[:-KEEP_PARTS]: del v[d]
+    PH["dates"] = sorted(v)
+    keep = set(snap)
+    for t in [t for t in fil if t not in keep]: del fil[t]
+
+def reasons(old, new, checks, limit=4):
+    """Plain reasons a stock's score moved: company checks that gained or lost points, chart checks that flipped."""
+    out = []
+    if not old or not new: return out
+    for i, (a, b) in enumerate(zip(old[0], new[0])):
+        if a is not None and b is not None and a != b:
+            d = b - a
+            out.append((abs(d) + 1, f"{RULE_NAMES[i]} {'+' if d > 0 else '−'}{abs(d)} point{'s' if abs(d) != 1 else ''}"))
+    ob, nb = old[1], new[1]
+    if ob is not None and nb is not None:
+        for i, name in enumerate(checks):
+            a, b = ob >> i & 1, nb >> i & 1
+            if a != b:
+                low = name[0].lower() + name[1:]
+                out.append((1, f"now {low}" if b else f"no longer {low}"))
+    out.sort(key=lambda x: -x[0])
+    return [s for _, s in out[:limit]]

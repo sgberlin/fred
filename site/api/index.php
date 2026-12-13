@@ -242,6 +242,7 @@ try {
         $L = is_file("$site/lenses.json") ? json_decode((string)file_get_contents("$site/lenses.json"), true) : null;
         out(['ok' => true, 't' => $t, 'checks' => $p[6] ?? [], 'flags' => $rd('redflags.json'), 'surprises' => $o['s'] ?? [],
              'lens' => $L['v'][$t] ?? null, 'lensMarket' => $L['m'] ?? null, 'insider' => $rd('insider_sig.json'),
+             'filing' => (function () use ($site, $t) { $j = is_file("$site/parthist.json") ? json_decode((string)file_get_contents("$site/parthist.json"), true) : null; return $j['fil'][$t] ?? null; })(),
              'credit' => $rd('credit.json'), 'creditMarket' => (is_file("$site/credit.json") ? (json_decode((string)file_get_contents("$site/credit.json"), true)['m'] ?? null) : null)]);
     }
 

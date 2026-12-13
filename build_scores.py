@@ -414,6 +414,9 @@ SH = track.load(os.environ.get("KEEL_SCOREHIST") or os.path.join(SITE, "scorehis
 track.update(TR, SH, {r[ix["t"]]: r[ix["score"]] for r in S["rows"]}, H, H["dates"][-1])
 track.save(TR, os.path.join(SITE, "track.json"))
 track.save(SH, os.path.join(SITE, "scorehist.json"))
+PH = track.load(os.path.join(SITE, "parthist.json"), {})   # each stock's checks per morning: why ratings change, what a new filing changed
+track.update_parts(PH, S, H["dates"][-1])
+track.save(PH, os.path.join(SITE, "parthist.json"))
 print(f"Track record: {len(TR['series'])} sessions since {TR.get('start')}", flush=True)
 refresh_prices.main(SITE)   # once more, so "what changed" sees today's score history
 

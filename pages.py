@@ -136,11 +136,13 @@ def update_feed_store(D, rows):
     have = {(it["t"], it["since"], it["to"]) for it in store["items"]}
     when = T.get("asOf") or D.get("asOf")
     for kind in ("up", "down"):
-        for t, frm, to, s0, s1 in T.get(kind, []):
+        for x in T.get(kind, []):
+            t, frm, to, s0, s1 = x[:5]
+            why = x[5] if len(x) > 5 else []
             key = (t, T.get("since"), to)
             if key in have or frm == to: continue
             store["items"].append({"t": t, "n": names.get(t, t), "from": frm, "to": to, "s0": s0, "s1": s1,
-                                   "kind": kind, "since": T.get("since"), "at": when})
+                                   "kind": kind, "since": T.get("since"), "at": when, "why": why})
             have.add(key)
     cutoff = (datetime.now(timezone.utc) - timedelta(days=KEEP_DAYS)).isoformat()
     store["items"] = sorted((it for it in store["items"] if (it["at"] or "") >= cutoff[:10]),
@@ -165,7 +167,7 @@ def rss(title, link, desc, items, self_url):
                    f"<link>{e(page)}</link><guid isPermaLink=\"false\">{e(it['t'])}-{e(it['since'])}-{e(it['to'])}</guid>"
                    f"<pubDate>{rfc822(it['at'])}</pubDate>"
                    f"<description>{e(clean_name(it['n']))} moved from {e(it['from'])} to {e(it['to'])}: Keel Score "
-                   f"{e(score_txt(it['s0']))} to {e(score_txt(it['s1']))}. Ratings rank every US-listed stock each day; "
+                   f"{e(score_txt(it['s0']))} to {e(score_txt(it['s1']))}.{(' Why: ' + e('; '.join(it['why'])) + '.') if it.get('why') else ''} Ratings rank every US-listed stock each day; "
                    f"this is not investment advice.</description></item>")
     out.append("</channel></rss>")
     return "\n".join(out)
@@ -537,6 +539,24 @@ CREDIT_X = {"very low": "the stock market sees almost no chance of default in th
             "above junk average": "more default risk than the average junk-rated company is priced for today: a reason to look closely at its debt",
             "no debt": "no debt on its latest balance sheet, so nothing to default on"}
 
+FIL_RULES = ["Earnings growth", "Sales growth", "Profitability", "Cash generation", "Balance sheet", "Valuation", "Share count"]
+def latest_filing(t):
+    f = ((EXTRA.get("parthist") or {}).get("fil") or {}).get(t)
+    if not f or not f.get("ch"): return None
+    try:
+        if (datetime.now(timezone.utc).date() - datetime.fromisoformat(f["d"]).date()).days > 120: return None
+    except (TypeError, ValueError): return None
+    return f
+
+def filing_section(t):
+    f = latest_filing(t)
+    if not f: return ""
+    fy = datetime.fromisoformat(f["fy"]).strftime("%b %Y")
+    pts = lambda a, b: "" if a is None or b is None else f'<span class="pt {"up" if b > a else "dn"}">{"+" if b > a else "−"}{abs(b - a)}</span>'
+    li = "".join(f'<li><span>{e(FIL_RULES[i])}: {"" if op is None else e(str(op)) + " → "}<b>{e(str(np))}</b> point{"s" if np not in (1, -1) else ""}</span>{pts(op, np)}</li>' for i, op, np, *_ in f["ch"] if i < len(FIL_RULES))
+    head = f'<h2>What changed in the latest filing <span class="mut" style="font-weight:400;font-size:13px">annual report for the year ended {e(fy)}, picked up {e(datetime.fromisoformat(f["d"]).strftime("%b %-d"))}</span></h2>'
+    return head + f'<ul class="list">{li}</ul><p class="mut" style="font-size:13px;margin:8px 0 0">The company checks this report moved. The figures behind each, before and after, are part of <a href="../../pricing">Keel Pro</a>.</p>'
+
 def credit_section(t):
     c = ((EXTRA.get("credit") or {}).get("v") or {}).get(t)
     if not c: return ""
@@ -666,7 +686,7 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
         extra.append(f"<li><span><b>Last 6 months.</b> The price is {'up' if r['r6'] >= 0 else 'down'} {p1(r['r6'])}.</span></li>")
     hist = "".join(
         f"<li><span>{e(datetime.fromisoformat(ev['at']).strftime('%b %-d, %Y'))}: {'upgraded' if ev['kind']=='up' else 'downgraded'} "
-        f"from {e(ev['from'])} to <b>{e(ev['to'])}</b></span><span class=\"pt mut\">{e(score_txt(ev['s0']))} → {e(score_txt(ev['s1']))}</span></li>"
+        f"from {e(ev['from'])} to <b>{e(ev['to'])}</b>{('<br><span class=\"mut\" style=\"font-size:13px\">Why: ' + e('; '.join(ev['why'])) + '</span>') if ev.get('why') else ''}</span><span class=\"pt mut\">{e(score_txt(ev['s0']))} → {e(score_txt(ev['s1']))}</span></li>"
         for ev in events[:12])
     ir = r.get("ir")
     ind = f" · {ordinal(ir[0])} of {ir[1]} in {e(r['i'])}" if ir and r.get("i") else ""
@@ -703,6 +723,7 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 {f'<section class="proxs">{prox_section(t, r["px"])}</section>' if ((EXTRA.get("prox") or {}).get("v") or {}).get(t) else ""}
 {f'<section class="proxs">{flags_section(t)}</section>' if ((EXTRA.get("flags") or {}).get("v") or {}).get(t) else ""}
 {f'<section class="proxs">{lens_section(t)}</section>' if ((EXTRA.get("lenses") or {}).get("v") or {}).get(t) else ""}
+{f'<section class="proxs">{filing_section(t)}</section>' if latest_filing(t) else ""}
 {f'<section class="proxs">{credit_section(t)}</section>' if ((EXTRA.get("credit") or {}).get("v") or {}).get(t) else ""}
 {f'<section class="proxs">{insider_section(t)}</section>' if ((EXTRA.get("isig") or {}).get("v") or {}).get(t) else ""}
 <div class="cols"><section><h2>Company checks <span class="mut" style="font-weight:400;font-size:13px">from SEC filings{(', fiscal year ended ' + fy.strftime('%b %Y')) if fy else ''}</span></h2>
@@ -963,7 +984,7 @@ def main():
     og = og_images(rows, D)
     logos = set(load("logos/index.json", []) or [])
     EXTRA.update(div=load("dividends.json"), funds=load("funds.json"), shorts=load("shorts.json"), outlook=load("outlook.json"), stats=load("stats.json"), prox=load("prox.json"), flags=load("redflags.json"), lenses=load("lenses.json"), isig=load("insider_sig.json"))
-    EXTRA.update(credit=load("credit.json"))
+    EXTRA.update(credit=load("credit.json"), parthist=load("parthist.json"))
     import seo_pages
     write("stocks/page.css", CSS + seo_pages.EXTRA_CSS)
     try:
@@ -990,7 +1011,9 @@ def main():
         is_ = ((EXTRA.get("isig") or {}).get("v") or {}).get(r["t"])
         fl_pub = {"fy": fl_["fy"], "cik": fl_["cik"], "src": fl_["src"], "n": len(fl_["flags"]), "z": "z" in fl_, "fs": fl_.get("fs") if fl_.get("fn") == 9 else None} if fl_ else None
         cr_ = ((EXTRA.get("credit") or {}).get("v") or {}).get(r["t"])
-        if px_ or fl_ or ln_ or is_ or cr_: write(f"stocks/{r['t']}/near.json", json.dumps({"asOf": (EXTRA.get("prox") or {}).get("asOf"), "c": cr_["x"] if cr_ else None, "p": px_[:6] if px_ else None, "f": fl_pub, "x": [ln_["x"], ln_["rl"]] if ln_ else None, "i": [is_["cluster"], is_["buyers30"], is_["opp"], is_["routine"], len(is_["buys"])] if is_ else None}, separators=(",", ":")))
+        lf_ = latest_filing(r["t"])
+        if px_ or fl_ or ln_ or is_ or cr_ or lf_: write(f"stocks/{r['t']}/near.json", json.dumps({"asOf": (EXTRA.get("prox") or {}).get("asOf"), "c": cr_["x"] if cr_ else None,
+            "lf": [lf_["d"], lf_["fy"], [c[:3] for c in lf_["ch"]]] if lf_ else None, "p": px_[:6] if px_ else None, "f": fl_pub, "x": [ln_["x"], ln_["rl"]] if ln_ else None, "i": [is_["cluster"], is_["buyers30"], is_["opp"], is_["routine"], len(is_["buys"])] if is_ else None}, separators=(",", ":")))
         keep.add(r["t"])
     # drop pages for stocks no longer scored
     sdir = os.path.join(SITE, "stocks")

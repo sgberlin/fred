@@ -140,7 +140,7 @@ if ($only === 'all' || $only === 'alerts') {
         $watch = $pro ? $watchAll : array_slice($watchAll, 0, FREE_ALERTS);
         $hits = [];
         foreach ($watch as $t) foreach ($byT[$t] ?? [] as $i)
-            $hits[] = [$t, $i['n'], ($i['kind'] === 'up' ? 'upgraded' : 'downgraded') . ' to <b>' . esc($i['to']) . '</b> from ' . esc($i['from']), $i['kind'] === 'up' ? '#12805f' : '#b8432a'];
+            $hits[] = [$t, $i['n'], ($i['kind'] === 'up' ? 'upgraded' : 'downgraded') . ' to <b>' . esc($i['to']) . '</b> from ' . esc($i['from']) . (!empty($i['why']) ? '<br><span style="font-size:13px;color:#5f6b82" class="mut">Why: ' . esc(implode('; ', (array)$i['why'])) . '</span>' : ''), $i['kind'] === 'up' ? '#12805f' : '#b8432a'];
         if ($pro) {
             $targets = (array)($d['targets'] ?? []); $changed = false;
             foreach ($targets as $t => $tg) {

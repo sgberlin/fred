@@ -307,6 +307,8 @@ def main(site, fund_src=None):
     SH = TRK.load(os.path.join(site, "scorehist.json"), {})
     base_i = -2 if len(SH.get("dates") or []) >= 2 else -1
     up, down, moves = [], [], []
+    PH = TRK.load(os.path.join(site, "parthist.json"), {})
+    base_parts = (PH.get("v") or {}).get((SH.get("dates") or [None])[base_i] if SH.get("dates") else None) or {}
     if SH.get("s"):
         for r in rows:
             hist = SH["s"].get(r["t"])
@@ -316,7 +318,8 @@ def main(site, fund_src=None):
             a, b = label_of(old, cut), label_of(r["score"], cut)
             order = [l for l, _ in LABELS] + ["Rough"]
             if a != b:
-                (up if order.index(b) < order.index(a) else down).append([r["t"], a, b, old, r["score"]])
+                why = TRK.reasons(base_parts.get(r["t"]), [[x[0] if x else None for x in (r["f"] or [])], r["bits"], r.get("fy")], T.CHECKS)
+                (up if order.index(b) < order.index(a) else down).append([r["t"], a, b, old, r["score"], why])
             if r["score"] != old:
                 moves.append([r["t"], old, r["score"]])
     key = lambda x: -next(rr["cap"] for rr in rows if rr["t"] == x[0])

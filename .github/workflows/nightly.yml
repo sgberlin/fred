@@ -79,7 +79,7 @@ jobs:
             printf '%s\n' fundamentals.json spark.json history.json insiders.json foreign.json track.json scorehist.json \
               fx.json crypto.json scores.json live.json today.json economy.json attention.json wikimap.json feeds.json \
               funds.json dividends.json shorts.json shorts_raw.json etfs.json etf_holdings.json social_state.json outlook.json \
-              redflags.json macro.json insider_hist.json lenses.json prox.json insider_sig.json credit.json logos.tar > /tmp/keep.txt
+              redflags.json macro.json insider_hist.json lenses.json prox.json insider_sig.json credit.json parthist.json logos.tar > /tmp/keep.txt
             ok=0; for n in 1 2 3 4; do timeout 600 rsync -az --timeout=120 --ignore-missing-args --files-from=/tmp/keep.txt -e "$SSH" "$USERNAME@$HOST:$DEST/" site/ && { ok=1; break; }; echo "attempt $n failed"; sleep 20; done
             # Hostinger's SSH is sometimes unreachable for a while: skip this run quietly (no publish, no failure email);
             # the next run, 15 minutes later, tries again, and /status shows it if data goes stale.
