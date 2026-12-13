@@ -853,7 +853,7 @@ async function openStock(t){
    <div class="dsec" id="dval"><h3>Valuation</h3><p class="empty">Loading…</p></div>
    <div class="dsec"><h3>Last 6 months ${s.r6!=null?`<span class="num ${s.r6>=0?"up":"dn"}">${pct(s.r6,1)}</span>`:""}</h3>${SPARK[t]?`<div class="chart">${sparkSVG(SPARK[t],t,600,200,true)}</div><div class="mut" style="display:flex;justify-content:space-between;font-size:12px"><span>6 months ago</span><span>Low ${usd(SPARK[t][0])} · High ${usd(SPARK[t][1])}</span><span>Today</span></div>`:`<p class="empty">Chart loading or not available.</p>`}</div>
    <div class="dsec" id="dhist"><h3>Score history</h3><p class="empty">Loading…</p></div>
-   <div class="dsec"><h3>Company checks <small>from SEC filings, fiscal year ended ${fy}${s.ccy&&s.ccy!=="USD"?`, reported in ${esc(s.ccy)}`:""}</small></h3><div class="box boxlist"><ul class="list">${comp}${missing.length?`<li class="mut">No data for: ${missing.join(", ")} (counts as 0)</li>`:""}</ul></div></div>
+   <div class="dsec"><h3>Company checks <small>from SEC filings, fiscal year ended ${fy}${s.ccy&&s.ccy!=="USD"?`, reported in ${esc(s.ccy)}`:""}<span id="dcosrc"></span></small></h3><div class="box boxlist"><ul class="list">${comp}${missing.length?`<li class="mut">No data for: ${missing.join(", ")} (counts as 0)</li>`:""}</ul></div></div>
    <div class="dsec"><h3>Chart checks <small>${s.passed!=null?`${s.passed} of 14 pass · ${TRENDTXT[TREND(s.passed)]}`:"not enough price history"}</small></h3>${s.passed!=null?`<div class="box boxlist"><ul class="list">${chk}</ul></div>`:""}</div>
    <div class="dsec" id="dins"><h3>Insider buying <small>last 90 days, open-market purchases</small></h3><p class="empty">Loading…</p></div>
    <div class="dsec" id="dfunds"><h3>Fund ownership</h3><p class="empty">Loading…</p></div>
@@ -927,6 +927,8 @@ async function fillProx(t){
   const j=await getJSON(`stocks/${encodeURIComponent(t)}/near.json`,true); if(OPEN!==t) return;
   { const rd=$("dread")?.querySelector("span"), st=BY[t]; if(rd&&st&&j) rd.textContent=keelRead(st,j); }
   if(!j||(!j.p&&!j.f&&!j.x&&!j.i&&!j.c&&!j.lf&&!j.fp&&!j.sd)){ el.remove(); ["dflags","dlens","disig","dcredit","dfil","dfp","dsur"].forEach(id=>$(id)?.remove()); return; }
+  // A4: link the company checks to the annual report they come from (same fiscal year as the flags' filing)
+  { const f=j.f, src=$("dcosrc"), st=BY[t]; if(f&&f.src&&f.cik&&src&&st?.fy&&Math.abs(new Date(f.fy)-new Date(st.fy))<=10*864e5) src.innerHTML=` · <a href="https://www.sec.gov/Archives/edgar/data/${f.cik}/${f.src.replace(/-/g,"")}/${f.src}-index.htm" target="_blank" rel="noopener" title="SEC accession ${esc(f.src)}">the annual report</a>`; }
   const P=isPro()?await proDetail(t):null; if(OPEN!==t) return;
   const s=BY[t], pl=n=>`${n} point${n===1?"":"s"}`, fl=$("dflags");
   if(j.p){

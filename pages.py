@@ -557,6 +557,15 @@ def filing_section(t):
     head = f'<h2>What changed in the latest filing <span class="mut" style="font-weight:400;font-size:13px">annual report for the year ended {e(fy)}, picked up {e(datetime.fromisoformat(f["d"]).strftime("%b %-d"))}</span></h2>'
     return head + f'<ul class="list">{li}</ul><p class="mut" style="font-size:13px;margin:8px 0 0">The company checks this report moved. The figures behind each, before and after, are part of <a href="../../pricing">Keel Pro</a>.</p>'
 
+# A4: the annual report a stock's company checks come from (the accession number Fault Lines keeps), when it is the same fiscal year
+def source_link(t, fy):
+    x = ((EXTRA.get("flags") or {}).get("v") or {}).get(t)
+    if not (x and fy and x.get("src") and x.get("cik") and x.get("fy")): return ""
+    try:
+        if abs((datetime.fromisoformat(x["fy"]) - datetime.fromisoformat(str(fy)[:10])).days) > 10: return ""
+    except ValueError: return ""
+    return f' · <a href="{e(filing_url(x["cik"], x["src"]))}" target="_blank" rel="noopener" title="SEC accession {e(x["src"])}">the annual report</a>'
+
 def credit_section(t):
     c = ((EXTRA.get("credit") or {}).get("v") or {}).get(t)
     if not c: return ""
@@ -786,7 +795,7 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 {f'<section class="proxs">{sd_section(t)}</section>' if sd_lab(t) else ""}
 {f'<section class="proxs">{fp_section(t)}</section>' if fp_top(t) else ""}
 {f'<section class="proxs">{cycle_section(t, r["s"])}</section>' if cycle_fit(r["s"]) is not None else ""}
-<div class="cols"><section><h2>Company checks <span class="mut" style="font-weight:400;font-size:13px">from SEC filings{(', fiscal year ended ' + fy.strftime('%b %Y')) if fy else ''}</span></h2>
+<div class="cols"><section><h2>Company checks <span class="mut" style="font-weight:400;font-size:13px">from SEC filings{(', fiscal year ended ' + fy.strftime('%b %Y')) if fy else ''}{source_link(t, r.get('fy'))}</span></h2>
 <ul class="list">{''.join(comp) or '<li class="mut">No filing data yet.</li>'}{f'<li class="mut">Not enough data for: {e(", ".join(missing))}.</li>' if missing and comp else ''}</ul>
 </section><section><h2>Chart checks <span class="mut" style="font-weight:400;font-size:13px">{f'{chk} of 14 pass, {signed(chart_pts)} points' if chk is not None else 'not enough price history'}</span></h2>
 {('<ul class="list checks">' + "".join(f'<li><span class="up" aria-label="passes">✓</span><span>{e(c)}</span></li>' for c in passed_names) + "".join(f'<li><span class="dn" aria-label="fails">✗</span><span>{e(c)}</span></li>' for c in failed_names) + '</ul>') if chk is not None else ''}
