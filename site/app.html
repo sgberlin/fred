@@ -363,6 +363,9 @@ footer a{color:var(--soft);text-decoration:none}footer a:hover{color:var(--ink)}
 
 
 .wxmore{display:none}
+.mapbar{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;min-height:28px;padding:0 4px 8px;font-size:13.5px}
+.mapsec{position:absolute;left:2px;right:2px;top:0;height:18px;padding:1px 3px;border:0;background:none;text-align:left;font-size:11px;font-weight:700;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:zoom-in}
+.mapsec:hover{color:var(--brand-ink)}
 @media(max-width:1000px){.layout>.rail{order:2}}
 @media(max-width:760px){
   header .wrap{gap:10px;min-height:56px;padding-top:max(env(safe-area-inset-top),14px);padding-bottom:10px}
@@ -1229,6 +1232,8 @@ async function fillXray(rows, haveVal, total){
 
 // ===================== Market map =====================
 let mapBy = store.get("mapby","chg");
+let mapSec = null;   // a sector zoomed in, or null for the whole market
+const MAPPHONE = () => innerWidth < 760;
 function squarify(items,x,y,w,h){ const out=[], total=items.reduce((a,b)=>a+b.v,0); if(!total) return out; const sc=w*h/total; let rest=items.map(i=>({...i,a:i.v*sc})),X=x,Y=y,W2=w,H2=h;
   while(rest.length){ const side=Math.min(W2,H2); let row=[],best=Infinity; for(const it of rest){ const r=[...row,it],s=r.reduce((a,b)=>a+b.a,0),mx=Math.max(...r.map(z=>z.a)),mn=Math.min(...r.map(z=>z.a)); const worst=Math.max(side*side*mx/(s*s),s*s/(side*side*mn)); if(worst>best) break; best=worst; row=r; }
     const s=row.reduce((a,b)=>a+b.a,0), th=s/side; let off=0; for(const it of row){ const len=it.a/th; if(W2>=H2) out.push({...it,x:X,y:Y+off,w:th,h:len}); else out.push({...it,x:X+off,y:Y,w:len,h:th}); off+=len; }
@@ -1247,18 +1252,38 @@ function mapColor(v){ const dark=document.documentElement.dataset.theme!=="light
 const MAPBY = {chg:["Today","today",3],w1:["1 week","over the past week",6],m1:["1 month","over the past month",12],ytd:["Year to date","this year",30],score:["Keel rating","",0]};
 const mapVal = s => mapBy==="chg"?s.chg:mapBy==="w1"?s.per?.[0]:mapBy==="m1"?s.per?.[1]:mapBy==="ytd"?s.per?.[2]:null;
 function renderMap(){ if(!MAPBY[mapBy]) mapBy="chg";
-  $("view").innerHTML = `<div class="intro"><div><h1 class="serif">Market map</h1><p>The 500 largest US-listed stocks by sector, sized by market value. Tap any box to open the stock.</p></div>
+  $("view").innerHTML = `<div class="intro"><div><h1 class="serif">Market map</h1><p>The 500 largest US-listed stocks by sector, sized by market value. Tap a sector to zoom in, then any box to open the stock.</p></div>
    <div class="tog" role="group" aria-label="Color by">${Object.entries(MAPBY).map(([k,v])=>`<button data-mapby="${k}" aria-pressed="${mapBy===k}">${v[0]}</button>`).join("")}</div></div>
-   <div class="box" style="padding:8px"><div id="map" style="position:relative;height:min(72vh,760px);min-height:420px"></div></div>
+   <div class="box" style="padding:8px"><div id="mapbar" class="mapbar"></div><div id="map" style="position:relative;height:min(72vh,760px);min-height:420px"></div></div>
    <p class="mut" style="font-size:12px;margin-top:8px">${mapBy==="score"?"Colored by Keel rating: Flagship in brass, then darker for each step down, with Choppy and Rough in coral.":`Coral to green: −${MAPBY[mapBy][2]}% to +${MAPBY[mapBy][2]}% ${MAPBY[mapBy][1]}.`}</p>`;
   drawMap();
 }
+// cap-weighted value of a group of stocks, for the sector tiles and the zoom bar
+function groupVal(items){ let w=0,v=0; for(const x of items){ const m=mapVal(x); if(m==null) continue; w+=x.cap; v+=m*x.cap; } return w?v/w:null; }
+function groupRating(items){ let w=0,v=0; for(const x of items){ const i=RATINGS.indexOf(rating(x)); if(i<0) continue; w+=x.cap; v+=i*x.cap; } return w?RATINGS[Math.round(v/w)]:null; }
+function groupLabel(items){ if(mapBy==="score"){ const r=groupRating(items); return r?`mostly ${r}`:""; } const g=groupVal(items); return g==null?"":`${pct(g,1)} ${MAPBY[mapBy][1]}`; }
 function drawMap(){
   const el=$("map"); if(!el) return; const W2=el.clientWidth,H2=el.clientHeight;
   const top=[...STOCKS].sort((a,b)=>b.cap-a.cap).slice(0,500), groups={}; for(const s of top) (groups[s.s||"Other"] ||= []).push(s);
-  const secs=Object.entries(groups).map(([k,v])=>({k,v:v.reduce((a,b)=>a+b.cap,0),items:v})).sort((a,b)=>b.v-a.v); let html="";
-  for(const sec of squarify(secs,0,0,W2,H2)){ const head=sec.h>40&&sec.w>70?18:0;
-    html+=`<div style="position:absolute;left:${sec.x}px;top:${sec.y}px;width:${sec.w}px;height:${sec.h}px;outline:1px solid var(--card)">${head?`<div title="${esc(sec.k)}" style="position:absolute;left:4px;right:4px;top:1px;font-size:11px;font-weight:700;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(sec.k.length*6.6>sec.w-8?(SECSHORT[sec.k]||sec.k):sec.k)}</div>`:""}`;
+  let secs=Object.entries(groups).map(([k,v])=>({k,v:v.reduce((a,b)=>a+b.cap,0),items:v})).sort((a,b)=>b.v-a.v);
+  if(mapSec && !groups[mapSec]) mapSec=null;
+  const bar=$("mapbar");
+  if(bar) bar.innerHTML = mapSec ? `<button class="linkbtn" data-msec="">‹ All sectors</button><b>${esc(mapSec)}</b><span class="mut">${groups[mapSec].length} stocks · ${groupLabel(groups[mapSec])}</span>`
+    : MAPPHONE() ? `<span class="mut">Tap a sector to see its stocks</span>` : `<span class="mut">Click a sector's name to zoom in</span>`;
+  let html="";
+  // phones, whole market: one tile per sector (stock boxes would be too small to read)
+  if(!mapSec && MAPPHONE()){
+    for(const sec of squarify(secs,0,0,W2,H2)){
+      const bg=mapBy==="score"?(groupRating(sec.items)?mapColor(groupRating(sec.items)):"var(--card2)"):(groupVal(sec.items)==null?"var(--card2)":mapColor(groupVal(sec.items)*3/MAPBY[mapBy][2]));
+      const big=sec.w>90&&sec.h>54, name=sec.k.length*7.5>sec.w-12?(SECSHORT[sec.k]||sec.k):sec.k;
+      html+=`<button data-msec="${esc(sec.k)}" aria-label="${esc(sec.k)}: ${sec.items.length} stocks, ${esc(groupLabel(sec.items))}" style="position:absolute;left:${sec.x}px;top:${sec.y}px;width:${sec.w}px;height:${sec.h}px;border:1px solid var(--card);background:${bg};color:${inkOn(bg)};padding:6px;overflow:hidden;display:grid;place-content:center;text-align:center;line-height:1.2;cursor:pointer">
+        <b style="font-size:${big?15:12}px">${esc(name)}</b>${sec.h>38?`<span style="font-size:12px;opacity:.9">${mapBy==="score"?esc(groupRating(sec.items)||""):groupVal(sec.items)==null?"":pct(groupVal(sec.items),1)}</span>`:""}${big?`<span style="font-size:11px;opacity:.75">${sec.items.length} stocks</span>`:""}</button>`;
+    }
+    el.innerHTML=html; return;
+  }
+  if(mapSec) secs=secs.filter(x=>x.k===mapSec);
+  for(const sec of squarify(secs,0,0,W2,H2)){ const head=mapSec?0:sec.h>40&&sec.w>70?18:0;
+    html+=`<div style="position:absolute;left:${sec.x}px;top:${sec.y}px;width:${sec.w}px;height:${sec.h}px;outline:1px solid var(--card)">${head?`<button data-msec="${esc(sec.k)}" title="Zoom in on ${esc(sec.k)}" class="mapsec">${esc(sec.k.length*6.6>sec.w-8?(SECSHORT[sec.k]||sec.k):sec.k)}</button>`:""}`;
     for(const t of squarify(sec.items.map(s=>({s,v:s.cap})).sort((a,b)=>b.v-a.v),1,head+1,Math.max(0,sec.w-2),Math.max(0,sec.h-head-2))){ const s=t.s, fs=Math.max(9,Math.min(22,Math.sqrt(t.w*t.h)/5)), show=t.w>30&&t.h>18;
       html+=`<button data-open="${esc(s.t)}" title="${esc(s.t)} · ${esc(s.name)} · ${mapBy==="score"?rating(s):MAPBY[mapBy][0]+" "+(mapVal(s)==null?"–":pct(mapVal(s),1))}" style="position:absolute;left:${t.x}px;top:${t.y}px;width:${t.w}px;height:${t.h}px;border:1px solid var(--card);background:${tileBg(s)};color:${inkOn(tileBg(s))};padding:0;overflow:hidden;display:grid;place-content:center;text-align:center;line-height:1.1">${show?`<b style="font-size:${fs}px">${esc(s.t)}</b>${t.h>fs*2.6?`<span class="num" style="font-size:${Math.max(9,fs*.6)}px;opacity:.92">${mapBy==="score"?fmtScore(s.ps):mapVal(s)==null?"–":pct(mapVal(s),mapBy==="chg"?2:1)}</span>`:""}`:""}</button>`; }
     html+="</div>"; }
@@ -1841,6 +1866,7 @@ document.addEventListener("click",e=>{
   const pr=e.target.closest("[data-preset]"); if(pr){ W=Object.assign({},PRESETS[pr.dataset.preset]); store.set("weights",W); recompute(); rerenderAll(); return; }
   const mode=e.target.closest("[data-mode]"); if(mode){ F.mode=mode.dataset.mode; saveF(); renderScanner(); return; }
   const mb=e.target.closest("[data-mapby]"); if(mb){ mapBy=mb.dataset.mapby; store.set("mapby",mapBy); renderMap(); return; }
+  const ms=e.target.closest("[data-msec]"); if(ms){ mapSec=ms.dataset.msec||null; drawMap(); $("mapbar")?.scrollIntoView({block:"nearest"}); return; }
   const so=e.target.closest("[data-sort]"); if(so){ const k=so.dataset.sort; if(F.sort===k) F.dir*=-1; else { F.sort=k; F.dir=k==="t"?1:-1; } saveF(); renderScanner(); return; }
   const id=e.target.id;
   if(id==="more"){ F.shown+=24; renderResults(); return; }
