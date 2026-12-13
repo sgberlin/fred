@@ -369,6 +369,21 @@ footer a{color:var(--soft);text-decoration:none}footer a:hover{color:var(--ink)}
 @media(max-width:800px){.memtiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.memtiles .big{font-size:26px}.memtiles .panel{padding:12px 14px}}
 .memq{flex:1 1 200px;max-width:320px;min-height:var(--h-ctl);border:1px solid var(--line2);border-radius:var(--r-ctl);background:var(--card);color:var(--ink);padding:0 14px;font:inherit;font-size:14px}
 .list li.why{padding-top:0;border-top:0;margin-top:-6px;font-size:12.5px;color:var(--mut)}.list li.why b{color:var(--soft);font-weight:600}
+.lrows{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:var(--r-card);background:var(--card);overflow:hidden}
+.lrow{display:grid;grid-template-columns:34px 28px minmax(0,1fr) auto 84px 36px;align-items:center;gap:10px;padding:9px 12px;border-top:1px solid var(--line);cursor:pointer}
+.lrow:first-child{border-top:0}.lrow:hover{background:var(--card2)}
+.lrk{font-size:12px;color:var(--mut);text-align:right}
+.lnm{min-width:0;display:grid;line-height:1.2}.lnm b{font-size:15px}.lnm span{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lsc{font-size:12px}.lpx{text-align:right;line-height:1.2;display:grid}.lpx b{font-size:14px}.lpx span{font-size:12px}
+.lrow .star{width:36px;height:36px}
+@media(max-width:760px){.lrow{grid-template-columns:26px 26px minmax(0,1fr) auto 72px 32px;gap:8px;padding:8px 10px}.lrk{font-size:11px}.lnm b{font-size:14.5px}.lsc{padding:0 7px}.lrow .star{width:32px;height:32px}}
+.dh{flex-wrap:wrap}
+@media(max-width:760px){#dtitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dh>div[style*="flex:1"]>.mut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dh [data-cmp]{display:none}.dh{gap:8px}}
+.dstep{display:inline-flex;gap:2px}.dstep button{width:36px;height:36px;border:1px solid var(--line2);background:var(--card);color:var(--ink);border-radius:10px;font-size:20px;line-height:1;cursor:pointer}.dstep button:disabled{opacity:.35;cursor:default}
+.dtabs{flex-basis:100%;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:2px -2px 0;padding:2px}.dtabs::-webkit-scrollbar{display:none}
+.dtabs button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--soft);border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:600;cursor:pointer}.dtabs button:hover{color:var(--ink);border-color:var(--line2)}
+@media(min-width:1440px){body.docked .drawer{left:auto;width:min(640px,42vw);pointer-events:none}body.docked .drawer .scrim{display:none}body.docked .drawer .panel2{pointer-events:auto;width:100%;animation:none}
+  body.docked main,body.docked footer{margin-right:min(640px,42vw)}body.docked .cards{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}}
 .wxmore{display:none}
 .mapbar{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;min-height:28px;padding:0 4px 8px;font-size:13.5px}
 .mapsec{position:absolute;left:2px;right:2px;top:0;height:18px;padding:1px 3px;border:0;background:none;text-align:left;font-size:11px;font-weight:700;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:zoom-in}
@@ -451,7 +466,7 @@ html{-webkit-tap-highlight-color:transparent}
 </div></footer><!--/chrome-footer-->
 <dialog id="keys" aria-labelledby="keysh"><h2 id="keysh">Keyboard shortcuts</h2>
   <dl><dt><kbd>⌘</kbd> <kbd>K</kbd> or <kbd>/</kbd></dt><dd>Search stocks, or describe a screen: “small caps trending up with insider buying”</dd>
-  <dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>Next and previous stock in the list</dd><dt><kbd>Enter</kbd></dt><dd>Open the stock</dd>
+  <dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>Next and previous stock in the list</dd><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Previous and next stock while one is open</dd><dt><kbd>Enter</kbd></dt><dd>Open the stock</dd>
   <dt><kbd>w</kbd></dt><dd>Add or remove from your watchlist</dd><dt><kbd>Esc</kbd></dt><dd>Close</dd><dt><kbd>?</kbd></dt><dd>This list</dd></dl>
   <form method="dialog"><button class="btn2" autofocus>Done</button></form></dialog>
 
@@ -582,7 +597,7 @@ function ingest(d){ D=d; STOCKS=d.rows.map(mk); BY=Object.fromEntries(STOCKS.map
 
 // ===================== watchlist, filters =====================
 let watch = store.get("watch", []);
-const F = Object.assign({q:"",sector:"",size:"",min:"",trend:"",earn:false,mine:false,ins:false,foreign:false,att:false,div:false,fb:false,sr:false,est:false,cheap:false,gq:"",style:"",sort:"score",dir:-1,mode:"cards"}, store.get("filters", {}), {q:"",shown:24,page:0});
+const F = Object.assign({q:"",sector:"",size:"",min:"",trend:"",earn:false,mine:false,ins:false,foreign:false,att:false,div:false,fb:false,sr:false,est:false,cheap:false,gq:"",style:"",sort:"score",dir:-1,mode:innerWidth<760?"list":"cards"}, store.get("filters", {}), {q:"",shown:24,page:0});   // phones start with the compact list
 // gq: grades that must be A or B, as letters: v value, g growth, p profitability, h health, m momentum
 const GQ = {v:[0,"Value"],g:[1,"Growth"],p:[2,"Profitability"],h:[3,"Health"],m:[4,"Momentum"]};
 const saveF = () => { store.set("filters",{sector:F.sector,size:F.size,min:F.min,trend:F.trend,sort:F.sort,dir:F.dir,mode:F.mode,earn:F.earn,mine:F.mine,ins:F.ins,foreign:F.foreign,att:F.att,div:F.div,fb:F.fb,sr:F.sr,est:F.est,cheap:F.cheap,gq:F.gq,style:F.style}); syncURL(); };
@@ -605,7 +620,7 @@ function readURL(){
   (p.get("only")||"").split(",").filter(k=>URLFLAGS.includes(k)).forEach(k=>{ F[k]=true; any=true; });
   if(p.get("dir")==="asc") F.dir=1; if(p.get("q")){ F.q=p.get("q"); any=true; }
   if(p.get("c")){ const c=p.get("c").toUpperCase().split(",").filter(t=>BY[t]).slice(0,10); if(c.length){ CMP=c; store.set("cmp",CMP); } }
-  if(!SORTS[F.sort]) F.sort="score"; if(!["cards","table"].includes(F.mode)) F.mode="cards"; F.gq=(F.gq||"").replace(/[^vgphm]/g,"");
+  if(!SORTS[F.sort]) F.sort="score"; if(!["cards","list","table"].includes(F.mode)) F.mode="cards"; F.gq=(F.gq||"").replace(/[^vgphm]/g,"");
   return any;
 }
 
@@ -731,7 +746,7 @@ function controls(){
     <select id="ft" aria-label="Trend">${opt("","Any trend",F.trend)}${opt("up","Trending up",F.trend)}${opt("sideways","Sideways",F.trend)}${opt("down","Trending down",F.trend)}</select>
     <select id="fo" aria-label="Sort by">${Object.entries(SORTS).map(([k,v])=>opt(k,"Sort: "+v[0],F.sort)).join("")}</select></div>
    <div class="bar"><button class="pill" id="fi" aria-pressed="${F.ins}">Insider buying</button><button class="pill" id="fa" aria-pressed="${F.att}">Attention spike</button><button class="pill" id="fe" aria-pressed="${F.earn}">Earnings this week</button><button class="pill" id="fdv" aria-pressed="${F.div}">Pays dividends</button><button class="pill" id="ffb" aria-pressed="${F.fb}" title="More funds and at least 10% more shares held than the quarter before (SEC 13F)">Funds buying</button><button class="pill" id="fsr" aria-pressed="${F.sr}" title="Short share of trades this week well above its 20-day normal (FINRA)">Short selling rising</button><button class="pill" id="fes" aria-pressed="${F.est}" title="Analysts raised their full-year earnings forecast by 1% or more over the past month (Nasdaq)">Estimates rising</button><button class="pill" id="fch" aria-pressed="${F.cheap}" title="P/E lower than at least 70% of its industry">Cheap for its industry</button><button class="pill" id="ff" aria-pressed="${F.foreign}">Foreign companies</button><button class="pill" id="fw" aria-pressed="${F.mine}">★ Watchlist</button>
-    <div class="tog" role="group" aria-label="Layout" style="margin-left:auto"><button data-mode="cards" aria-pressed="${F.mode==="cards"}">Cards</button><button data-mode="table" aria-pressed="${F.mode==="table"}">Table</button></div></div>
+    <div class="tog" role="group" aria-label="Layout" style="margin-left:auto"><button data-mode="cards" aria-pressed="${F.mode==="cards"}">Cards</button><button data-mode="list" aria-pressed="${F.mode==="list"}">List</button><button data-mode="table" aria-pressed="${F.mode==="table"}">Table</button></div></div>
    ${F.gq?`<div class="bar">${[...F.gq].map(k=>`<button class="pill" aria-pressed="true" data-ungq="${k}" aria-label="Remove ${GQ[k][1]} filter">${GQ[k][1]} A or B <span aria-hidden="true">✕</span></button>`).join("")}</div>`:""}
    <div class="countrow"><p class="count" id="count"></p><button class="linkbtn" id="copylink" data-noopen>Copy link</button><button class="linkbtn" id="savescreen" data-noopen style="margin-left:4px">Save screen</button><button class="linkbtn" id="csvexp" data-noopen style="margin-left:4px">Export CSV</button></div><p id="promsg" class="promsg" role="status" hidden></p><div id="results"></div>`;
 }
@@ -740,12 +755,13 @@ function renderScanner(){
   $("view").innerHTML = `<div class="layout"><aside class="rail"><div id="wpanel">${weightsPanel()}</div><div id="watch">${watchPanel()}</div></aside><section id="board">${controls()}</section></div>`;
   renderResults();
 }
+let NAVLIST=[];   // the stocks in the order on screen: the stock panel's next and previous
 function renderResults(){
-  const list=filtered(), box=$("results"); if(!box) return; const n=list.length;
-  if(F.mode==="cards"){
-    const show=list.slice(0,F.shown);
+  const list=filtered(), box=$("results"); if(!box) return; const n=list.length; NAVLIST=list.map(s=>s.t);
+  if(F.mode==="cards"||F.mode==="list"){
+    const k=F.mode==="list"?2:1, show=list.slice(0,F.shown*k);   // the list shows twice as many per step
     $("count").textContent = n?`Showing ${fmt(show.length)} of ${fmt(n)} stocks${custom()?" · ranked by your weights":""}`:"";
-    box.innerHTML = n?`<ul class="cards">${show.map(card).join("")}</ul>${n>show.length?`<button class="more" id="more">Show ${Math.min(24,n-show.length)} more</button>`:""}`:`<p class="empty" style="padding:30px 0">No stocks match these filters.</p>`;
+    box.innerHTML = n?`${F.mode==="list"?`<ul class="lrows">${show.map(lrow).join("")}</ul>`:`<ul class="cards">${show.map(card).join("")}</ul>`}${n>show.length?`<button class="more" id="more">Show ${Math.min(24*k,n-show.length)} more</button>`:""}`:`<p class="empty" style="padding:30px 0">No stocks match these filters.</p>`;
   } else {
     const per=50, pages=Math.max(1,Math.ceil(n/per)); F.page=Math.min(F.page,pages-1); const rows=list.slice(F.page*per,F.page*per+per);
     $("count").textContent = n?`${fmt(n)} stocks · page ${F.page+1} of ${pages}`:"";
@@ -765,6 +781,15 @@ function tagsOf(s){
   if(spiking(s.t)) t.push(`<span class="warn" title="Average daily Wikipedia readers this week vs the 8 weeks before">Readers ${ATT[s.t][1]}× normal</span>`);
   if(VEND?.v?.[s.t]) t.push(`<span class="hot" title="${esc(VEND.source||"Vendor spending data")}">${esc(VEND.v[s.t].tag||"Spending signal")}</span>`);
   return t.join("");
+}
+// the compact list: one line per stock (rank, logo, ticker and name, score and rating, price), about 8 to a phone screen
+function lrow(s){
+  const r=rating(s), on=watch.includes(s.t);
+  return `<li class="lrow" data-open="${esc(s.t)}" tabindex="0" aria-label="${esc(s.t)}, ${esc(s.name)}, Keel Score ${fmtScore(s.ps)}, ${r}">
+   <span class="lrk num">${fmt(rankOf(s))}</span>${logo(s.t)}<span class="lnm"><b>${esc(s.t)}</b><span>${esc(s.name)}</span></span>
+   <span class="rt ${RCLS[r]} lsc"><b>${fmtScore(s.ps)}</b>${r}</span>
+   <span class="lpx"><b class="num" data-px="${esc(s.t)}">${usd(s.px)}</b>${chgSpan(s.chg)}</span>
+   <button class="star" data-star="${esc(s.t)}" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} watchlist">${on?"★":"☆"}</button></li>`;
 }
 function card(s){
   const r=rating(s), on=watch.includes(s.t), rk=rankOf(s);
@@ -800,7 +825,8 @@ async function openStock(t){
   const peers=peersOf(s);
   const fy=new Date(s.fy+"T12:00:00").toLocaleDateString("en-US",{month:"short",year:"numeric"});
   p.innerHTML = `<div class="dh">${logo(s.t,40)}<div style="flex:1;min-width:0"><h2 id="dtitle" style="font-size:20px">${esc(s.t)} <span class="mut" style="font-weight:400;font-size:15px">${esc(s.n)}</span></h2><div class="mut" style="font-size:13px">${esc([s.s,s.i].filter(Boolean).join(" · "))}</div></div>
-     <button class="star" data-star="${esc(t)}" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} watchlist">${on?"★":"☆"}</button><button class="star" data-cmp="${esc(t)}" aria-pressed="${CMP.includes(t)}" aria-label="${CMP.includes(t)?"Remove from":"Add to"} compare" title="Compare">${CMPICON}</button><button class="x" data-close aria-label="Close">✕</button></div>
+     <button class="star" data-star="${esc(t)}" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} watchlist">${on?"★":"☆"}</button><button class="star" data-cmp="${esc(t)}" aria-pressed="${CMP.includes(t)}" aria-label="${CMP.includes(t)?"Remove from":"Add to"} compare" title="Compare">${CMPICON}</button>${NAVLIST.includes(t)?`<span class="dstep"><button data-step="-1" aria-label="Previous stock" title="Previous stock (←)" ${NAVLIST.indexOf(t)>0?"":"disabled"}>‹</button><button data-step="1" aria-label="Next stock" title="Next stock (→)" ${NAVLIST.indexOf(t)<NAVLIST.length-1?"":"disabled"}>›</button></span>`:""}<button class="x" data-close aria-label="Close">✕</button>
+     <nav class="dtabs" aria-label="Sections">${[["top","Score"],["lens","Lenses"],["dstyle","Risk"],["dout","Analysts"],["dval","Valuation"],["dhist","History"],["dfunds","Ownership"]].map(([k,l])=>`<button data-dtab="${k}">${l}</button>`).join("")}</nav></div>
    <div style="display:flex;gap:18px;align-items:center;margin-top:18px;flex-wrap:wrap">${ring(s,96)}<div style="flex:1;min-width:200px"><span class="rt lg ${RCLS[r]}">${r}</span>
      <p style="margin:6px 0 0;color:var(--soft)">Ranks <b>${ord(rankOf(s))}</b> of ${fmt(STOCKS.length)}${s.irk&&s.i?` and <b>${ord(s.irk[0])}</b> of ${s.irk[1]} in ${esc(s.i)}`:""}${custom()?" under your weights":""}.</p>
      <p style="margin:4px 0 0"><b class="num" style="font-size:22px" data-px="${esc(s.t)}">${usd(s.px)}</b> ${chgSpan(s.chg)}</p>
@@ -1023,8 +1049,20 @@ function histChart(vals){
   const path=vals.map((v,i)=>`${i?"L":"M"}${(i*step).toFixed(1)},${y(v[1]).toFixed(1)}`).join("");
   return `<div class="chart" style="height:120px"><svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-label="Score history"><path d="${path}" fill="none" stroke="var(--teal)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></div><div class="mut" style="display:flex;justify-content:space-between;font-size:12px"><span>${vals[0][0]}: ${vals[0][1]}</span><span>${vals.at(-1)[0]}: ${vals.at(-1)[1]}</span></div>`;
 }
-function showDrawer(){ $("drawer").classList.add("open"); document.body.style.overflow="hidden"; $("dpanel").scrollTop=0; $("dpanel").querySelector(".x")?.focus(); }
-function closeDrawer(){ if(OPEN){ OPEN=""; syncURL(); } $("drawer").classList.remove("open"); document.body.style.overflow=""; }
+// wide screens: the stock panel docks beside the list instead of covering it
+const DOCK = () => innerWidth >= 1440;
+function showDrawer(){ const d=$("drawer"); d.classList.add("open");
+  if(DOCK()){ document.body.classList.add("docked"); d.style.top=(document.querySelector("header")?.offsetHeight||0)+"px"; } else { document.body.style.overflow="hidden"; d.style.top=""; }
+  $("dpanel").scrollTop=0; if(!DOCK()) $("dpanel").querySelector(".x")?.focus(); }
+function closeDrawer(){ if(OPEN){ OPEN=""; syncURL(); } $("drawer").classList.remove("open"); document.body.classList.remove("docked"); document.body.style.overflow=""; }
+function stepStock(d){ const i=NAVLIST.indexOf(OPEN), n=NAVLIST[i+d]; if(i<0||!n) return; openStock(n); document.querySelector(`#results [data-open="${CSS.escape(n)}"]`)?.scrollIntoView({block:"nearest"}); }
+function jumpSection(k){ const p=$("dpanel"), h=p.querySelector(".dh");
+  const el = k==="top" ? null : k==="lens" ? ["dprox","dfil","dflags","dlens","dcredit","disig"].map(id=>$(id)).find(x=>x&&x.innerHTML.trim()) : $(k);
+  p.scrollTo({top: el ? el.offsetTop-(h?.offsetHeight||0)-8 : 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}); }
+// swipe left or right on the stock panel (phones) for the next or previous stock
+(()=>{ let x0=null,y0=0; const p=()=>$("dpanel");
+  document.addEventListener("touchstart",e=>{ if(!p()?.contains(e.target)||e.target.closest(".tags,.tbl,.dtabs,input,select,textarea,.chart,svg")) { x0=null; return; } x0=e.touches[0].clientX; y0=e.touches[0].clientY; },{passive:true});
+  document.addEventListener("touchend",e=>{ if(x0==null) return; const dx=e.changedTouches[0].clientX-x0, dy=e.changedTouches[0].clientY-y0; x0=null; if(Math.abs(dx)>80&&Math.abs(dy)<40) stepStock(dx<0?1:-1); },{passive:true}); })();
 
 // share image (canvas): download works on the published site; copy where the browser allows it
 function shareImage(t){
@@ -1960,6 +1998,8 @@ document.addEventListener("click",e=>{
     document.querySelectorAll(`[data-star="${CSS.escape(t)}"]`).forEach(b=>{ const on=watch.includes(t); b.setAttribute("aria-pressed",on); b.textContent=on?"★":"☆"; b.setAttribute("aria-label",(on?"Remove from":"Add to")+" watchlist"); });
     if($("watch")) $("watch").innerHTML=watchPanel(); if(F.mine) renderResults(); return; }
   if(e.target.closest("[data-close]")) return closeDrawer();
+  const stp=e.target.closest("[data-step]"); if(stp) return stepStock(+stp.dataset.step);
+  const dt=e.target.closest("[data-dtab]"); if(dt) return jumpSection(dt.dataset.dtab);
   const si=e.target.closest("[data-shareimg]"); if(si) return shareImage(si.dataset.shareimg);
   const coin=e.target.closest("[data-coin]"); if(coin) return openCoin(coin.dataset.coin);
   const open=e.target.closest("[data-open]"); if(open) return openStock(open.dataset.open);
@@ -2075,6 +2115,9 @@ document.addEventListener("keydown",e=>{
   if(e.key==="Escape"&&$("drawer").classList.contains("open")) closeDrawer();
   if(e.key==="Escape"&&e.target.id==="jq"){ e.target.value=""; jump(""); e.target.blur(); }
   if(e.key==="/"&&!typing){ e.preventDefault(); $("jq").focus(); }
+  if(!typing&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&$("drawer").classList.contains("open")){
+    if(e.key==="ArrowRight"||e.key==="j"){ e.preventDefault(); return stepStock(1); } if(e.key==="ArrowLeft"||e.key==="k"){ e.preventDefault(); return stepStock(-1); }
+    if(e.key==="w"&&OPEN){ $("dpanel").querySelector("[data-star]")?.click(); return; } }
   if(!typing&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!$("drawer").classList.contains("open")){
     if(e.key==="j"){ e.preventDefault(); moveFocus(1); } if(e.key==="k"){ e.preventDefault(); moveFocus(-1); }
     if(e.key==="?"){ e.preventDefault(); showKeys(); }
