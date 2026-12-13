@@ -384,6 +384,7 @@ footer a{color:var(--soft);text-decoration:none}footer a:hover{color:var(--ink)}
 .dtabs button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--soft);border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:600;cursor:pointer}.dtabs button:hover{color:var(--ink);border-color:var(--line2)}
 @media(min-width:1440px){body.docked .drawer{left:auto;width:min(640px,42vw);pointer-events:none}body.docked .drawer .scrim{display:none}body.docked .drawer .panel2{pointer-events:auto;width:100%;animation:none}
   body.docked main,body.docked footer{margin-right:min(640px,42vw)}body.docked .cards{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}}
+table.gr{width:100%;border-collapse:collapse;font-size:14px}table.gr th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}table.gr td{padding:9px 8px;border-bottom:1px solid var(--line)}table.gr .num{text-align:right;font-variant-numeric:tabular-nums}table.gr tr:last-child td{border-bottom:0}table.gr .grn{font-size:12px;margin-left:6px}@media(max-width:760px){table.gr .grn{display:block;margin:2px 0 0}table.gr td,table.gr th{padding:8px 6px}}
 .wxmore{display:none}
 .mapbar{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;min-height:28px;padding:0 4px 8px;font-size:13.5px}
 .mapsec{position:absolute;left:2px;right:2px;top:0;height:18px;padding:1px 3px;border:0;background:none;text-align:left;font-size:11px;font-weight:700;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:zoom-in}
@@ -1198,9 +1199,21 @@ function renderRecord(){
    <style>@media(max-width:800px){.recstats{grid-template-columns:repeat(2,minmax(0,1fr))!important}}</style>
    <section class="box sec"><h2>Cumulative return <small>equal-weighted, rebalanced daily, before trading costs</small></h2>
     ${ser.length<2?`<p class="empty" style="padding:20px 0">Day one. The first picks are locked in (${fmt(T?.snap?.top?.length||0)} stocks in each group); the first result appears after the next session closes. Check back tomorrow, and every day after.</p>`:`<div style="position:relative;height:340px" id="recchart"></div><div class="mut" style="display:flex;gap:18px;flex-wrap:wrap;font-size:13px;margin-top:8px"><span><b style="color:var(--teal)">━</b> Top 10%</span><span><b style="color:var(--soft)">━</b> All scored</span><span><b style="color:var(--amb)">━</b> S&amp;P 500</span><span><b style="color:var(--coral)">━</b> Bottom 10%</span></div>`}</section>
+   ${gradeRecord(T)}
    <div class="grid2"><section class="box sec"><h2>Today's top picks <small>the highest-scored stocks this morning</small></h2><ul class="list">${(T?.topNow||[]).map(t=>stockLine(t)).join("")||`<li class="empty">Appears after the first morning update.</li>`}</ul></section>
     <section class="box sec"><h2>The rules</h2><ul class="list" style="font-size:14px;color:var(--soft)"><li>Picks are made from the standard Keel Score, before the market opens, using only data available then.</li><li>Returns come from official closing prices: each pick is held for one session, then the groups are rebuilt.</li><li>Every stock in a group counts equally. No trading costs or taxes are taken off.</li><li>Past results don't promise future ones. This is a public experiment, not investment advice.</li></ul></section></div>`;
   if(ser.length>=2) drawRecord();
+}
+// B5: each grade's own record, forward only: A-grade stocks against F-grade stocks on the same check
+function gradeRecord(T){
+  const C=T?.chk, ser=C?.series||[], keys=C?.keys||[], last=ser.at(-1), names=["Value","Growth","Profit","Health","Momentum"];
+  const since = C?.start?new Date(C.start+"T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric"}):"";
+  const body = !C ? `<p class="empty" style="padding:14px 0">Starts with the next morning update; the first results appear the session after.</p>`
+   : ser.length<2 ? `<p class="empty" style="padding:14px 0">The first groups are locked in (since ${since}); results appear after the next session closes.</p>`
+   : `<div class="tbl"><table class="gr"><thead><tr><th>Grade</th><th class="num">Graded A</th><th class="num">Graded F</th><th class="num">Gap</th></tr></thead><tbody>${names.map((n,i)=>{ const a=last[keys.indexOf(i+"A")+1], f=last[keys.indexOf(i+"F")+1], d=a-f;
+       return `<tr><td>${n}<span class="mut grn">${fmt(C.n?.[i+"A"]||0)} vs ${fmt(C.n?.[i+"F"]||0)} stocks</span></td><td class="num" style="color:${a>=0?"var(--teal)":"var(--coral)"}">${pct(a,2)}</td><td class="num" style="color:${f>=0?"var(--teal)":"var(--coral)"}">${pct(f,2)}</td><td class="num"><b style="color:${d>=0?"var(--teal)":"var(--coral)"}">${d>=0?"+":"−"}${Math.abs(d).toFixed(2)}</b></td></tr>`; }).join("")}</tbody></table></div>
+     <p class="mut" style="font-size:13px;margin-top:10px">Gap is in percentage points. ${ser.length-1} session${ser.length===2?"":"s"} since ${since}. Same rules as the main record: groups locked in before the open, equal weights, one session at a time, no costs. A few weeks of results say little; this table is here so you can watch each grade earn its place, or not.</p>`;
+  return `<section class="box sec"><h2>Each grade's own record <small>does each part of the score work on its own?</small></h2>${body}</section>`;
 }
 function drawRecord(){
   const el=$("recchart"); if(!el) return; const ser=TRACK.series, W0=el.clientWidth, H0=el.clientHeight, pad=36;

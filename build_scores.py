@@ -412,6 +412,9 @@ ix = {k: i for i, k in enumerate(S["fields"])}
 TR = track.load(os.environ.get("KEEL_TRACK") or os.path.join(SITE, "track.json"), {"series": []})
 SH = track.load(os.environ.get("KEEL_SCOREHIST") or os.path.join(SITE, "scorehist.json"), {})
 track.update(TR, SH, {r[ix["t"]]: r[ix["score"]] for r in S["rows"]}, H, H["dates"][-1])
+CS = track.load(os.path.join(SITE, "chksnap.json"), {})
+track.update_checks(TR, S, H, H["dates"][-1], CS)   # each grade's own live record (B5)
+track.save(CS, os.path.join(SITE, "chksnap.json"))
 track.save(TR, os.path.join(SITE, "track.json"))
 track.save(SH, os.path.join(SITE, "scorehist.json"))
 PH = track.load(os.path.join(SITE, "parthist.json"), {})   # each stock's checks per morning: why ratings change, what a new filing changed

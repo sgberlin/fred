@@ -66,6 +66,43 @@ def update(TR, SH, scores, H, day):
                 s[t] = s[t][-KEEP:]
     return TR, SH
 
+# ---------- each grade's live record (B5): forward only, started the first morning it ran ----------
+# TR["chk"] = {"start": day, "keys": ["0A","0F",...], "series": [[day, cum%...]], "n": {key: stocks in the group}}
+# chksnap.json = {"snap": {"date": day, "g": {key: [tickers]}}}
+GRADE_NAMES = ["Value", "Growth", "Profit", "Health", "Momentum"]
+CHK_KEYS = [f"{i}{g}" for i in range(5) for g in ("A", "F")]
+
+def update_checks(TR, S, H, day, CS):
+    """CS: chksnap.json, the groups locked in each morning (kept out of track.json, which the app loads at start)."""
+    ix = {f: i for i, f in enumerate(S["fields"])}
+    dates = H["dates"]; idx = {d: i for i, d in enumerate(dates)}
+    C = TR.setdefault("chk", {})
+    C["keys"] = CHK_KEYS
+    snap = CS.get("snap")
+    if snap and snap["date"] in idx and day in idx and day > snap["date"]:
+        a, b = idx[snap["date"]], idx[day]
+        last = C["series"][-1] if C.get("series") else [snap["date"]] + [0] * len(CHK_KEYS)
+        row = [day]
+        for j, k in enumerate(CHK_KEYS):
+            rs = [H["c"][t][b] / H["c"][t][a] - 1 for t in snap["g"].get(k, []) if H["c"].get(t) and H["c"][t][a] and H["c"][t][b]]
+            r = sum(rs) / len(rs) if rs else 0.0
+            row.append(round(((1 + last[j + 1] / 100) * (1 + r) - 1) * 100, 3))
+        C.setdefault("series", []).append(row)
+    if not C.get("series"):
+        C["series"] = [[day] + [0] * len(CHK_KEYS)]
+        C["start"] = day
+    if not snap or snap["date"] != day:
+        g = {k: [] for k in CHK_KEYS}
+        for r in S["rows"]:
+            gr = r[ix["g"]] or ""
+            for i, ch in enumerate(gr[:5]):
+                if ch in "AF":
+                    g[f"{i}{ch}"].append(r[ix["t"]])
+        CS["snap"] = {"date": day, "g": g}
+        C["n"] = {k: len(v) for k, v in g.items()}
+    C["series"] = C["series"][-KEEP:]
+    return TR
+
 def save(obj, p):
     with open(p + ".tmp", "w") as fh:
         json.dump(obj, fh, separators=(",", ":"))
