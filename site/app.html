@@ -845,6 +845,7 @@ async function openStock(t){
    <div class="dsec" id="disig"></div>
    <div class="dsec" id="dfil"></div>
    <div class="dsec" id="dcredit"></div>
+   <div class="dsec" id="dsur"></div>
    <div class="dsec" id="dfp"></div>
    <div class="dsec" id="dcycle"></div>
    <div class="dsec" id="dstyle">${styleSection(t)}</div>
@@ -925,7 +926,7 @@ async function fillProx(t){
   const el=$("dprox"); if(!el) return;
   const j=await getJSON(`stocks/${encodeURIComponent(t)}/near.json`,true); if(OPEN!==t) return;
   { const rd=$("dread")?.querySelector("span"), st=BY[t]; if(rd&&st&&j) rd.textContent=keelRead(st,j); }
-  if(!j||(!j.p&&!j.f&&!j.x&&!j.i&&!j.c&&!j.lf&&!j.fp)){ el.remove(); ["dflags","dlens","disig","dcredit","dfil","dfp"].forEach(id=>$(id)?.remove()); return; }
+  if(!j||(!j.p&&!j.f&&!j.x&&!j.i&&!j.c&&!j.lf&&!j.fp&&!j.sd)){ el.remove(); ["dflags","dlens","disig","dcredit","dfil","dfp","dsur"].forEach(id=>$(id)?.remove()); return; }
   const P=isPro()?await proDetail(t):null; if(OPEN!==t) return;
   const s=BY[t], pl=n=>`${n} point${n===1?"":"s"}`, fl=$("dflags");
   if(j.p){
@@ -1011,7 +1012,22 @@ async function fillProx(t){
     cm.innerHTML=`<h3>Credit Mirror <small>default risk against the credit market · not part of the score</small></h3><div class="box boxlist"><ul class="list"><li><span>Default risk: <b>${esc(j.c)}</b>; ${XT[j.c]||""}.</span></li></ul></div>${pro}
       <p class="mut" style="font-size:12px;margin:6px 0 0">The stock is read as an option on the company's assets (Merton, 1974; Bharath and Shumway, 2008). A model reading for ranking risk, not a forecast.</p>`;
   } else cm?.remove();
-  fillFp(t, j, P);
+  fillFp(t, j, P); fillSur(t, j, P);
+}
+// Surprise Drift (surprise.py): post-earnings drift and analyst disagreement
+const SDS={"strong beat":"a <b>strong beat</b>, among the top 10% of surprises this season","beat":"a <b>beat</b>","in line":"<b>in line</b> with the forecast","miss":"a <b>miss</b>","strong miss":"a <b>strong miss</b>, among the bottom 10% of surprises this season"};
+const SDD={high:"<b>high</b> (top 20%): stocks analysts disagree on most have tended to do worse afterwards",low:"<b>low</b> (bottom 20%): analysts broadly agree",normal:"<b>normal</b>"};
+function fillSur(t, j, P){
+  const el=$("dsur"); if(!el) return; const l=j?.sd; if(!l||!(l[0]||l[2])){ el.remove(); return; }
+  const V=P&&P.surprise, money=v=>v==null?"–":(v<0?"−$":"$")+Math.abs(v).toFixed(2);
+  const free=[l[0]?`Last earnings report: ${SDS[l[0]]}. ${!l[0].startsWith("strong")?"Too small a surprise for the drift studies to say much.":l[1]?`${l[1]} of the 60 sessions left in which prices have tended to keep drifting the way of a large surprise.`:"The 60-session drift window has closed."}`:"", l[2]?`Analysts' disagreement about this year's earnings: ${SDD[l[2]]}.`:""].filter(Boolean);
+  const pro = V ? `<div class="box boxlist" style="margin-top:8px"><ul class="list">${V.su!=null?`
+      <li><span style="flex:1"><b>${esc(V.q)} quarter</b>, reported ${dshort(V.rep)}: ${money(V.eps)} a share against ${money(V.est)} expected (${pct(V.sp,1)})<br><span class="mut" style="font-size:13px">As a share of the price before the report, a bigger surprise than ${V.suP}% of this season's reports · beat in ${V.beats} of the last ${V.nq} quarters</span></span></li>
+      <li><span style="flex:1"><b>Market reaction</b> (report day and the next, against the S&amp;P 500): <b class="${V.react>=0?"up":"dn"}">${pct(V.react,1)}</b><br><b>Drift since</b>, ${V.day} session${V.day===1?"":"s"}: <b class="${V.drift>=0?"up":"dn"}">${pct(V.drift,1)}</b> against the S&amp;P 500</span></li>`:""}${V.disp!=null?`
+      <li><span style="flex:1"><b>Analysts' range for ${esc(V.fy)}</b>: ${money(V.lo)} to ${money(V.hi)} a share, consensus ${money(V.cons)}, ${V.n} analysts<br><span class="mut" style="font-size:13px">A spread of ${V.disp.toFixed(1)}% of the consensus, wider than ${V.dispP}% of stocks</span></span></li>`:""}</ul></div>`
+    : proLink("The size of the surprise, the market's reaction, the drift so far and the analysts' range");
+  el.innerHTML=`<h3>Surprise Drift <small>the last report and the analysts · not part of the score</small></h3><div class="box boxlist"><ul class="list">${free.map(x=>`<li><span>${x}</span></li>`).join("")}</ul></div>${pro}
+    <p class="mut" style="font-size:12px;margin:6px 0 0">Post-earnings drift (Bernard and Thomas, 1989) and analyst disagreement (Diether, Malloy and Scherbina, 2002): tendencies across many stocks, not a promise for one.</p>`;
 }
 // Macro Fingerprint (fingerprint.py): the stock's daily moves against rates, the dollar, oil and credit, beyond the market
 const FPN=["rates","dollar","oil","credit"], FPW={rates:"interest rates rise",dollar:"the dollar strengthens",oil:"oil prices rise",credit:"credit gets tighter (junk-bond spreads widen)"};
@@ -1095,7 +1111,7 @@ function showDrawer(){ const d=$("drawer"); d.classList.add("open");
 function closeDrawer(){ if(OPEN){ OPEN=""; syncURL(); } $("drawer").classList.remove("open"); document.body.classList.remove("docked"); document.body.style.overflow=""; }
 function stepStock(d){ const i=NAVLIST.indexOf(OPEN), n=NAVLIST[i+d]; if(i<0||!n) return; openStock(n); document.querySelector(`#results [data-open="${CSS.escape(n)}"]`)?.scrollIntoView({block:"nearest"}); }
 function jumpSection(k){ const p=$("dpanel"), h=p.querySelector(".dh");
-  const el = k==="top" ? null : k==="lens" ? ["dprox","dfil","dflags","dlens","dcredit","disig","dcycle"].map(id=>$(id)).find(x=>x&&x.innerHTML.trim()) : $(k);
+  const el = k==="top" ? null : k==="lens" ? ["dprox","dfil","dflags","dlens","dcredit","disig","dsur","dfp","dcycle"].map(id=>$(id)).find(x=>x&&x.innerHTML.trim()) : $(k);
   p.scrollTo({top: el ? el.offsetTop-(h?.offsetHeight||0)-8 : 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}); }
 // swipe left or right on the stock panel (phones) for the next or previous stock
 (()=>{ let x0=null,y0=0; const p=()=>$("dpanel");
@@ -1266,9 +1282,25 @@ function renderRecord(){
    <section class="box sec"><h2>Cumulative return <small>equal-weighted, rebalanced daily, before trading costs</small></h2>
     ${ser.length<2?`<p class="empty" style="padding:20px 0">Day one. The first picks are locked in (${fmt(T?.snap?.top?.length||0)} stocks in each group); the first result appears after the next session closes. Check back tomorrow, and every day after.</p>`:`<div style="position:relative;height:340px" id="recchart"></div><div class="mut" style="display:flex;gap:18px;flex-wrap:wrap;font-size:13px;margin-top:8px"><span><b style="color:var(--teal)">━</b> Top 10%</span><span><b style="color:var(--soft)">━</b> All scored</span><span><b style="color:var(--amb)">━</b> S&amp;P 500</span><span><b style="color:var(--coral)">━</b> Bottom 10%</span></div>`}</section>
    ${gradeRecord(T)}
+   <section class="box sec" id="lensrec"></section>
    <div class="grid2"><section class="box sec"><h2>Today's top picks <small>the highest-scored stocks this morning</small></h2><ul class="list">${(T?.topNow||[]).map(t=>stockLine(t)).join("")||`<li class="empty">Appears after the first morning update.</li>`}</ul></section>
     <section class="box sec"><h2>The rules</h2><ul class="list" style="font-size:14px;color:var(--soft)"><li>Picks are made from the standard Keel Score, before the market opens, using only data available then.</li><li>Returns come from official closing prices: each pick is held for one session, then the groups are rebuilt.</li><li>Every stock in a group counts equally. No trading costs or taxes are taken off.</li><li>Past results don't promise future ones. This is a public experiment, not investment advice.</li></ul></section></div>`;
   if(ser.length>=2) drawRecord();
+  fillLensRec();
+}
+// The Proving Ground: each lens's own forward record (compass.json, drift.json), next to the score's
+async function fillLensRec(){
+  const [C,D]=await Promise.all([getJSON("compass.json",true),getJSON("drift.json",true)]); const el=$("lensrec"); if(!el) return;
+  const rows=[], since=d=>d?new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"}):"";
+  const add=(lens,grp,ser,k,ka)=>{ const l=ser?.at(-1); if(!l) return; const n=ser.length-1;
+    rows.push(`<tr><td><b>${lens}</b><span class="mut grn">${grp}</span></td><td class="num">${n?`<span class="${l[k]>=0?"up":"dn"}">${pct(l[k],2)}</span>`:"–"}</td><td class="num">${n?`<b class="${l[k]-l[ka]>=0?"up":"dn"}">${l[k]-l[ka]>=0?"+":"−"}${Math.abs(l[k]-l[ka]).toFixed(2)}</b>`:"–"}</td><td class="num mut">${n?`${n} since ${since(ser[0][0])}`:`starts ${since(ser[0][0])}`}</td></tr>`); };
+  const cs=C?.rec?.series, ds=D?.rec?.series;
+  add("Cycle Compass","stocks in the favoured sectors",cs,1,2);
+  add("Surprise Drift","strong beats, inside the window",ds,1,5); add("Surprise Drift","strong misses, inside the window",ds,2,5);
+  add("Surprise Drift","high analyst disagreement",ds,3,5); add("Surprise Drift","low analyst disagreement",ds,4,5);
+  el.innerHTML=`<h2>The Proving Ground <small>each lens's own record, before any can join the score</small></h2>
+   ${rows.length?`<div class="tbl"><table class="gr"><thead><tr><th>Lens and group</th><th class="num">Return</th><th class="num">vs all stocks</th><th class="num">Sessions</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`:`<p class="empty" style="padding:14px 0">The lens records start with the next morning update.</p>`}
+   <p class="mut" style="font-size:13px;margin-top:10px">Same rules as above: groups locked in before the open, equal weights, one session at a time, no costs, nothing back-filled. "vs all stocks" is in percentage points. A lens joins the Keel Score only after a full year of this record, announced in advance (<a href="methodology#lenses">the rules</a>).</p>`;
 }
 // B5: each grade's own record, forward only: A-grade stocks against F-grade stocks on the same check
 function gradeRecord(T){

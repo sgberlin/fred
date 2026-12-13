@@ -567,6 +567,27 @@ def credit_section(t):
             'high-yield credit spread, explained in the <a href="../../methodology#lenses">methodology</a>. The distance to default, the one-year probability and how it compares with the junk-bond market are part of '
             '<a href="../../pricing">Keel Pro</a>.</p>')
 
+# Surprise Drift (surprise.py): the labels are public; the numbers are Pro
+SD_S = {"strong beat": "a <b>strong beat</b>, among the top 10% of surprises this season", "beat": "a <b>beat</b>", "in line": "<b>in line</b> with the forecast",
+        "miss": "a <b>miss</b>", "strong miss": "a <b>strong miss</b>, among the bottom 10% of surprises this season"}
+SD_D = {"high": "<b>high</b> (top 20%): stocks analysts disagree on most have tended to do worse afterwards",
+        "low": "<b>low</b> (bottom 20%): analysts broadly agree", "normal": "<b>normal</b>"}
+def sd_lab(t): return ((EXTRA.get("sur") or {}).get("lab") or {}).get(t)
+def sd_lines(l):
+    out = []
+    if l[0]:
+        strong = l[0].startswith("strong")
+        out.append(f'Last earnings report: {SD_S[l[0]]}. ' + ((f'{l[1]} of the 60 sessions left in which prices have tended to keep drifting the way of a large surprise.' if l[1] else 'The 60-session drift window has closed.') if strong
+                   else 'Too small a surprise for the drift studies to say much.'))
+    if l[2]: out.append(f"Analysts' disagreement about this year's earnings: {SD_D[l[2]]}.")
+    return out
+def sd_section(t):
+    l = sd_lab(t)
+    if not l or not (l[0] or l[2]): return ""
+    head = '<h2>Surprise Drift: the last report and the analysts <span class="mut" style="font-weight:400;font-size:13px">not part of the score</span></h2>'
+    return (head + '<ul class="list">' + "".join(f"<li><span>{x}</span></li>" for x in sd_lines(l)) + '</ul><p class="mut" style="font-size:13px;margin:8px 0 0">Keel\'s lens on post-earnings drift (Bernard and Thomas, 1989) and analyst disagreement (Diether, Malloy and Scherbina, 2002), explained in the '
+            '<a href="../../methodology#lenses">methodology</a>. The size of the surprise, the market\'s reaction, the drift so far and the analysts\' range are part of <a href="../../pricing">Keel Pro</a>.</p>')
+
 # Macro Fingerprint (fingerprint.py): the strongest clear link is public; the numbers are Pro
 FP_NAMES = ["rates", "dollar", "oil", "credit"]
 FP_WHEN = {"rates": "interest rates rise", "dollar": "the dollar strengthens", "oil": "oil prices rise", "credit": "credit gets tighter (junk-bond spreads widen)"}
@@ -762,6 +783,7 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 {f'<section class="proxs">{filing_section(t)}</section>' if latest_filing(t) else ""}
 {f'<section class="proxs">{credit_section(t)}</section>' if ((EXTRA.get("credit") or {}).get("v") or {}).get(t) else ""}
 {f'<section class="proxs">{insider_section(t)}</section>' if ((EXTRA.get("isig") or {}).get("v") or {}).get(t) else ""}
+{f'<section class="proxs">{sd_section(t)}</section>' if sd_lab(t) else ""}
 {f'<section class="proxs">{fp_section(t)}</section>' if fp_top(t) else ""}
 {f'<section class="proxs">{cycle_section(t, r["s"])}</section>' if cycle_fit(r["s"]) is not None else ""}
 <div class="cols"><section><h2>Company checks <span class="mut" style="font-weight:400;font-size:13px">from SEC filings{(', fiscal year ended ' + fy.strftime('%b %Y')) if fy else ''}</span></h2>
@@ -1022,7 +1044,7 @@ def main():
     og = og_images(rows, D)
     logos = set(load("logos/index.json", []) or [])
     EXTRA.update(div=load("dividends.json"), funds=load("funds.json"), shorts=load("shorts.json"), outlook=load("outlook.json"), stats=load("stats.json"), prox=load("prox.json"), flags=load("redflags.json"), lenses=load("lenses.json"), isig=load("insider_sig.json"))
-    EXTRA.update(credit=load("credit.json"), parthist=load("parthist.json"), compass=load("compass.json"), fp=load("fingerprint.json"))
+    EXTRA.update(credit=load("credit.json"), parthist=load("parthist.json"), compass=load("compass.json"), fp=load("fingerprint.json"), sur=load("surprise.json"))
     import seo_pages
     write("stocks/page.css", CSS + seo_pages.EXTRA_CSS)
     try:
@@ -1050,8 +1072,8 @@ def main():
         fl_pub = {"fy": fl_["fy"], "cik": fl_["cik"], "src": fl_["src"], "n": len(fl_["flags"]), "z": "z" in fl_, "fs": fl_.get("fs") if fl_.get("fn") == 9 else None} if fl_ else None
         cr_ = ((EXTRA.get("credit") or {}).get("v") or {}).get(r["t"])
         lf_ = latest_filing(r["t"])
-        fp_ = fp_top(r["t"])
-        if px_ or fl_ or ln_ or is_ or cr_ or lf_ or fp_: write(f"stocks/{r['t']}/near.json", json.dumps({"asOf": (EXTRA.get("prox") or {}).get("asOf"), "c": cr_["x"] if cr_ else None, "fp": fp_,
+        fp_, sd_ = fp_top(r["t"]), sd_lab(r["t"])
+        if px_ or fl_ or ln_ or is_ or cr_ or lf_ or fp_ or sd_: write(f"stocks/{r['t']}/near.json", json.dumps({"asOf": (EXTRA.get("prox") or {}).get("asOf"), "c": cr_["x"] if cr_ else None, "fp": fp_, "sd": sd_,
             "lf": [lf_["d"], lf_["fy"], [c[:3] for c in lf_["ch"]]] if lf_ else None, "p": px_[:6] if px_ else None, "f": fl_pub, "x": [ln_["x"], ln_["rl"]] if ln_ else None, "i": [is_["cluster"], is_["buyers30"], is_["opp"], is_["routine"], len(is_["buys"])] if is_ else None}, separators=(",", ":")))
         keep.add(r["t"])
     # drop pages for stocks no longer scored

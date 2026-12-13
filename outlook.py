@@ -4,7 +4,10 @@ Keel outlook: what analysts expect, and how those expectations are moving.
 For each scored stock, from Nasdaq's free analyst pages:
   - estimate momentum: the consensus earnings-per-share forecast for the current fiscal quarter and fiscal year,
     now, a week ago and a month ago (revisions to these forecasts are among the best-studied signals in investing)
-  - earnings surprises: the last four quarters' reported EPS against the consensus forecast before the report
+  - earnings surprises: the last four quarters' reported EPS against the consensus forecast before the report,
+    with the day each was reported
+  - analysts' range: the full-year forecast's consensus, highest and lowest estimate and how many analysts (weekly);
+    the spread between them is how much analysts disagree (the Surprise Drift lens)
 
 Shown on each stock (not part of the Keel Score; the public track record will show whether it should be).
 Fetching all ~4,000 stocks takes about an hour, so each run spends a time budget on the stocks that need it
@@ -14,7 +17,8 @@ reports (or monthly). Values older than STALE_DAYS are dropped rather than shown
   python outlook.py <site dir>            # budget from OUTLOOK_SECONDS (default 75)
 Writes <site>/outlook.json:
   {"asOf": iso, "v": {T: {"d": date, "fy": "Sep 2027", "y": [now, 1w, 1m], "fq": "Dec 2026", "q": [now, 1w, 1m],
-                          "s": [[quarter, eps, estimate, surprise %], ... newest first], "sd": date}}}
+                          "s": [[quarter, eps, estimate, surprise %, reported], ... newest first], "sd": date,
+                          "fc": [fiscal year, consensus, high, low, estimates], "fd": date}}}
 """
 import datetime as dt, json, os, re, sys, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -71,8 +75,24 @@ def surprises(sym, deadline):
         eps, est, pct = _num(r.get("eps")), _num(r.get("consensusForecast")), _num(r.get("percentageSurprise"))
         if eps is None or est is None:
             continue
-        out.append([_period(r.get("fiscalQtrEnd")), eps, est, pct])
+        rep = None
+        m = re.match(r"(\d{1,2})/(\d{1,2})/(\d{4})", str(r.get("dateReported") or ""))
+        if m: rep = f"{m.group(3)}-{int(m.group(1)):02d}-{int(m.group(2)):02d}"
+        out.append([_period(r.get("fiscalQtrEnd")), eps, est, pct, rep])
     return out
+
+
+def forecast(sym, deadline):
+    """The current fiscal year's consensus, highest and lowest estimate and number of analysts."""
+    d = _get(f"https://api.nasdaq.com/api/analyst/{sym}/earnings-forecast", deadline)
+    if d is None:
+        return None
+    rows = ((((d.get("data") or {}).get("yearlyForecast")) or {}).get("rows")) or []
+    if not rows:
+        return []
+    r = rows[0]
+    c, h, l, n = _num(r.get("consensusEPSForecast")), _num(r.get("highEPSForecast")), _num(r.get("lowEPSForecast")), _num(r.get("noOfEstimates"))
+    return [r.get("fiscalEnd") or "", c, h, l, int(n) if n is not None else None] if c is not None else []
 
 
 def update(site, seconds):
@@ -116,6 +136,16 @@ def update(site, seconds):
                 rec["s"], rec["sd"] = old["s"], last_s
         elif "s" in old:
             rec["s"], rec["sd"] = old["s"], last_s
+        # analysts' range: weekly
+        last_f = old.get("fd") or ""
+        if m and (not last_f or last_f < (dt.date.today() - dt.timedelta(days=7)).isoformat()):
+            f = forecast(sym, deadline)
+            if f is not None:
+                rec["fc"], rec["fd"] = f, today
+            elif "fc" in old:
+                rec["fc"], rec["fd"] = old["fc"], last_f
+        elif "fc" in old:
+            rec["fc"], rec["fd"] = old["fc"], last_f
         return t, rec
 
     done = 0

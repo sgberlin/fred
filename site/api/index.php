@@ -254,7 +254,7 @@ try {
         out(['ok' => true, 't' => $t, 'checks' => $p[6] ?? [], 'flags' => $rd('redflags.json'), 'surprises' => $o['s'] ?? [],
              'lens' => $L['v'][$t] ?? null, 'lensMarket' => $L['m'] ?? null, 'insider' => $rd('insider_sig.json'),
              'filing' => (function () use ($site, $t) { $j = is_file("$site/parthist.json") ? json_decode((string)file_get_contents("$site/parthist.json"), true) : null; return $j['fil'][$t] ?? null; })(),
-             'fingerprint' => $rd('fingerprint.json'), 'fpMarket' => (function () use ($site) { $j = is_file("$site/fingerprint.json") ? json_decode((string)file_get_contents("$site/fingerprint.json"), true) : null; return $j ? ['avg' => $j['avg'], 'moves' => $j['moves'], 'from' => $j['from'], 'to' => $j['to']] : null; })(), 'cycle' => $rd('cycle.json'), 'credit' => $rd('credit.json'), 'creditMarket' => (is_file("$site/credit.json") ? (json_decode((string)file_get_contents("$site/credit.json"), true)['m'] ?? null) : null)]);
+             'surprise' => $rd('surprise.json'), 'fingerprint' => $rd('fingerprint.json'), 'fpMarket' => (function () use ($site) { $j = is_file("$site/fingerprint.json") ? json_decode((string)file_get_contents("$site/fingerprint.json"), true) : null; return $j ? ['avg' => $j['avg'], 'moves' => $j['moves'], 'from' => $j['from'], 'to' => $j['to']] : null; })(), 'cycle' => $rd('cycle.json'), 'credit' => $rd('credit.json'), 'creditMarket' => (is_file("$site/credit.json") ? (json_decode((string)file_get_contents("$site/credit.json"), true)['m'] ?? null) : null)]);
     }
 
     // "Tell me when Pro opens" for someone already signed in
