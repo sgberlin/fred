@@ -53,10 +53,11 @@ function keel_free(): bool { return cfg('keel_free', KEEL_FREE) === true; }   //
 // nobody is emailed yet (the owner tests a real subscription first). Set true to announce.
 const PRO_ANNOUNCE = false;
 function pro_announced(): bool { return payments_open() && (PRO_ANNOUNCE || cfg('pro_announce', false) === true); }   // pro_announce: tests
-// The publisher's address as shown in email footers. Owner's decision (Dec 14, 2026): no street address. CAN-SPAM asks
-// marketing email for a valid postal address (a street, a USPS PO box or a registered private mailbox): put a PO box here
-// when there is one. Fixed in code, so a placeholder in config.php or the KEEL_POSTAL_ADDRESS secret is never shown.
-const PUBLISHER = 'Lordan Labs LLC'; const PUBLISHER_ADDRESS = 'Lordan Labs LLC, Ridgefield, NJ 07657, USA';
+// The publisher's postal address in email footers: CAN-SPAM needs a valid postal address in marketing email (the Monday
+// email, alerts, the trial reminder). Checked against the USPS ZIP Code lookup on Dec 14, 2026: 515 AURORA AVE,
+// RIDGEFIELD NJ 07657-1401. Fixed in code, so a placeholder in config.php or the KEEL_POSTAL_ADDRESS secret is never shown.
+// The website's pages show the town only (owner's choice).
+const PUBLISHER = 'Lordan Labs LLC'; const PUBLISHER_ADDRESS = 'Lordan Labs LLC, 515 Aurora Ave, Ridgefield, NJ 07657-1401, USA';
 // Keel Pro prices as shown to people (Stripe holds the charged prices: stripe.price_month, price_year, price_founding).
 // Founding members: yearly at PRO_FOUNDING while the founding offer is open (stripe.price_founding set, and today on or
 // before founding_until if that is set); Stripe renews each subscription at its own price, so they keep it while subscribed.
