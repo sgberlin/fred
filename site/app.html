@@ -2568,6 +2568,10 @@ document.addEventListener("click",e=>{
     document.querySelectorAll(`[data-star="${CSS.escape(t)}"]`).forEach(b=>{ const on=watch.includes(t); b.setAttribute("aria-pressed",on); b.textContent=on?"★":"☆"; b.setAttribute("aria-label",(on?"Remove from":"Add to")+" watchlist"); });
     if($("watch")) $("watch").innerHTML=watchPanel(); if(F.mine) renderResults(); return; }
   if(e.target.closest("[data-close]")) return closeDrawer();
+  // docked beside the page on wide screens: a click on blank space (nothing clickable, no text being selected) closes it
+  if(document.body.classList.contains("docked")&&$("drawer").classList.contains("open")&&!e.target.closest("#drawer")
+     &&!e.target.closest('a,button,input,select,textarea,label,summary,details,option,[data-open],[role],[tabindex],[contenteditable],[onclick],svg,canvas,img,.cmptray,.toast,dialog')
+     &&!String(window.getSelection()||"").trim()) return closeDrawer();
   const stp=e.target.closest("[data-step]"); if(stp) return stepStock(+stp.dataset.step);
   const gd=e.target.closest("[data-guide]"); if(gd) return guideAct(gd.dataset.guide);
   const dt=e.target.closest("[data-dtab]"); if(dt) return jumpSection(dt.dataset.dtab);
