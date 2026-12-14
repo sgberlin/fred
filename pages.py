@@ -410,7 +410,7 @@ def delayed_line(t, up="../../"):
     px, d, m1, m3, m12, cap = x
     when = datetime.fromisoformat(d).strftime("%b %-d, %Y")
     moves = " · ".join(f"{lab} {pct(v, 1)}" for lab, v in (("1 month", m1), ("3 months", m3), ("12 months", m12)) if v is not None)
-    return (f'<p class="num" style="margin:4px 0 0;font-size:15px"><b>{e(price(px))}</b> <span class="mut">close on {e(when)}'
+    return (f'<p class="num" style="margin:4px 0 0;font-size:15px"><b style="font-weight:600">{e(price(px))}</b> <span class="mut">SEC close, {e(when)}'
             + (f" · {e(moves)}" if moves else "") + (f" · about {e(capf(cap))} market value" if cap else "")
             + f' · <a href="{up}methodology#delayed">delayed SEC data</a></span></p>')
 

@@ -55,7 +55,15 @@ header nav{display:flex;gap:2px;flex-wrap:wrap}
 header nav a{padding:0 12px;border-radius:var(--r-ctl);color:var(--soft);text-decoration:none;min-height:var(--h-ctl);line-height:1;display:flex;align-items:center;font-weight:500}
 header nav a:hover{background:var(--card2)}
 header nav a[aria-current=page]{background:var(--brandbg);color:var(--brand2)}
-.jump{margin-left:auto;position:relative;width:min(240px,100%)}
+.navg{position:relative}
+.navg>button{padding:0 12px;border:0;background:none;border-radius:var(--r-ctl);color:var(--soft);min-height:var(--h-ctl);display:flex;align-items:center;gap:6px;font:inherit;font-weight:500;cursor:pointer}
+.navg>button:hover,.navg.open>button{background:var(--card2)}.navg.on>button{background:var(--brandbg);color:var(--brand2)}
+.navm{display:none;position:absolute;left:0;top:calc(100% + 6px);z-index:60;min-width:250px;padding:6px;background:var(--card);border:1px solid var(--line2);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.35)}
+.navm::before{content:"";position:absolute;left:0;right:0;top:-8px;height:8px}
+.navg.open .navm{display:grid;gap:2px}
+header nav .navm a{display:grid;gap:3px;align-items:start;padding:9px 12px;min-height:0;line-height:1.2;color:var(--ink)}
+.navm small{color:var(--mut);font-size:12.5px;font-weight:400}
+.jump{margin-left:auto;position:relative;width:min(300px,100%)}
 .jump input{width:100%;min-height:var(--h-ctl);border:1px solid var(--line2);border-radius:var(--r-ctl);background:var(--card);padding:0 12px 0 34px;font-size:15px}
 .jump svg{position:absolute;left:11px;top:calc(var(--h-ctl)/2 - 8px);color:var(--mut);pointer-events:none}
 .jopts{position:absolute;right:0;width:max(100%,min(480px,calc(100vw - 28px)));top:calc(var(--h-ctl) + 6px);background:var(--card);border:1px solid var(--line2);border-radius:var(--r-ctl);list-style:none;margin:0;padding:4px;box-shadow:0 18px 40px rgba(0,0,0,.18);max-height:380px;overflow:auto;z-index:30}
@@ -81,9 +89,9 @@ header nav a{flex:none}
 <header><div class="wrap">
   <a class="brand" href="#rankings" aria-label="Keel home"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="var(--brand)"/><path d="M6 13h22l-3.5 7.5a3 3 0 0 1-2.7 1.7H12.2a3 3 0 0 1-2.7-1.7Z" fill="var(--on-brand)"/><path d="M17 22.2v6.3" stroke="var(--on-brand)" stroke-width="2.6" stroke-linecap="round"/><path d="M17 6v6.2M17 6l5.5 6.2H17" fill="var(--on-brand)" stroke="var(--on-brand)" stroke-width="1.4" stroke-linejoin="round"/></svg>
     <b>Keel</b></a>
-  <nav aria-label="Views"><a href="#rankings">Rankings</a><a href="#today">Today</a><a href="#economy">Economy</a><a href="#record">Track record</a><a href="#portfolio">Portfolio</a><a href="#map">Map</a><a href="#etfs">ETFs</a><a href="#crypto">Crypto</a><a href="#earnings">Earnings</a><a href="#deals">Deals</a><a href="#hypo">Hypothetical</a></nav>
+  <nav aria-label="Views"><a href="#rankings">Rankings</a><a href="#today">Today</a><div class="navg"><button type="button" aria-haspopup="true" aria-expanded="false">Markets<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="navm"><a href="#economy">Economy<small>Market Risk, rates, inflation</small></a><a href="#map">Map<small>The market at a glance</small></a><a href="#etfs">ETFs<small>Funds scored by what they hold</small></a><a href="#crypto">Crypto</a><a href="#earnings">Earnings<small>Who reports when</small></a><a href="#deals">Deals<small>Mergers, IPOs, new stakes</small></a></div></div><div class="navg"><button type="button" aria-haspopup="true" aria-expanded="false">Tools<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="navm"><a href="#portfolio">Portfolio<small>Check-up of what you hold</small></a><a href="#hypo">Hypothetical<small>What if you had bought</small></a><a href="#compare">Compare<small>Stocks side by side</small></a><a href="#record">Track record<small>How the ratings have done</small></a></div></div></nav>
   <div class="jump"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M11 11l4 4" stroke="currentColor" stroke-width="1.6"/></svg>
-    <input id="jq" role="combobox" aria-expanded="false" aria-controls="jopts" aria-autocomplete="list" autocomplete="off" placeholder="Search, or try “cheap profitable tech”" aria-label="Search stocks and coins, or describe a screen" aria-keyshortcuts="Control+K Meta+K /">
+    <input id="jq" role="combobox" aria-expanded="false" aria-controls="jopts" aria-autocomplete="list" autocomplete="off" placeholder="Search, or try “profitable tech”" aria-label="Search stocks and coins, or describe a screen" aria-keyshortcuts="Control+K Meta+K /">
     <ul class="jopts" id="jopts" role="listbox" hidden></ul></div>
   <button class="star themebtn" id="theme" aria-label="Switch to light theme" title="Switch theme"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path class="moon" d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg></button>
   <a class="acctbtn" id="acct" href="#account">Sign in</a>
@@ -136,6 +144,7 @@ main{padding:18px 0 60px}
 .watch ul{list-style:none;margin:8px 0 0;padding:0}
 .watch li{display:flex;align-items:center;gap:10px;padding:8px 4px;border-top:1px solid var(--line);cursor:pointer;border-radius:6px}
 .watch li:hover{background:var(--card2)}
+.whint{font-size:13px;margin:2px 4px 0}
 .watch .empty{color:var(--mut);font-size:13px;border:0;cursor:default}
 .logo{flex:none;width:32px;height:32px;border-radius:var(--r-tile);display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px;line-height:1;position:relative;overflow:hidden}
 .logo.im{background:#fff!important;color:transparent;box-shadow:inset 0 0 0 1px var(--line)}
@@ -175,6 +184,7 @@ main{padding:18px 0 60px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(318px,1fr));gap:14px;list-style:none;margin:0;padding:0}
 .card{padding:16px;display:grid;gap:13px;align-content:start;cursor:pointer;transition:border-color .15s,transform .15s}
 .card:hover{border-color:var(--line2);transform:translateY(-1px)}
+.card.isopen,.card.isopen:hover{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}.lrow.isopen{background:var(--brandbg)}tr.isopen>td{background:var(--brandbg)}
 .ch{display:flex;align-items:center;gap:10px}
 .ch .tk{font-size:18px;font-weight:700;line-height:1.1}
 .ch .co{font-size:13px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -185,7 +195,7 @@ main{padding:18px 0 60px}
 .ring svg{position:absolute;inset:0}
 .ring span{position:absolute;inset:0;display:grid;place-items:center;font-family:"Instrument Serif",Georgia,serif;font-size:30px;line-height:1;font-variant-numeric:lining-nums tabular-nums}
 .ring span i{display:inline-block;font-style:normal;text-box:trim-both cap alphabetic}
-.ring.lg span{font-size:44px}
+.ring.lg span{font-size:44px;align-content:center;gap:5px}.ring.lg small{font-family:"Instrument Sans",system-ui,sans-serif;font-size:11px;color:var(--mut);letter-spacing:.02em}
 .sc .t2{font-size:12.5px;color:var(--mut);line-height:1.4;margin-top:5px}
 .wf{display:grid;gap:5px}
 .wf .row{display:grid;grid-template-columns:112px minmax(0,1fr) 34px 16px;gap:8px;align-items:center;font-size:12.5px;color:var(--soft)}
@@ -572,7 +582,7 @@ function groupPts(s){
 }
 let PRICES=true;   // false while Keel has no free price source: no prices, market values or chart checks anywhere
 let DLY=null;   // delayed closes from the SEC's fails-to-deliver data (secprices.py): {asOf, v: {T: [close, date, 1m, 3m, 12m, market value]}}
-let D=null, STOCKS=[], BY={}, SPARK={}, CUT=[], RANKMAP={}, TODAY=null, TRACK=null, FXD=null, CRYPTO=null, INS=null, SH=null, ECON=null, ATT={}, VEND=null;
+let D=null, STOCKS=[], BY={}, SPARK={}, CUT=[], RANKMAP={}, TIES={}, TODAY=null, TRACK=null, FXD=null, CRYPTO=null, INS=null, SH=null, ECON=null, ATT={}, VEND=null;
 const attOf = t => ATT[t] || null;                 // [avg daily Wikipedia readers last 7 days, ratio vs 8 weeks before, 30-day spark]
 const spiking = t => { const a=ATT[t]; return a&&a[1]!=null&&a[1]>=2&&a[0]>=300; };
 function scoreOf(s){ if(!custom()) return s.score; const g=groupPts(s); return Math.round(GROUPS.reduce((a,x)=>a+(g[x.k]||0)*W[x.k],0)*10)/10; }
@@ -580,19 +590,22 @@ function recompute(){
   for(const s of STOCKS) s.ps = scoreOf(s);
   const sorted = STOCKS.map(s=>s.ps).sort((a,b)=>b-a), n=sorted.length;
   CUT = custom() ? RATINGS.slice(0,5).map((r,i)=>[r, sorted[Math.min(n-1,Math.floor(n*SHARES[i]))]]) : D.labels;
-  RANKMAP = {}; sorted.forEach((v,i)=>{ if(!(v in RANKMAP)) RANKMAP[v]=i+1; });
+  RANKMAP = {}; TIES = {}; sorted.forEach((v,i)=>{ if(!(v in RANKMAP)) RANKMAP[v]=i+1; TIES[v]=(TIES[v]||0)+1; });
   // industry ranks under the current weights
   const ind={}; for(const s of STOCKS){ (ind[s.i||s.s||"Other"] ||= []).push(s); }
-  for(const arr of Object.values(ind)){ arr.sort((a,b)=>b.ps-a.ps); arr.forEach(s=>{ s.irk=[1+arr.filter(x=>x.ps>s.ps).length, arr.length]; }); }
+  for(const arr of Object.values(ind)){ arr.sort((a,b)=>b.ps-a.ps); arr.forEach(s=>{ s.irk=[1+arr.filter(x=>x.ps>s.ps).length, arr.length, arr.filter(x=>x.ps===s.ps).length>1]; }); }
 }
 const rating = s => { for(const [r,min] of CUT) if(s.ps>=min) return r; return "Rough"; };
 const rankOf = s => RANKMAP[s.ps] ?? 1+STOCKS.filter(x=>x.ps>s.ps).length;
+const tieOf = s => TIES[s.ps]>1 ? "tied " : "";                    // equal scores share a rank: say so
+const itie = s => s.irk&&s.irk[2] ? "tied " : "";
+const SCMAX = () => +GROUPS.filter(PRICED).reduce((a,g)=>a+g.max*(W[g.k]||0),0).toFixed(1), SCMIN = () => +GROUPS.filter(PRICED).reduce((a,g)=>a+g.min*(W[g.k]||0),0).toFixed(1);
 const pill = s => { const r=rating(s); return `<span class="rt ${RCLS[r]}" data-chip="${esc(s.t)}"><b>${fmtScore(s.ps)}</b>${r}</span>`; };
 const fmtScore = v => (Number.isInteger(v)?String(v):v.toFixed(1)).replace(/^-/,"−");
 function ring(s, size=68){
   const r=rating(s), pctile = 1-(rankOf(s)-1)/STOCKS.length, R=size/2-5, C=2*Math.PI*R;
   const col = r==="Flagship"?"var(--brand)":r==="Rough"?"var(--coral)":"var(--soft)";
-  return `<div class="ring${size>80?" lg":""}" style="width:${size}px;height:${size}px" role="img" aria-label="Keel Score ${fmtScore(s.ps)}, ${r}"><svg viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${R}" fill="none" stroke="var(--card2)" stroke-width="6"/><circle cx="${size/2}" cy="${size/2}" r="${R}" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(C*pctile).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${size/2} ${size/2})"/></svg><span><i>${fmtScore(s.ps)}</i></span></div>`;
+  return `<div class="ring${size>80?" lg":""}" style="width:${size}px;height:${size}px" role="img" aria-label="Keel Score ${fmtScore(s.ps)} of ${fmtScore(SCMAX())}, ${r}" title="Keel Score ${fmtScore(s.ps)}. Scores run from ${fmtScore(SCMIN())} to ${fmtScore(SCMAX())}${custom()?" under your weights":""}; higher is better."><svg viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${R}" fill="none" stroke="var(--card2)" stroke-width="6"/><circle cx="${size/2}" cy="${size/2}" r="${R}" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(C*pctile).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${size/2} ${size/2})"/></svg><span><i>${fmtScore(s.ps)}</i>${size>80?`<small>of ${fmtScore(SCMAX())}</small>`:""}</span></div>`;
 }
 function waterfall(s, big){
   const g=groupPts(s), grades=[...s.g, null];
@@ -771,6 +784,7 @@ function weightsPanel(){
 const PRESETS = {value:{value:2,growth:.75,profit:1,health:1.25,momentum:.5,insider:1},growth:{value:.5,growth:2,profit:1,health:.75,momentum:1.25,insider:0},quality:{value:.75,growth:1,profit:2,health:1.75,momentum:.5,insider:0},trend:{value:.5,growth:1,profit:.75,health:.5,momentum:2,insider:1},reset:DEFAULT_W};
 function watchPanel(){
   const list=watch.map(t=>BY[t]).filter(Boolean).sort((a,b)=>b.ps-a.ps);
+  if(!list.length) return `<p class="mut whint"><span style="color:var(--brand)">★</span> Tap ☆ on any stock to start a watchlist.</p>`;
   return `<section class="box panel watch"><h2><span style="color:var(--brand)">★</span>Watchlist <span class="mut" style="font-size:13px;font-weight:400">${list.length||""}</span></h2>
    <ul>${list.length?list.map(s=>`<li data-open="${esc(s.t)}" tabindex="0">${logo(s.t)}<div style="flex:1;min-width:0"><b>${esc(s.t)}</b><div class="mut" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.name)}</div></div><div style="display:grid;justify-items:end;gap:3px">${pill(s)}<span class="num" style="font-size:12px" data-px="${esc(s.t)}">${usd(s.px)} ${chgSpan(s.chg)}</span></div></li>`).join("")
     :`<li class="empty">Tap ☆ on any stock to keep it here.</li>`}</ul>${watchNote()}</section>`;
@@ -821,6 +835,7 @@ function renderResults(){
     box.innerHTML = n?table(rows)+`<div class="pager"><button id="pp" ${F.page?"":"disabled"}>‹ Previous</button><button id="pn" ${F.page<pages-1?"":"disabled"}>Next ›</button></div>`:`<p class="empty" style="padding:30px 0">No stocks match these filters.</p>`;
   }
   drawSparks(box);
+  markOpen();
 }
 function earnShort(s){ if(!s.e) return ""; const d=new Date(s.e[0]+"T12:00:00"), n=Math.round((d-new Date(etNow().date+"T12:00:00"))/864e5); if(n<0) return ""; const x=s.e[2]?" (est.)":""; return n===0?"Earnings today"+x:n===1?"Earnings tomorrow"+x:`Earnings ${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})}${x}`; }
 function tagsOf(s){
@@ -850,7 +865,7 @@ function card(s){
    <div class="ch">${logo(s.t)}<div style="min-width:0"><div class="tk">${esc(s.t)}</div><div class="co">${esc(s.name)}</div></div>
     ${PRICES?`<div class="pr"><b class="num" data-px="${esc(s.t)}">${usd(s.px)}</b>${chgSpan(s.chg)}</div>`:""}
     <button class="star" data-star="${esc(s.t)}" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} watchlist">${on?"★":"☆"}</button></div>
-   <div class="sc">${ring(s)}<div><span class="rt ${RCLS[r]}">${r}</span><div class="t2">Ranks ${ord(rk)} of ${fmt(STOCKS.length)}${s.irk&&s.i?`<br>${ord(s.irk[0])} of ${fmt(s.irk[1])} in ${esc(s.i)}`:""}</div></div></div>
+   <div class="sc">${ring(s)}<div><span class="rt ${RCLS[r]}">${r}</span><div class="t2">Ranks ${tieOf(s)}${ord(rk)} of ${fmt(STOCKS.length)}${s.irk&&s.i?`<br>${itie(s)}${ord(s.irk[0])} of ${fmt(s.irk[1])} in ${esc(s.i)}`:""}</div></div></div>
    ${waterfall(s)}
    ${PRICES?`<div class="sp"><div class="l"><span>6 months</span>${s.r6!=null?`<span class="num ${s.r6>=0?"up":"dn"}">${pct(s.r6,1)}</span>`:""}</div><div class="spark" data-spark="${esc(s.t)}"></div></div>`:""}
    <div class="tags">${tagsOf(s)}</div></li>`;
@@ -876,7 +891,7 @@ function table(rows){
 function peersOf(s){ return STOCKS.filter(x=>x!==s&&x.i&&x.i===s.i).sort((a,b)=>Math.abs(Math.log(a.cap||1)-Math.log(s.cap||1))-Math.abs(Math.log(b.cap||1)-Math.log(s.cap||1))).slice(0,5); }
 let OPEN="";
 async function openStock(t){
-  const s=BY[t]; if(!s) return openCoin(t); OPEN=t; syncURL();
+  const s=BY[t]; if(!s) return openCoin(t); OPEN=t; syncURL(); markOpen();
   if(!ME) setTimeout(()=>{ if(OPEN===t) window.KeelNudge?.view(t); },2500);   // a friendly sign-up nudge, never a wall
   const r=rating(s), on=watch.includes(t), p=$("dpanel");
   const comp = s.parts.map(x=>`<li><span class="${x.p>0?"up":x.p<0?"dn":"mut"}" style="font-weight:700;width:14px">${x.p>0?"↑":x.p<0?"↓":"·"}</span><span><b>${x.rule.name}.</b> ${esc(x.i===0?x.rule.say(x.a,x.b,x.m):x.rule.say(x.a,x.b))}</span><span class="pt ${x.p>0?"up":x.p<0?"dn":"mut"}">${x.p>0?"+":""}${x.p}</span></li>`).join("");
@@ -888,7 +903,7 @@ async function openStock(t){
      <button class="star" data-star="${esc(t)}" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} watchlist">${on?"★":"☆"}</button><button class="star" data-cmp="${esc(t)}" aria-pressed="${CMP.includes(t)}" aria-label="${CMP.includes(t)?"Remove from":"Add to"} compare" title="Compare">${CMPICON}</button>${NAVLIST.includes(t)?`<span class="dstep"><button data-step="-1" aria-label="Previous stock" title="Previous stock (←)" ${NAVLIST.indexOf(t)>0?"":"disabled"}>‹</button><button data-step="1" aria-label="Next stock" title="Next stock (→)" ${NAVLIST.indexOf(t)<NAVLIST.length-1?"":"disabled"}>›</button></span>`:""}<button class="x" data-close aria-label="Close">✕</button>
      <nav class="dtabs" aria-label="Sections">${[["top","Score"],["lens","Lenses"],...(PRICES?[["dstyle","Risk"],["dval","Valuation"]]:[]),["dhist","History"],["dfunds","Ownership"]].map(([k,l])=>`<button data-dtab="${k}">${l}</button>`).join("")}</nav></div>
    <div style="display:flex;gap:18px;align-items:center;margin-top:18px;flex-wrap:wrap">${ring(s,96)}<div style="flex:1;min-width:200px"><span class="rt lg ${RCLS[r]}">${r}</span>
-     <p style="margin:6px 0 0;color:var(--soft)">Ranks <b>${ord(rankOf(s))}</b> of ${fmt(STOCKS.length)}${s.irk&&s.i?` and <b>${ord(s.irk[0])}</b> of ${s.irk[1]} in ${esc(s.i)}`:""}${custom()?" under your weights":""}.</p>
+     <p style="margin:6px 0 0;color:var(--soft)">Ranks <b>${tieOf(s)}${ord(rankOf(s))}</b> of ${fmt(STOCKS.length)}${s.irk&&s.i?` and <b>${itie(s)}${ord(s.irk[0])}</b> of ${s.irk[1]} in ${esc(s.i)}`:""}${custom()?" under your weights":""}.</p>
      ${PRICES?`<p style="margin:4px 0 0"><b class="num" style="font-size:22px" data-px="${esc(s.t)}">${usd(s.px)}</b> ${chgSpan(s.chg)}</p>`:`<p style="margin:4px 0 0"><b class="num" style="font-size:22px">${capf(s.cap)}</b> <span class="mut">annual sales</span></p>${dlyLine(s.t)}`}
      ${STANDALONE?`<p style="margin:8px 0 0;font-size:13px"><a href="stocks/${encodeURIComponent(s.t)}/" style="color:var(--brand-ink);font-weight:600">${esc(s.t)}'s page</a> <span class="mut">· shareable, with rating alerts</span></p>`:""}</div></div>
    <p class="kread" id="dread"><b>The Keel Read</b><span>${esc(keelRead(s,null))}</span></p>
@@ -1170,7 +1185,8 @@ const DOCK = () => innerWidth >= 1440;
 function showDrawer(){ const d=$("drawer"); d.classList.add("open");
   if(DOCK()){ document.body.classList.add("docked"); d.style.top=(document.querySelector("header")?.offsetHeight||0)+"px"; } else { document.body.style.overflow="hidden"; d.style.top=""; }
   $("dpanel").scrollTop=0; if(!DOCK()) $("dpanel").querySelector(".x")?.focus(); }
-function closeDrawer(){ if(OPEN){ OPEN=""; syncURL(); } $("drawer").classList.remove("open"); document.body.classList.remove("docked"); document.body.style.overflow=""; }
+function markOpen(){ document.querySelectorAll(".isopen").forEach(e=>e.classList.remove("isopen")); if(OPEN) document.querySelectorAll(`#view [data-open="${CSS.escape(OPEN)}"]`).forEach(e=>{ if(e.matches(".card,.lrow,tr")) e.classList.add("isopen"); }); }
+function closeDrawer(){ if(OPEN){ OPEN=""; syncURL(); } markOpen(); $("drawer").classList.remove("open"); document.body.classList.remove("docked"); document.body.style.overflow=""; }
 function stepStock(d){ const i=NAVLIST.indexOf(OPEN), n=NAVLIST[i+d]; if(i<0||!n) return; openStock(n); document.querySelector(`#results [data-open="${CSS.escape(n)}"]`)?.scrollIntoView({block:"nearest"}); }
 function jumpSection(k){ const p=$("dpanel"), h=p.querySelector(".dh");
   const el = k==="top" ? null : k==="lens" ? ["dprox","dfil","dflags","dlens","dcredit","disig","dsur","dfc","ddeal","dfp","dcycle"].map(id=>$(id)).find(x=>x&&x.innerHTML.trim()) : $(k);
@@ -1192,7 +1208,7 @@ function shareImage(t){
   x.strokeStyle=col; x.beginPath(); x.arc(1010,170,85,-Math.PI/2,-Math.PI/2+2*Math.PI*(1-(rankOf(s)-1)/STOCKS.length)); x.stroke();
   x.fillStyle="#e8ecf4"; x.font="64px 'Instrument Serif', Georgia, serif"; x.textAlign="center"; x.fillText(fmtScore(s.ps),1010,192); x.textAlign="left";
   x.fillStyle=col; x.font="600 34px 'Instrument Sans', sans-serif"; x.fillText(r,90,260);
-  x.fillStyle="#c3cbdb"; x.font="400 26px 'Instrument Sans', sans-serif"; x.fillText(`Ranks ${ord(rankOf(s))} of ${fmt(STOCKS.length)} US stocks`,90,300);
+  x.fillStyle="#c3cbdb"; x.font="400 26px 'Instrument Sans', sans-serif"; x.fillText(`Ranks ${tieOf(s)}${ord(rankOf(s))} of ${fmt(STOCKS.length)} US stocks`,90,300);
   const g=groupPts(s);
   GROUPS.slice(0,5).forEach((gr,i)=>{ const y=350+i*42, v=g[gr.k]; x.fillStyle="#c3cbdb"; x.font="500 24px 'Instrument Sans', sans-serif"; x.fillText(gr.name,90,y+18);
     x.fillStyle="#24304a"; x.fillRect(330,y,420,18); x.fillStyle="#2f3d5a"; x.fillRect(539,y-4,2,26);
@@ -1563,7 +1579,7 @@ const mapSize = s => PRICES ? s.cap : (dly(s.t)?.[5] || 0);
 function dlyLine(t){ const x=dly(t); if(!x) return "";
   const [px,d,m1,m3,m12,cap]=x, when=new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
   const mv=[["1 month",m1],["3 months",m3],["12 months",m12]].filter(z=>z[1]!=null).map(([l,v])=>`${l} <span class="${v>=0?"up":"dn"}">${pct(v,1)}</span>`).join(" · ");
-  return `<p class="mut" style="margin:4px 0 0;font-size:13px"><b class="num" style="color:var(--ink);font-size:15px">${usd(px)}</b> close on ${when}${mv?" · "+mv:""}${cap?` · about ${capf(cap)} market value`:""} · ${DLY.src==="mine"?`<a href="#myprices">your own Massive data</a>`:`<a href="methodology#delayed">delayed SEC data</a> · <a href="#myprices">see fresher prices</a>`}</p>`; }
+  return `<p class="mut" style="margin:4px 0 0;font-size:13px"><b class="num" style="color:var(--soft);font-size:15px;font-weight:600">${usd(px)}</b> ${DLY.src==="mine"?"close":"SEC close"}, ${when}${mv?" · "+mv:""}${cap?` · about ${capf(cap)} market value`:""} · ${DLY.src==="mine"?`<a href="#myprices">your own Massive data</a>`:`<a href="methodology#delayed">delayed SEC data</a> · <a href="#myprices">see fresher prices</a>`}</p>`; }
 const mapVal = s => !PRICES ? (mapBy==="m1"?dly(s.t)?.[2]:mapBy==="m3"?dly(s.t)?.[3]:mapBy==="m12"?dly(s.t)?.[4]:null) : mapBy==="chg"?s.chg:mapBy==="w1"?s.per?.[0]:mapBy==="m1"?s.per?.[1]:mapBy==="ytd"?s.per?.[2]:null;
 // Your own prices. Keel can't republish daily prices for free, but a reader may connect their own free Massive account
 // (massive.com, Stocks Basic). Their browser asks Massive for end-of-day closes and keeps them in this browser only:
@@ -2522,10 +2538,23 @@ function drawMembers(){
       .map(x=>{ x=String(x??""); if(/^[=+\-@]/.test(x)) x="'"+x; return /[",\n]/.test(x)?`"${x.replace(/"/g,'""')}"`:x; }).join(",")));
     const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"})); a.download=`keel-members-${new Date().toISOString().slice(0,10)}.csv`; a.click(); };
 }
+// header menus (Markets, Tools): open on hover or click, close on leave, pick, Escape or a click elsewhere
+function navOpen(g,on){ g.classList.toggle("open",on); g.querySelector("button").setAttribute("aria-expanded",on); }
+document.querySelectorAll(".navg").forEach(g=>{ let t;
+  g.addEventListener("mouseenter",()=>{ if(matchMedia("(hover:hover)").matches){ clearTimeout(t); document.querySelectorAll(".navg").forEach(x=>navOpen(x,x===g)); } });
+  g.addEventListener("mouseleave",()=>{ t=setTimeout(()=>navOpen(g,false),180); });
+  g.querySelector("button").addEventListener("click",e=>{ e.stopPropagation(); const on=(matchMedia("(hover:hover)").matches&&e.detail)?true:!g.classList.contains("open"); document.querySelectorAll(".navg").forEach(x=>navOpen(x,x===g&&on)); if(on&&!e.detail) g.querySelector(".navm a:not([href='#crypto'])")?.focus(); });
+  g.addEventListener("focusout",e=>{ if(!g.contains(e.relatedTarget)) navOpen(g,false); });
+  g.addEventListener("keydown",e=>{ if(e.key==="Escape"){ navOpen(g,false); g.querySelector("button").focus(); }
+    if(e.key==="ArrowDown"||e.key==="ArrowUp"){ const L=[...g.querySelectorAll(".navm a")].filter(a=>a.offsetParent); if(!L.length) return; e.preventDefault(); navOpen(g,true); const i=L.indexOf(document.activeElement); L[(i+(e.key==="ArrowDown"?1:-1)+L.length)%L.length].focus(); } });
+});
+document.addEventListener("click",e=>{ if(!e.target.closest(".navg")||e.target.closest(".navm a")) document.querySelectorAll(".navg.open").forEach(g=>navOpen(g,false)); });
 const VIEWS = {members:renderMembers,etfs:renderEtfs,watchlist:renderWatchlist,account:renderAccount,rankings:renderScanner,scanner:renderScanner,today:renderToday,economy:renderEconomy,record:renderRecord,portfolio:renderPortfolio,map:renderMap,crypto:renderCrypto,earnings:renderEarnings,how:renderHow,sources:renderAbout,terms:renderAbout,privacy:renderAbout,support:renderAbout,compare:renderCompare,paper:renderPaper,myprices:renderMyPrices,deals:renderDeals,hypo:renderHypo};
 function route(){ let h=(location.hash||"#rankings").slice(1); HQ=new URLSearchParams(h.includes("?")?h.slice(h.indexOf("?")+1):""); h=h.split("?")[0]; if(h==="scanner") h="rankings"; if(h==="crypto"||(!PRICES&&h==="paper")||(!PRICES&&h==="map"&&!DLY)) h="rankings"; const v=VIEWS[h]?h:"rankings";
   const navv = v==="paper"?"portfolio":v==="compare"?"rankings":v;
-  document.querySelectorAll("header nav a").forEach(a=>a.setAttribute("aria-current", a.getAttribute("href")==="#"+navv?"page":"false"));
+  const navc = v==="paper"?"portfolio":v;
+  document.querySelectorAll("header nav a").forEach(a=>a.setAttribute("aria-current", a.getAttribute("href")==="#"+(a.closest(".navm")?navc:v==="compare"?"":navv)?"page":"false"));
+  document.querySelectorAll(".navg").forEach(g=>{ g.classList.toggle("on", !!g.querySelector('a[aria-current="page"]')); navOpen(g,false); });
   $("acct")?.setAttribute("aria-current", v==="account"||v==="members"?"page":"false");
   markTabs(v); if(typeof closeMore==="function") closeMore();
   drawTray();
