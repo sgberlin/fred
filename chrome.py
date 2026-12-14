@@ -10,10 +10,10 @@ from datetime import datetime
 BRAND = '''<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="var(--brand)"/><path d="M6 13h22l-3.5 7.5a3 3 0 0 1-2.7 1.7H12.2a3 3 0 0 1-2.7-1.7Z" fill="var(--on-brand)"/><path d="M17 22.2v6.3" stroke="var(--on-brand)" stroke-width="2.6" stroke-linecap="round"/><path d="M17 6v6.2M17 6l5.5 6.2H17" fill="var(--on-brand)" stroke="var(--on-brand)" stroke-width="1.4" stroke-linejoin="round"/></svg>'''
 THEME = ('<button class="themebtn" id="theme" type="button" aria-label="Switch theme" title="Switch theme"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">'
          '<path class="moon" d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg></button>')
-NAV = [("app", "Rankings"), ("methodology", "How it works"), ("pricing", "Pricing"), ("app#today", "Today")]
+NAV = [("app", "Ratings"), ("methodology", "How it works"), ("pricing", "Pricing"), ("app#today", "Today")]
 
 # four columns of five; Lordan Labs sits in the bottom line
-COLS = [("Product", [("app", "Rankings"), ("app#today", "What changed today"), ("app#record", "Track record"), ("etfs/", "ETFs"), ("pricing", "Pricing")]),
+COLS = [("Product", [("app", "Ratings"), ("app#today", "What changed today"), ("app#record", "Track record"), ("etfs/", "ETFs"), ("pricing", "Pricing")]),
         ("Explore", [("stocks/", "Every stock, A to Z"), ("lists/", "Stock lists"), ("sectors/", "Sectors"), ("compare/", "Comparisons"), ("weekly/", "Weekly changes")]),
         ("Learn", [("help", "Help and FAQ"), ("methodology", "How the score works"), ("app#sources", "Data sources"), ("rss/", "Rating changes (RSS)"), ("developers", "For developers and AI")]),
         ("Company", [("about", "About Keel"), ("contact", "Contact"), ("terms", "Terms of Service"), ("privacy", "Privacy Policy"), ("disclaimer", "Disclaimer")])]

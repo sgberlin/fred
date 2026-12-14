@@ -844,7 +844,7 @@ ORG = {"@type": "Organization", "@id": "https://keelratings.com/about#org", "nam
        "email": "info@keelratings.com", "address": {"@type": "PostalAddress", "addressLocality": "Ridgefield", "addressRegion": "NJ", "addressCountry": "US"}, "founder": {"@type": "Person", "name": "Sahap Gizlen", "sameAs": "https://www.linkedin.com/in/sahapgizlen/"}}
 STATIC_PAGES = {
     "index.html": ("/", "Keel Ratings · every US stock, scored in the open", "Keel rates every US-listed stock every weekday from its SEC filings and shows every point behind each score. Free to use; Pro adds Keel's research lenses in full."),
-    "app.html": ("/app", "Keel Ratings · stock rankings, live", "Rankings of every US-listed stock by the Keel Score: filters, plain-English screens, market map, fund ownership, insider buying, dividends and more."),
+    "app.html": ("/app", "Keel Ratings · every US stock, rated", "Ratings of every US-listed stock by the Keel Score: filters, plain-English screens, market map, fund ownership, insider buying, dividends and more."),
     "pricing.html": ("/pricing", "Keel Ratings pricing · free, or Pro for $15 a month", "Keel is free without signing up. Pro, $15 a month or $129 a year, adds Keel's research lenses in full, every alert, the weekly Pro briefing and CSV export."),
     "methodology.html": ("/methodology", "How the Keel Score works · Keel Ratings methodology", "The Keel Score adds up six company checks from SEC filings. Every point, every threshold and every data source, explained."),
     "terms.html": ("/terms", "Terms of Service · Keel Ratings", "The terms for using Keel, published by Lordan Labs LLC."),
@@ -927,7 +927,7 @@ Keel is published by Lordan Labs LLC (Ridgefield, New Jersey). It sells informat
 ## Key pages
 - [How the Keel Score works]({BASE}/methodology): every check, threshold, weight and data source
 - [Help]({BASE}/help): user guide, plain-English search words, tips, keyboard shortcuts and FAQ
-- [Live rankings]({BASE}/app): all stocks with filters, plain-English screens, fund ownership and insider buying
+- [Live ratings]({BASE}/app): all stocks with filters, plain-English screens, fund ownership and insider buying
 - [Stock pages]({BASE}/stocks/AAPL/): one page per stock at {BASE}/stocks/TICKER/ with score, rating, grades and the checks in plain words
 - [Pricing]({BASE}/pricing): free without signup; free account; Pro $15 a month or $129 a year (founding members $79 a year), with a 14-day free trial
 - [Rating changes feed]({BASE}/feed.xml): every upgrade and downgrade (RSS)
