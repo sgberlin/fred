@@ -17,7 +17,7 @@ and site/logos.tar, which the next run restores. Icons from earlier sources are 
 Usage: python logos.py site
 """
 import io, json, os, re, sys, tarfile, time, urllib.parse, urllib.request
-from datetime import date
+from datetime import date, timedelta
 
 from PIL import Image
 
@@ -117,10 +117,16 @@ def main():
     ff = {k: i for i, k in enumerate(F["fields"])}
     rows = sorted(([r[ff["ticker"]], r[ff["cik"]], r[ff["lastMarketCap"]] or 0] for r in F["rows"]
                    if TICKER.match(r[ff["ticker"]]) and r[ff["cik"]]), key=lambda r: -r[2])
-    try:
-        wd = wikidata_logos()
-    except Exception as ex:
-        print("logos: Wikidata unreachable, keeping the current set:", ex, flush=True); wd = None
+    # licences change rarely: the full Wikidata/Commons check (about 3.5 minutes) runs once a week (LOGO_FORCE=1 to run now)
+    last = max((v.get("checked", "") for v in sources.values()), default="")
+    if last and last > (date.today() - timedelta(days=7)).isoformat() and not os.environ.get("LOGO_FORCE"):
+        print(f"logos: {len(sources)} public-domain logos, last checked {last}: next check after a week", flush=True)
+        wd = None
+    else:
+        try:
+            wd = wikidata_logos()
+        except Exception as ex:
+            print("logos: Wikidata unreachable, keeping the current set:", ex, flush=True); wd = None
     if wd is not None:
         files = [f for t, cik, _ in rows for f in wd.get(cik, [])]
         lic = licenses(files)
