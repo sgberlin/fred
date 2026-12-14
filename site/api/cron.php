@@ -363,6 +363,7 @@ function pro_pitch(array $u, array $pic, bool $alone = false): array {
         . $li('Credit Mirror.', 'Each company\'s default risk read from its stock, and where it ranks among all companies.')
         . $li('Earnings Surprise.', 'How far the last quarter broke from the company\'s own trend, and the drift window after it.')
         . $li('Earnings Outlook.', 'Next year\'s earnings from a model fitted on 10 years of SEC filings, with the model\'s own record.')
+        . $li('Keel Hypothetical in full.', 'Unlimited saved scenarios, the stock-by-stock breakdown, Keel\'s top 20 as a starting point and CSV export.')
         . $li('Market Risk in full.', 'Each warning light\'s own record since the 1950s and 60s, its history, what the Fed changed and the AI build-out company by company.')
         . $li('Deal Lens.', 'Each company against its closest peers, the debt coming due, and a buyout model, plus the buyout and cheap-vs-peers screens.')
         . $li('Fault Lines: red flags from the filings.', 'Six classic warning tests, from earnings quality to bankruptcy risk, each with its numbers and the filing.')

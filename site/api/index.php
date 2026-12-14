@@ -226,6 +226,12 @@ try {
                 fn($x, $t) => $x && ($x['a'] || $x['b']) && preg_match('/^[A-Z0-9.\-]{1,10}$/', (string)$t), ARRAY_FILTER_USE_BOTH), 0, 200, true),
             'kinds' => ['insider' => !empty($d['kinds']['insider']), 'earnings' => !empty($d['kinds']['earnings']), 'flagship' => !empty($d['kinds']['flagship'])],
             'holdings' => array_values(array_slice(array_filter(array_map(fn($h) => is_array($h) && preg_match('/^[A-Z0-9.\-]{1,10}$/', (string)($h['t'] ?? '')) ? array_filter(['t' => $h['t'], 'q' => is_numeric($h['q'] ?? null) ? (float)$h['q'] : null, 'w' => is_numeric($h['w'] ?? null) ? (float)$h['w'] : null], fn($v) => $v !== null) : null, (array)($d['holdings'] ?? []))), 0, 500)),
+            // Keel Hypothetical scenarios: name, start date, amount, up to 50 [ticker, weight]; 3 for a free account, 50 for Pro
+            'hyp' => array_values(array_map(fn($x) => ['id' => substr((string)$x['id'], 0, 20), 'n' => mb_substr((string)$x['n'], 0, 60), 'd' => (string)$x['d'], 'a' => min(1e9, max(1, (float)$x['a'])),
+                    's' => array_values(array_map(fn($p) => [(string)$p[0], max(0, (float)($p[1] ?? 1))], array_slice(array_filter((array)$x['s'], fn($p) => is_array($p) && preg_match('/^[A-Z0-9.\-]{1,10}$/', (string)($p[0] ?? ''))), 0, 50)))] + (!empty($x['k']) ? ['k' => 1] : []),
+                array_slice(array_filter((array)($d['hyp'] ?? []), fn($x) => is_array($x) && isset($x['id'], $x['n'], $x['d'], $x['a'], $x['s']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$x['d'])), 0, is_pro($u) ? 50 : 3))),
+            // the day each favorite was starred, for "had you bought your favorites"
+            'watchAt' => (object)array_slice(array_filter((array)($d['watchAt'] ?? []), fn($v, $t) => preg_match('/^[A-Z0-9.\-]{1,10}$/', (string)$t) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$v), ARRAY_FILTER_USE_BOTH), 0, 500, true),
         ];
         $j = json_encode($clean);
         if (strlen($j) > 200000) fail(413, 'That is more than an account can hold.', 'size');

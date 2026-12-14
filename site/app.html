@@ -40,6 +40,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .box{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow)}
 .lab{font-size:12px;font-weight:600;color:var(--mut)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hin{background:var(--card);border:1px solid var(--line2);color:var(--ink);padding:8px 10px;border-radius:var(--r-ctl);font:inherit;width:100%;box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -80,7 +81,7 @@ header nav a{flex:none}
 <header><div class="wrap">
   <a class="brand" href="#rankings" aria-label="Keel home"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="var(--brand)"/><path d="M6 13h22l-3.5 7.5a3 3 0 0 1-2.7 1.7H12.2a3 3 0 0 1-2.7-1.7Z" fill="var(--on-brand)"/><path d="M17 22.2v6.3" stroke="var(--on-brand)" stroke-width="2.6" stroke-linecap="round"/><path d="M17 6v6.2M17 6l5.5 6.2H17" fill="var(--on-brand)" stroke="var(--on-brand)" stroke-width="1.4" stroke-linejoin="round"/></svg>
     <b>Keel</b></a>
-  <nav aria-label="Views"><a href="#rankings">Rankings</a><a href="#today">Today</a><a href="#economy">Economy</a><a href="#record">Track record</a><a href="#portfolio">Portfolio</a><a href="#map">Map</a><a href="#etfs">ETFs</a><a href="#crypto">Crypto</a><a href="#earnings">Earnings</a><a href="#deals">Deals</a></nav>
+  <nav aria-label="Views"><a href="#rankings">Rankings</a><a href="#today">Today</a><a href="#economy">Economy</a><a href="#record">Track record</a><a href="#portfolio">Portfolio</a><a href="#map">Map</a><a href="#etfs">ETFs</a><a href="#crypto">Crypto</a><a href="#earnings">Earnings</a><a href="#deals">Deals</a><a href="#hypo">Hypothetical</a></nav>
   <div class="jump"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M11 11l4 4" stroke="currentColor" stroke-width="1.6"/></svg>
     <input id="jq" role="combobox" aria-expanded="false" aria-controls="jopts" aria-autocomplete="list" autocomplete="off" placeholder="Search, or try “cheap profitable tech”" aria-label="Search stocks and coins, or describe a screen" aria-keyshortcuts="Control+K Meta+K /">
     <ul class="jopts" id="jopts" role="listbox" hidden></ul></div>
@@ -527,7 +528,7 @@ const logo = (t,size,coin) => { const key=(coin?"c-":"")+t, im=LOGOS.has(key);
 const SUF = /,?\s+(Inc\.?|Incorporated|Corporation|Corp\.?|Company|Co\.?|plc|PLC|Ltd\.?|Limited|Holdings|Group|N\.V\.|S\.A\.|SE|AG|ASA|A\/S|L\.P\.|LP)$/i;
 const short = n => { let s=n.replace(/^The\s+/,""); for(;;){ const c=s.replace(SUF,""); if(c===s||c.length<3||/\s(&|and)$/i.test(c)) return s; s=c; } };
 document.addEventListener("error", e => { const im=e.target; if(im&&im.tagName==="IMG"&&im.hasAttribute("data-lgfb")){ im.parentNode&&im.parentNode.classList.remove("im"); im.remove(); } }, true);
-const SYNCKEYS = new Set(["watch","paper","screens","targets","kinds","holdings"]);
+const SYNCKEYS = new Set(["watch","paper","screens","targets","kinds","holdings","hyp","watchAt"]);
 const store = { get(k,d){ try{ const v=JSON.parse(localStorage.getItem("keel-"+k)); return v??d; }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem("keel-"+k,JSON.stringify(v)); }catch(e){} if(SYNCKEYS.has(k)) queueSync(); } };
 const getJSON = (u,bust) => fetch(bust?`${u}?m=${Math.floor(Date.now()/6e4)}`:u,{cache:bust?"no-store":"default"}).then(r=>r.ok?r.json():null).catch(()=>null);
 
@@ -1741,6 +1742,154 @@ async function fillDeal(t, j){
   el.innerHTML=`<h3>Deal Lens <small>debt, peers and buyout math · SEC filings · not part of the score</small></h3>${li.length?`<div class="box boxlist"><ul class="list">${li.map(x=>`<li><span>${x}</span></li>`).join("")}</ul></div>`:""}${pro}${parts.length?`<div class="box" style="margin-top:8px;padding:12px 14px">${parts.join("")}</div>`:""}
     <p class="mut" style="font-size:12px;margin:6px 0 0">Market values use the SEC's delayed closes; debt and earnings come from the latest annual report. <a href="#deals">All deals</a></p>`;
 }
+// ===================== Keel Hypothetical: "what if I had bought..." from the SEC's public closes (hypo.py) =====================
+let HYPIDX=null; const HYPC={};
+const needHypIdx=()=>HYPIDX?Promise.resolve(HYPIDX):getJSON("hyp/index.json",true).then(d=>HYPIDX=d||{v:{}});
+const hypSeries=t=>HYPC[t]?Promise.resolve(HYPC[t]):getJSON(`hyp/${encodeURIComponent(t)}.json`,true).then(d=>HYPC[t]=d);
+const HYPMIN="2007-01-01", KEELFIRST="2026-12-13";
+let HCUR=null;
+const hypNew=()=>({id:Date.now().toString(36), n:"My scenario", d:(()=>{ const x=new Date(); x.setFullYear(x.getFullYear()-1); return x.toISOString().slice(0,10); })(), a:10000, s:[]});
+function hypCur(){ if(!HCUR){ HCUR=store.get("hypcur",null)||hypNew(); } return HCUR; }
+function hypSaveCur(){ store.set("hypcur",HCUR); }
+const hypLimit=()=>isPro()?50:3;
+function pointAt(m, d, onlyAfter){   // the SEC close on or before d (within 45 days), else the first one after d (within 31 days)
+  if(m.length&&m[m.length-1][0]<d) return [null,false];   // the SEC hasn't published prices for that date yet
+  let lo=null; if(!onlyAfter) for(const p of m){ if(p[0]<=d) lo=p; else break; }
+  if(lo&&(new Date(d)-new Date(lo[0]))/864e5<=45) return [lo,false];
+  const hi=m.find(p=>p[0]>d); if(hi&&(new Date(hi[0])-new Date(d))/864e5<=31) return [hi,true];
+  return [null,false];
+}
+const valAt=(m,d)=>{ let v=null; for(const p of m){ if(p[0]<=d) v=p[1]; else break; } return v; };
+async function hypCompute(sc, own){
+  const tick=[...new Set(sc.s.map(x=>x[0]))], all=await Promise.all([...tick,"SPY"].map(t=>hypSeries(t).catch(()=>null)));
+  const H=Object.fromEntries([...tick,"SPY"].map((t,i)=>[t,all[i]]));
+  let ownStart=null, ownEnd=null, ownDate=null;
+  if(own){ try{ const key=store.get("mkey",""); MYPX.known=new Set([...STOCKS.map(s=>s.t),...tick]); let d=sc.d;
+      const step=sc.k?1:-1, yday=addDays(new Date().toISOString().slice(0,10),-1);   // Keel's own picks: bought on or after the day they were rated
+      for(let i=0;i<6&&!ownStart&&d<=yday;i++,d=addDays(d,step)){ if(isWeekend(d)) continue; ownStart=await massiveDay(key,d); if(ownStart) ownDate=d; }
+      if(DLY&&DLY.src==="mine") ownEnd=Object.fromEntries(Object.entries(DLY.v).map(([t,v])=>[t,[v[1],v[0]]])); }catch(e){ ownStart=null; } }
+  const wsum=sc.s.reduce((a,x)=>a+(+x[1]||0),0)||1, rows=[];
+  for(const [t,w] of sc.s){
+    const h=H[t], alloc=sc.a*(+w||0)/wsum; let st=null, en=null, after=false, src="SEC";
+    if(ownStart&&ownStart[t]&&ownEnd&&ownEnd[t]){ st=[ownDate,ownStart[t]]; en=ownEnd[t]; src="yours"; }
+    else if(h&&h.m&&h.m.length){ [st,after]=pointAt(h.m,sc.d,!!sc.k); if(st) en=h.m[h.m.length-1]; }
+    const flags=(h&&h.f||[]).filter(f=>st&&f[0]>st[0]);
+    rows.push({t, alloc, st, en, after, src, flags, splits:(h&&h.s||[]).filter(x=>st&&x[0]>st[0]), ret:st&&en?en[1]/st[1]-1:null});
+  }
+  const ok=rows.filter(r=>r.ret!=null), okw=ok.reduce((a,r)=>a+r.alloc,0)||1;
+  for(const r of ok) r.val=r.alloc/okw*sc.a*(1+r.ret);           // money meant for stocks without a price is spread over the rest
+  const total=ok.reduce((a,r)=>a+r.val,0), spy=H.SPY&&H.SPY.m?pointAt(H.SPY.m,sc.d,!!sc.k)[0]:null;
+  const ends=ok.map(r=>r.en[0]).sort(), endD=ends.length?ends[ends.length-1]:null;
+  const spyEnd=H.SPY&&endD?[endD,valAt(H.SPY.m,endD)]:null, spyRet=spy&&spyEnd&&spyEnd[1]?spyEnd[1]/spy[1]-1:null;
+  // month by month, each stock carried at its latest SEC close (own prices don't have a path)
+  const path=[]; if(ok.length&&endD){ let m=new Date(sc.d+"T12:00:00"); m.setDate(1); m.setMonth(m.getMonth()+1);
+    while(m.toISOString().slice(0,10)<=endD){ const d=new Date(m.getTime()-864e5).toISOString().slice(0,10);
+      let v=0; for(const r of ok){ const h=H[r.t]; const p=r.src==="yours"?null:valAt(h.m,d); v+=r.alloc/okw*sc.a*((p&&d>=r.st[0]?p/r.st[1]:1)); }
+      const sp=spy?valAt(H.SPY.m,d):null; path.push([d,v,sp&&d>=spy[0]?sc.a*sp/spy[1]:sc.a]); m.setMonth(m.getMonth()+1); }
+    path.push([endD,total,spyRet!=null?sc.a*(1+spyRet):null]); }
+  return {rows, ok, total, ret:ok.length?total/sc.a-1:null, spy, spyRet, endD, firstEnd:ends[0], path, own:!!ownStart};
+}
+function hypChart(path, a){
+  if(!path||path.length<2) return "";
+  const w=Math.max(300,Math.min(1200,($("hres")?.clientWidth||680)-38)),h=w<500?170:230,pad=40, vs=path.flatMap(p=>[p[1],p[2]].filter(v=>v!=null)), lo=Math.min(...vs,a), hi=Math.max(...vs,a);
+  const x=i=>pad+i/(path.length-1)*(w-pad-8), y=v=>(h-22-(v-lo)/((hi-lo)||1)*(h-40)).toFixed(1);
+  const line=(k,col,dash)=>`<path d="${path.filter(p=>p[k]!=null).map((p,i)=>`${i?"L":"M"}${x(path.indexOf(p)).toFixed(1)},${y(p[k])}`).join("")}" fill="none" stroke="${col}" stroke-width="2"${dash?` stroke-dasharray="5 4"`:""} vector-effect="non-scaling-stroke"/>`;
+  const yr=v=>v>=1e6?`$${(v/1e6).toFixed(1)}M`:`$${Math.round(v/1e3)}K`;
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="max-width:100%;height:auto;display:block" role="img" aria-label="Value over time against SPY">
+    <line x1="${pad}" x2="${w-8}" y1="${y(a)}" y2="${y(a)}" stroke="var(--line2)" stroke-width="1"/><text x="2" y="${+y(a)+4}" font-size="11" fill="var(--mut)">${yr(a)}</text>
+    ${Math.abs(y(hi)-y(a))>14?`<text x="2" y="${+y(hi)+4}" font-size="11" fill="var(--mut)">${yr(hi)}</text>`:""}${Math.abs(y(lo)-y(a))>14?`<text x="2" y="${+y(lo)+4}" font-size="11" fill="var(--mut)">${yr(lo)}</text>`:""}
+    ${line(2,"var(--mut)",true)}${line(1,"var(--brand-ink)")}
+    <text x="${pad}" y="${h-4}" font-size="11" fill="var(--mut)">${esc(path[0][0].slice(0,7))}</text><text x="${w-8}" y="${h-4}" font-size="11" fill="var(--mut)" text-anchor="end">${esc(path[path.length-1][0])}</text></svg>
+    <p class="mut" style="font-size:12px;margin:4px 0 0"><span style="color:var(--brand-ink);font-weight:700">━</span> your scenario &nbsp; <span style="font-weight:700">╌</span> the same money in SPY (an S&amp;P 500 fund)</p>`;
+}
+async function renderHypo(){
+  const sc=hypCur(), saved=store.get("hyp",[]), idx=await needHypIdx(), V=idx.v||{};
+  const usd=v=>v==null?"–":(v<0?"−$":"$")+fmt(Math.round(Math.abs(v))), pc=v=>v==null?"–":(v>=0?"+":"−")+Math.abs(v*100).toFixed(1)+"%";
+  const mine=store.get("mkey","")&&DLY&&DLY.src==="mine";
+  $("view").innerHTML=`<div class="intro"><div><h1 class="serif">Keel Hypothetical</h1><p>What would it be worth now? Pick stocks or ETFs, a date and an amount, and see what that money would have become, using the SEC's public closing prices back to 2007. Change anything and play with scenarios.</p></div></div>
+   <div class="tog" role="group" aria-label="Scenarios" style="flex-wrap:wrap;margin-bottom:12px">${saved.map(x=>`<button data-hyp="open" data-id="${esc(x.id)}" aria-pressed="${x.id===sc.id}">${esc(x.n)}</button>`).join("")}<button data-hyp="new" aria-pressed="false">+ New scenario</button></div>
+   <section class="box sec">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;align-items:end">
+     <label style="display:grid;gap:4px;font-size:13px"><span class="mut">Name</span><input id="hn" value="${esc(sc.n)}" maxlength="60" class="hin"></label>
+     <label style="display:grid;gap:4px;font-size:13px"><span class="mut">Bought on</span><input id="hd" type="date" value="${esc(sc.d)}" min="${sc.k?KEELFIRST:HYPMIN}" max="${new Date().toISOString().slice(0,10)}" class="hin"></label>
+     <label style="display:grid;gap:4px;font-size:13px"><span class="mut">Amount</span><input id="ha" type="number" min="100" step="100" value="${sc.a}" class="hin"></label>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 8px;align-items:center">
+     <input id="hadd" list="hlist" placeholder="Add a stock or ETF (ticker)" class="hin" style="max-width:240px" autocomplete="off"><datalist id="hlist">${Object.keys(V).sort().map(t=>`<option value="${esc(t)}">${esc(BY[t]?BY[t].name:"")}</option>`).join("")}</datalist>
+     <button class="btn2" data-hyp="add">Add</button>
+     <button class="btn2" data-hyp="favs">${watch.length?`Add my favorites (${watch.length})`:"Add my favorites"}</button>
+     ${store.get("holdings",[]).length?`<button class="btn2" data-hyp="hold">Add my portfolio</button>`:""}
+     <button class="btn2" data-hyp="keel">Keel's top 20 today${isPro()?"":" (Pro)"}</button>
+    </div>
+    ${sc.k?`<p class="mut" style="font-size:12.5px;margin:0 0 8px">Keel's top 20 as rated today. Keel first published ratings on Dec 13, 2026, so this scenario can't start earlier: anything before would use ratings Keel didn't have then.</p>`:""}
+    ${sc.s.length?`<ul class="list" style="margin:0">${sc.s.map(([t,w],i)=>`<li style="display:grid;grid-template-columns:64px minmax(0,1fr) 86px 32px;gap:10px;align-items:center"><b>${esc(t)}</b><span class="mut" style="font-size:13px">${esc(BY[t]?BY[t].name:(V[t]?"ETF":""))}${V[t]?` · SEC prices from ${esc(V[t].from.slice(0,4))}`:` · <span style="color:var(--coral)">no SEC prices</span>`}</span><label style="font-size:12px" class="mut">weight <input type="number" min="0" step="1" value="${+w}" data-hw="${i}" class="hin" style="width:56px;padding:4px 6px"></label><button class="btn2" data-hyp="rm" data-i="${i}" aria-label="Remove ${esc(t)}" style="padding:2px 8px">×</button></li>`).join("")}</ul>`
+      :`<p class="empty" style="padding:8px 0">Add a stock to start, or your favorites.</p>`}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center">
+     <button class="btnp" data-hyp="save">${saved.some(x=>x.id===sc.id)?"Save changes":"Save scenario"}</button>
+     ${saved.some(x=>x.id===sc.id)?`<button class="btn2 danger" data-hyp="del">Delete</button>`:""}
+     ${mine?`<label class="tgl" style="margin:0;padding:0;border:0;align-items:center"><input type="checkbox" id="hown"${store.get("hypown",false)?" checked":""}> Use my own prices (Massive)</label>`:""}
+     <span id="hmsg" class="fmsg" style="margin:0"></span>
+    </div>
+   </section>
+   <section class="box sec" id="hres" style="margin-top:14px"><p class="empty">${sc.s.length?"Working it out…":"Your result shows here."}</p></section>
+   <p class="mut" style="font-size:12px;margin-top:10px">Hypothetical. Prices are the SEC's public closes (fails-to-deliver data), on or before the date you pick, through the latest the SEC has published (a few weeks back). Price change only: no dividends, trading costs or taxes. Splits are adjusted where the company's own filings confirm them. Past results don't predict future ones, and this isn't advice. <a href="methodology#hypothetical">How it works</a></p>`;
+  if(!sc.s.length) return;
+  const R=await hypCompute(sc, mine&&store.get("hypown",false)); if(HCUR!==sc||(location.hash||"").split("?")[0]!=="#hypo") return;
+  const flagged=R.rows.filter(r=>r.flags.length), miss=R.rows.filter(r=>r.ret==null), after=R.rows.filter(r=>r.after);
+  const pro = isPro() ? `<div style="overflow:auto;margin-top:14px"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr>${["Stock","Bought","at","Latest","at","Change","Worth now","Share of gain"].map((h,i)=>`<th style="text-align:${i?"right":"left"};font-weight:600;padding:4px 6px">${h}</th>`).join("")}</tr></thead><tbody>
+      ${R.rows.map(r=>`<tr><td style="padding:4px 6px"><b>${esc(r.t)}</b>${r.src==="yours"?' <span class="mut">(your prices)</span>':""}</td>${r.ret==null?`<td colspan="7" class="mut" style="text-align:right;padding:4px 6px">no SEC price within a month of that date</td>`
+        :`<td class="num mut" style="text-align:right">${esc(r.st[0])}${r.after?"*":""}</td><td class="num" style="text-align:right">$${r.st[1].toFixed(2)}</td><td class="num mut" style="text-align:right">${esc(r.en[0])}</td><td class="num" style="text-align:right">$${r.en[1].toFixed(2)}</td><td class="num ${r.ret>=0?"up":"dn"}" style="text-align:right">${pc(r.ret)}</td><td class="num" style="text-align:right">${usd(r.val)}</td><td class="num mut" style="text-align:right">${R.total!==sc.a?Math.round((r.val-r.alloc)/(R.total-sc.a)*100)+"%":"–"}</td>`}</tr>`).join("")}</tbody></table></div>
+      <p style="margin:10px 0 0"><button class="btn2" data-hyp="csv">Download CSV</button></p>`
+    : proLink("The stock-by-stock table (dates, prices, each stock's share of the gain), CSV export and unlimited saved scenarios");
+  const last=(HYPIDX.v.SPY||{}).to||"";
+  $("hres").innerHTML = R.ret==null?(sc.d>last?`<p class="empty">The SEC's public prices run to ${esc(last)} and come out a few weeks late${sc.k?`, so this scenario fills in as prices for ${esc(sc.d)} onward come out, in about a month. Keel's picks are only ever priced from the day they were rated, never earlier`:`. Pick a date before ${esc(last)}`}${store.get("mkey","")?"":`, or <a href="#myprices" style="color:var(--brand-ink);font-weight:600;text-decoration:none">connect your own free prices</a> to see it now`}.</p>`
+      :`<p class="empty">None of these has an SEC price within a month of ${esc(sc.d)}. Try a later date.</p>`):`
+    <div style="display:flex;gap:28px;flex-wrap:wrap;align-items:baseline">
+      <div><span class="mut" style="font-size:13px">${usd(sc.a)} on ${esc(sc.d)} would be worth</span><br><span class="serif num" style="font-size:40px">${usd(R.total)}</span> <b class="num ${R.ret>=0?"up":"dn"}">${pc(R.ret)}</b></div>
+      ${R.spyRet!=null?`<div><span class="mut" style="font-size:13px">The same money in SPY</span><br><span class="serif num" style="font-size:28px">${usd(sc.a*(1+R.spyRet))}</span> <b class="num ${R.spyRet>=0?"up":"dn"}">${pc(R.spyRet)}</b></div>`:""}
+    </div>
+    <p class="mut" style="font-size:13px;margin:6px 0 10px">At the latest SEC closes, ${R.firstEnd===R.endD?esc(R.endD):`${esc(R.firstEnd)} to ${esc(R.endD)}`}${R.own?"; your own prices where you have them":""}.</p>
+    ${hypChart(R.path, sc.a)}
+    ${flagged.length?`<p style="font-size:13px;margin:10px 0 0;color:var(--coral)">Check: ${flagged.map(r=>`${esc(r.t)} jumped on ${esc(r.flags[0][0])} by a ratio that looks like a stock split its filings don't confirm`).join("; ")}. If it was a split, its result here is wrong; a start date after that avoids it.</p>`:""}
+    ${miss.length?`<p class="mut" style="font-size:13px;margin:6px 0 0">Left out, no ${sc.d>last?"SEC price yet for that date":"SEC price within a month of the date"}: ${miss.map(r=>esc(r.t)).join(", ")}. Their share went to the others.</p>`:""}
+    ${after.length?`<p class="mut" style="font-size:13px;margin:6px 0 0">* No SEC price in the 45 days before the date for ${after.map(r=>esc(r.t)).join(", ")}: bought at the first price after it.</p>`:""}
+    ${pro}`;
+  window.__HYPR=R;
+}
+let HYPT;
+function hypTouch(redraw=true){ hypSaveCur(); clearTimeout(HYPT); if(redraw) HYPT=setTimeout(renderHypo,350); }
+document.addEventListener("input",e=>{ const sc=HCUR; if(!sc||!e.target.closest("#view")) return;
+  if(e.target.id==="hn"){ sc.n=e.target.value.slice(0,60); hypTouch(false); }
+  else if(e.target.id==="ha"){ const v=+e.target.value; if(v>0){ sc.a=Math.min(v,1e9); hypTouch(); } }
+  else if(e.target.id==="hd"){ const v=e.target.value; if(/^\d{4}-\d{2}-\d{2}$/.test(v)&&v>=(sc.k?KEELFIRST:HYPMIN)){ sc.d=v; hypTouch(); } }
+  else if(e.target.dataset.hw!=null){ const i=+e.target.dataset.hw, v=+e.target.value; if(sc.s[i]&&v>=0){ sc.s[i][1]=v; hypTouch(); } }
+});
+document.addEventListener("change",e=>{ if(e.target.id==="hown"){ store.set("hypown",e.target.checked); renderHypo(); } });
+document.addEventListener("keydown",e=>{ if(e.target.id==="hadd"&&e.key==="Enter"){ e.preventDefault(); document.querySelector('[data-hyp="add"]')?.click(); } });
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-hyp]"); if(!b) return; const sc=hypCur(), act=b.dataset.hyp, msg=t=>{ const m=$("hmsg"); if(m) m.textContent=t; };
+  const addT=ts=>{ const have=new Set(sc.s.map(x=>x[0])); for(const t of ts) if(t&&!have.has(t)&&sc.s.length<50){ sc.s.push([t,1]); have.add(t); } };
+  if(act==="add"){ const t=($("hadd").value||"").trim().toUpperCase(); if(!t) return; if(!(HYPIDX&&HYPIDX.v[t])){ msg(`No SEC price history for ${t}.`); return; } addT([t]); hypTouch(); renderHypo(); }
+  else if(act==="favs"){ if(!watch.length){ msg("Star stocks to make favorites first."); return; } addT(watch);
+    const wa=store.get("watchAt",{}), ds=watch.map(t=>wa[t]).filter(Boolean).sort(); if(ds.length&&!sc.s.length) sc.d=ds[0]; hypTouch(); renderHypo(); }
+  else if(act==="hold"){ const H=store.get("holdings",[]), have=new Set(sc.s.map(x=>x[0]));   // weighted as in the portfolio
+    for(const h of H){ const w=h.val??h.pctw??(h.qty&&BY[h.t]?.px?h.qty*BY[h.t].px:1); if(h.t&&!have.has(h.t)&&sc.s.length<50){ sc.s.push([h.t,Math.max(0,+(+w||1).toPrecision(4))]); have.add(h.t); } }
+    hypTouch(); renderHypo(); }
+  else if(act==="keel"){ if(!isPro()){ msg("Keel's top 20 is part of Keel Pro."); return; }
+    const top=[...STOCKS].filter(s=>HYPIDX&&HYPIDX.v[s.t]).sort((a,b)=>b.score-a.score||b.cap-a.cap).slice(0,20).map(s=>s.t);
+    HCUR={...hypNew(), n:"Keel's top 20", d:KEELFIRST, k:1, s:top.map(t=>[t,1])}; hypTouch(); renderHypo(); }
+  else if(act==="rm"){ sc.s.splice(+b.dataset.i,1); hypTouch(); renderHypo(); }
+  else if(act==="new"){ HCUR=hypNew(); hypTouch(); renderHypo(); }
+  else if(act==="open"){ const x=store.get("hyp",[]).find(x=>x.id===b.dataset.id); if(x){ HCUR=JSON.parse(JSON.stringify(x)); hypTouch(); renderHypo(); } }
+  else if(act==="save"){ if(!ME){ msg("Create a free account to save scenarios."); location.hash="#account"; return; }
+    const L=store.get("hyp",[]), i=L.findIndex(x=>x.id===sc.id);
+    if(i<0&&L.length>=hypLimit()){ msg(isPro()?"That's the most scenarios an account can save.":`A free account saves ${hypLimit()} scenarios; Keel Pro saves up to 50.`); return; }
+    const clean={id:sc.id,n:sc.n||"Scenario",d:sc.d,a:sc.a,s:sc.s.slice(0,50),...(sc.k?{k:1}:{})}; if(i<0) L.push(clean); else L[i]=clean; store.set("hyp",L); renderHypo(); }
+  else if(act==="del"){ store.set("hyp",store.get("hyp",[]).filter(x=>x.id!==sc.id)); HCUR=hypNew(); hypTouch(); renderHypo(); }
+  else if(act==="csv"){ const R=window.__HYPR; if(!R||!isPro()) return;
+    const L=[["stock","bought_date","bought_price","latest_date","latest_price","change_pct","worth_now","source"]].concat(R.rows.map(r=>r.ret==null?[r.t,"","","","","","",""]:[r.t,r.st[0],r.st[1],r.en[0],r.en[1],(r.ret*100).toFixed(2),r.val.toFixed(2),r.src==="yours"?"your Massive account":"SEC fails-to-deliver closes"]));
+    const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([L.map(r=>r.join(",")).join("\n")],{type:"text/csv"})); a.download=`keel-hypothetical-${(sc.n||"scenario").replace(/[^A-Za-z0-9]+/g,"-").toLowerCase()}.csv`; a.click(); }
+});
 function renderMap(){ const MB=PRICES?MAPBY:MAPBY_DLY; if(!MB[mapBy]) mapBy=PRICES?"chg":"score";
   $("view").innerHTML = `<div class="intro"><div><h1 class="serif">Market map</h1><p>${PRICES?"The 500 largest US-listed stocks by sector, sized by market value":`The 500 largest US-listed stocks by sector, sized by market value at ${DLY?.src==="mine"?`the closes of ${new Date(DLY.asOf+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})} from <a href="#myprices">your own Massive account</a>, with share counts from SEC filings`:`the SEC's latest published closes (${DLY?.asOf?new Date(DLY.asOf+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"}):""}, <a href="methodology#delayed">delayed</a>; <a href="#myprices">see fresher ones</a>)`}. Foreign companies are left out: their US shares often stand for several of their own`}. Tap a sector to zoom in, then any box to open the stock.</p></div>
    <div class="tog" role="group" aria-label="Color by">${Object.entries(MB).map(([k,v])=>`<button data-mapby="${k}" aria-pressed="${mapBy===k}">${v[0]}</button>`).join("")}</div></div>
@@ -1943,7 +2092,7 @@ async function loadMe(){
   return ME;
 }
 // what an account keeps: watchlist, paper portfolio, saved screens
-function localData(){ return {watch, paper:store.get("paper",null), screens:store.get("screens",[]), targets:store.get("targets",{}), kinds:store.get("kinds",{}), holdings:store.get("holdings",[])}; }
+function localData(){ return {watch, paper:store.get("paper",null), screens:store.get("screens",[]), targets:store.get("targets",{}), kinds:store.get("kinds",{}), holdings:store.get("holdings",[]), hyp:store.get("hyp",[]), watchAt:store.get("watchAt",{})}; }
 function pullData(){
   const seen=store.get("syncAt",0), d=ME&&ME.data;
   if(!d){ queueSync(); return; }
@@ -1955,6 +2104,7 @@ function pullData(){
   if(d.paper && (!seen || d.paper)) { PAPER=d.paper; store.set("paper",PAPER); }
   store.set("screens", d.screens||[]);
   store.set("targets", d.targets&&!Array.isArray(d.targets)?d.targets:{}); store.set("kinds", d.kinds||{}); if(d.holdings&&d.holdings.length) store.set("holdings", d.holdings);
+  if(Array.isArray(d.hyp)&&(d.hyp.length||seen)) store.set("hyp", d.hyp); if(d.watchAt&&!Array.isArray(d.watchAt)) store.set("watchAt", {...store.get("watchAt",{}), ...d.watchAt});
   store.set("syncAt", ME.dataUpdated); SYNCING=false;
   if(!seen) queueSync();
   if($("watch")) $("watch").innerHTML=watchPanel();
@@ -2244,7 +2394,7 @@ function renderWatchlist(){
 }
 const MOREV=[["economy","Economy",'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>'],["record","Track record",'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],["portfolio","Portfolio",'<path d="M4 7h16v12H4z"/><path d="M9 7V5h6v2"/>'],
   ["paper","Paper trading",'<path d="M4 4h16v16H4z"/><path d="M8 15l3-3 2 2 4-5"/>'],["compare","Compare",'<rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/>'],["crypto","Crypto",'<circle cx="12" cy="12" r="9"/><path d="M9 8h4.5a2 2 0 0 1 0 4H9h5a2 2 0 0 1 0 4H9V8zM11 6v2M11 16v2"/>'],
-  ["earnings","Earnings",'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'],["deals","Deals",'<path d="M7 11l3-3 4 4 3-3"/><path d="M3 12l4-4 2 2M21 12l-4-4"/><path d="M8 15l3 3 5-5"/>'],["etfs","ETFs",'<path d="M4 19V9l4-4 4 4 4-4 4 4v10z"/><path d="M4 19h16"/>'],["how","How it works",'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3 2.4c-.6.2-.5.8-.5 1.6M12 17h.01"/>'],["account","Account",'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>']];
+  ["earnings","Earnings",'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'],["hypo","Hypothetical",'<path d="M4 19h16"/><path d="M5 15l4-5 3 3 6-7"/><circle cx="18" cy="6" r="1.5"/>'],["deals","Deals",'<path d="M7 11l3-3 4 4 3-3"/><path d="M3 12l4-4 2 2M21 12l-4-4"/><path d="M8 15l3 3 5-5"/>'],["etfs","ETFs",'<path d="M4 19V9l4-4 4 4 4-4 4 4v10z"/><path d="M4 19h16"/>'],["how","How it works",'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3 2.4c-.6.2-.5.8-.5 1.6M12 17h.01"/>'],["account","Account",'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>']];
 function openMore(){
   const cur=(location.hash||"#rankings").slice(1).split("?")[0];
   const inst = STANDALONE_APP ? "" : INSTALL ? `<button class="minstall" data-install style="border:0;width:100%;text-align:left"><b>Install Keel</b>Add it to your home screen: opens full-screen, like an app.</button>`
@@ -2372,7 +2522,7 @@ function drawMembers(){
       .map(x=>{ x=String(x??""); if(/^[=+\-@]/.test(x)) x="'"+x; return /[",\n]/.test(x)?`"${x.replace(/"/g,'""')}"`:x; }).join(",")));
     const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"})); a.download=`keel-members-${new Date().toISOString().slice(0,10)}.csv`; a.click(); };
 }
-const VIEWS = {members:renderMembers,etfs:renderEtfs,watchlist:renderWatchlist,account:renderAccount,rankings:renderScanner,scanner:renderScanner,today:renderToday,economy:renderEconomy,record:renderRecord,portfolio:renderPortfolio,map:renderMap,crypto:renderCrypto,earnings:renderEarnings,how:renderHow,sources:renderAbout,terms:renderAbout,privacy:renderAbout,support:renderAbout,compare:renderCompare,paper:renderPaper,myprices:renderMyPrices,deals:renderDeals};
+const VIEWS = {members:renderMembers,etfs:renderEtfs,watchlist:renderWatchlist,account:renderAccount,rankings:renderScanner,scanner:renderScanner,today:renderToday,economy:renderEconomy,record:renderRecord,portfolio:renderPortfolio,map:renderMap,crypto:renderCrypto,earnings:renderEarnings,how:renderHow,sources:renderAbout,terms:renderAbout,privacy:renderAbout,support:renderAbout,compare:renderCompare,paper:renderPaper,myprices:renderMyPrices,deals:renderDeals,hypo:renderHypo};
 function route(){ let h=(location.hash||"#rankings").slice(1); HQ=new URLSearchParams(h.includes("?")?h.slice(h.indexOf("?")+1):""); h=h.split("?")[0]; if(h==="scanner") h="rankings"; if(h==="crypto"||(!PRICES&&h==="paper")||(!PRICES&&h==="map"&&!DLY)) h="rankings"; const v=VIEWS[h]?h:"rankings";
   const navv = v==="paper"?"portfolio":v==="compare"?"rankings":v;
   document.querySelectorAll("header nav a").forEach(a=>a.setAttribute("aria-current", a.getAttribute("href")==="#"+navv?"page":"false"));
@@ -2413,7 +2563,8 @@ document.addEventListener("click",e=>{
     (navigator.clipboard?.writeText(location.href)||Promise.reject()).then(done).catch(()=>{ prompt("Copy this link:",location.href); }); return; }
   if(e.target.closest("[data-noopen]")) return;
   const star=e.target.closest("[data-star]");
-  if(star){ e.stopPropagation(); const t=star.dataset.star; const adding=!watch.includes(t); watch=adding?[...watch,t]:watch.filter(x=>x!==t); store.set("watch",watch); if(adding&&!ME) window.KeelNudge?.watch(watch.length);
+  if(star){ e.stopPropagation(); const t=star.dataset.star; const adding=!watch.includes(t); watch=adding?[...watch,t]:watch.filter(x=>x!==t); store.set("watch",watch);
+    { const wa=store.get("watchAt",{}); if(adding) wa[t]=new Date().toISOString().slice(0,10); else delete wa[t]; store.set("watchAt",wa); } if(adding&&!ME) window.KeelNudge?.watch(watch.length);
     document.querySelectorAll(`[data-star="${CSS.escape(t)}"]`).forEach(b=>{ const on=watch.includes(t); b.setAttribute("aria-pressed",on); b.textContent=on?"★":"☆"; b.setAttribute("aria-label",(on?"Remove from":"Add to")+" watchlist"); });
     if($("watch")) $("watch").innerHTML=watchPanel(); if(F.mine) renderResults(); return; }
   if(e.target.closest("[data-close]")) return closeDrawer();
