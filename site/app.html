@@ -117,6 +117,7 @@ header nav a{flex:none}
 .ad{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--line)}
 .fxrow{display:flex;gap:22px;flex-wrap:wrap;padding:10px 18px;border-top:1px solid var(--line);font-size:13px;color:var(--soft)}
 .fxrow b{color:var(--ink);font-weight:600}
+.wx .top.free{grid-template-columns:minmax(0,1fr) auto}
 @media(max-width:1200px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}.stats>div:last-child{grid-column:span 2}.wx .top{grid-template-columns:minmax(0,1fr) auto}.wx .top .idx{grid-column:1/-1}}
 .stats.s4{grid-template-columns:repeat(4,minmax(0,1fr))}.stats.s4>div:last-child{grid-column:auto}
 @media(max-width:700px){.wx .top{grid-template-columns:minmax(0,1fr)}.mkt{text-align:left}.idx{grid-template-columns:repeat(2,minmax(0,1fr))}.stats,.stats.s4{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -405,7 +406,9 @@ table.gr{width:100%;border-collapse:collapse;font-size:14px}table.gr th{text-ali
 .guide{display:flex;gap:14px;align-items:center;border:1px solid var(--line2);background:color-mix(in srgb,var(--brand,#e7b44c) 7%,var(--card));border-radius:14px;padding:12px 14px;margin:0 0 14px}
 .guide b{font-size:15px}.guide p{margin:2px 0 0;font-size:13.5px;color:var(--soft)}.gnum{font:600 22px/1 var(--serif,serif);color:var(--brand-ink,#e7b44c);min-width:34px}.gnum span{font-size:13px;color:var(--mut)}
 .gact{display:flex;gap:6px;align-items:center;flex:none}.gact .btnp{min-height:var(--h-ctl);padding:0 16px}.gact .x{width:32px;height:32px;border:0;background:none;color:var(--mut);cursor:pointer;font-size:15px}
-@media(max-width:760px){.guide{flex-wrap:wrap;gap:6px 10px;align-items:flex-start;position:relative}.gnum{font-size:15px;min-width:0;padding-top:2px}.guide>div:nth-child(2){padding-right:28px}.gact{width:100%;justify-content:flex-end}.gact .x{position:absolute;top:6px;right:6px}}
+.ishort{display:none}
+@media(max-width:760px){.guide{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;position:relative;padding:10px 12px;margin-bottom:10px}.gnum{font-size:15px;min-width:0}.guide b{font-size:14px}.guide p{font-size:12.5px;line-height:1.4}.guide>div:nth-child(2){display:contents}.guide b{grid-column:2;grid-row:1}.guide p{grid-column:1/-1;grid-row:2;margin:0}.gact{grid-column:3;grid-row:1;width:auto}.gact .btnp,.gact .btn2{min-height:32px;padding:0 12px;font-size:13.5px}.gact .x{position:static;width:28px;height:28px}
+  .ilong{display:none}.ishort{display:inline}.intro h1{font-size:30px}.intro{margin-bottom:10px}}
 /* reserve the market box while it loads, so the page below doesn't jump */
 #wx:empty{min-height:199px}@media(min-width:701px){#wx:empty{min-height:484px}}@media(min-width:1201px){#wx:empty{min-height:311px}}
 .wxmore{display:none}
@@ -434,6 +437,7 @@ table.gr{width:100%;border-collapse:collapse;font-size:14px}table.gr th{text-ali
   .idx{grid-template-columns:repeat(4,minmax(0,1fr));column-gap:10px}
   .idx b{font-size:15px}.idx .lab{font-size:11px}.idx span.c{font-size:12px;padding-bottom:0}.idx span.c .mut{display:none}
   .mood{gap:10px}.mood svg{width:30px;height:30px}.mood strong{font-size:17px;display:inline;margin-left:6px}.mood .lab{display:inline}
+  .wx .top.free .mood .lab{display:none}.wx .top.free .mood strong{margin-left:0;display:block}.wx .top.free{grid-template-columns:minmax(0,1fr)}
   .mkt{display:flex;flex-wrap:wrap;column-gap:8px;row-gap:2px;align-items:baseline;font-size:13px;white-space:normal}.mkt b{display:inline}.mkt span.num:not(:last-child){display:none}.mkt b::after{content:" ·";color:var(--mut);font-weight:400}
   .wx:not(.expanded) .stats,.wx:not(.expanded) .fxrow,.wx:not(.expanded) .mood p{display:none}
   .wxmore{display:block;width:100%;min-height:40px;border:0;border-top:1px solid var(--line);background:var(--card);color:var(--brand-ink);font-weight:600;font-size:13px}
@@ -718,7 +722,7 @@ function renderFiled(){
   // estimated earnings reports in the next 30 days, largest companies first
   const t0=etNow().date, t1=new Date(new Date(t0+"T12:00:00").getTime()+30*864e5).toISOString().slice(0,10);
   const soon=STOCKS.filter(s=>s.e&&s.e[0]>=t0&&s.e[0]<=t1).sort((a,b)=>(b.cap||0)-(a.cap||0));
-  $("wx").innerHTML = `<div class="top"><div class="idx">${FXD?.dollar?`<div><span class="lab" title="US dollar index, from ECB rates">Dollar index</span><b class="num">${FXD.dollar.v.toFixed(2)}</b><span class="c">${chgSpan(FXD.dollar.d1)} <span class="mut">today</span></span></div>`:""}</div>
+  $("wx").innerHTML = `<div class="top free">
     <div class="mood"><div><span class="lab">Public data only</span><strong>Rated from SEC filings</strong>
       <p>Every score comes from companies' own reports to the SEC. ${DLY?.src==="mine"?`The prices here are your own, from your Massive account (closes of ${new Date(DLY.asOf+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})}), and stay in this browser. <a href="#myprices">Settings</a>`:`No source of daily stock prices is free to republish, so the prices shown are the SEC's delayed closes${DLY?.asOf?` (latest ${new Date(DLY.asOf+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})})`:""}. <a href="#myprices">See fresher ones with your own free data</a> · <a href="methodology#prices">Why</a>`}</p></div></div>
     <div class="mkt ${ses.k}" id="mktbox"><b>${ses.a}</b><span class="mut">${ses.b}</span></div></div>
@@ -727,7 +731,8 @@ function renderFiled(){
     <div><span class="lab">New filings today</span><span class="v num">${fil}</span><span class="mut" style="font-size:12px">10-K, 10-Q, 8-K</span></div>
     <div><span class="lab">Earnings, next 30 days</span><span class="v num">${fmt(soon.length)}</span><span class="mut" style="font-size:12px">estimated${soon.length?" · "+soon.slice(0,3).map(s=>esc(s.t)).join(", "):""}</span></div>
     <div><span class="lab">Rating changes today</span><span class="v num">${(TODAY?.up?.length||0)+(TODAY?.down?.length||0)}</span><span class="mut" style="font-size:12px">up and down</span></div></div>
-   ${FXD?`<div class="fxrow"><span class="lab" style="align-self:center">Currencies</span>${["EUR","JPY","GBP","CNY","CAD","MXN"].filter(c=>FXD.pairs[c]).map(c=>{const p=FXD.pairs[c]; return `<span><b>${p.label}</b> <span class="num">${p.v}</span> ${chgSpan(p.d1)}</span>`;}).join("")}<span class="mut">ECB daily rates</span></div>`:""}`;
+   ${FXD?`<div class="fxrow"><span class="lab" style="align-self:center">Currencies</span>${FXD.dollar?`<span title="US dollar index, from ECB rates"><b>Dollar index</b> <span class="num">${FXD.dollar.v.toFixed(2)}</span> ${chgSpan(FXD.dollar.d1)}</span>`:""}${["EUR","JPY","GBP","CNY","CAD","MXN"].filter(c=>FXD.pairs[c]).map(c=>{const p=FXD.pairs[c]; return `<span><b>${p.label}</b> <span class="num">${p.v}</span> ${chgSpan(p.d1)}</span>`;}).join("")}<span class="mut">ECB daily rates</span></div>`:""}
+   <button class="wxmore" type="button" data-wxmore aria-expanded="${$("wx").classList.contains("expanded")}">${$("wx").classList.contains("expanded")?"Fewer market details":"More market details"}</button>`;
 }
 // the market clock and countdown update every second; everything else every 20 seconds
 function clockTick(){
@@ -803,7 +808,7 @@ function guideAct(a){
 function controls(){
   const sectors=[...new Set(STOCKS.map(s=>s.s).filter(Boolean))].sort(), opt=(v,l,c)=>`<option value="${esc(v)}"${v===c?" selected":""}>${esc(l)}</option>`;
   return `<div class="intro"><div><h1 class="serif">Every stock, scored in the open.</h1>
-    <p>${fmt(D.count)} US-listed stocks rated on ${PRICES?"seven company checks and 14 chart checks":"six company checks from SEC filings"}. Every point is shown, and you can change the weights. <a href="#how">How it works ›</a></p></div></div>${guideCard()}
+    <p><span class="ilong">${fmt(D.count)} US-listed stocks rated on ${PRICES?"seven company checks and 14 chart checks":"six company checks from SEC filings"}. Every point is shown, and you can change the weights. </span><span class="ishort">${fmt(D.count)} US stocks, rated from SEC filings. </span><a href="#how">How it works ›</a></p></div></div>${guideCard()}
    <div class="prow"><button class="pnav l" type="button" data-pnav="-1" aria-label="Scroll presets left">‹</button><div class="presets" id="presets" role="group" aria-label="Preset screens">${presetsHTML()}</div><button class="pnav r" type="button" data-pnav="1" aria-label="Scroll presets right">›</button></div>
    <button class="ftoggle" type="button" data-ftoggle aria-expanded="false">Filters and sorting${activeFilters()?` <span class="fcount">${activeFilters()}</span>`:""}</button>
    <div class="bar" role="search"><input id="fq" placeholder="Filter by ticker, company or industry" value="${esc(F.q)}" aria-label="Filter stocks">
@@ -1578,8 +1583,9 @@ const dly = t => DLY?.v?.[t] || null;
 const mapSize = s => PRICES ? s.cap : (dly(s.t)?.[5] || 0);
 function dlyLine(t){ const x=dly(t); if(!x) return "";
   const [px,d,m1,m3,m12,cap]=x, when=new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
-  const mv=[["1 month",m1],["3 months",m3],["12 months",m12]].filter(z=>z[1]!=null).map(([l,v])=>`${l} <span class="${v>=0?"up":"dn"}">${pct(v,1)}</span>`).join(" · ");
-  return `<p class="mut" style="margin:4px 0 0;font-size:13px"><b class="num" style="color:var(--soft);font-size:15px;font-weight:600">${usd(px)}</b> ${DLY.src==="mine"?"close":"SEC close"}, ${when}${mv?" · "+mv:""}${cap?` · about ${capf(cap)} market value`:""} · ${DLY.src==="mine"?`<a href="#myprices">your own Massive data</a>`:`<a href="methodology#delayed">delayed SEC data</a> · <a href="#myprices">see fresher prices</a>`}</p>`; }
+  const nw=x=>`<span style="white-space:nowrap">${x}</span>`;
+  const mv=[["1 month",m1],["3 months",m3],["12 months",m12]].filter(z=>z[1]!=null).map(([l,v])=>nw(`${l} <span class="${v>=0?"up":"dn"}">${pct(v,1)}</span>`)).join(" · ");
+  return `<p class="mut" style="margin:4px 0 0;font-size:13px">${nw(`<b class="num" style="color:var(--soft);font-size:15px;font-weight:600">${usd(px)}</b> ${DLY.src==="mine"?"close":"SEC close"}, ${when}`)}${mv?" · "+mv:""}${cap?` · ${nw(`about ${capf(cap)} market value`)}`:""} · ${DLY.src==="mine"?nw(`<a href="#myprices">your own Massive data</a>`):`${nw(`<a href="methodology#delayed">delayed SEC data</a>`)} · ${nw(`<a href="#myprices">see fresher prices</a>`)}`}</p>`; }
 const mapVal = s => !PRICES ? (mapBy==="m1"?dly(s.t)?.[2]:mapBy==="m3"?dly(s.t)?.[3]:mapBy==="m12"?dly(s.t)?.[4]:null) : mapBy==="chg"?s.chg:mapBy==="w1"?s.per?.[0]:mapBy==="m1"?s.per?.[1]:mapBy==="ytd"?s.per?.[2]:null;
 // Your own prices. Keel can't republish daily prices for free, but a reader may connect their own free Massive account
 // (massive.com, Stocks Basic). Their browser asks Massive for end-of-day closes and keeps them in this browser only:

@@ -168,7 +168,7 @@ for cik, name, t, exch in tx["data"]:
     meta = SM["c"].get(str(cik)) or {}
     sh = SM["sh"].get(str(cik))
     prices[sym] = {"px": c[-1] if c else None, "cap": (sh[0] * c[-1]) if sh and c else 0,
-                   "sec": secmeta.sector_of(meta.get("sic"), SEC_TABLE), "name": nice_name(meta.get("name") or name)}
+                   "sec": secmeta.sector_of(secmeta.classify(cik, meta)[0], SEC_TABLE), "name": nice_name(meta.get("name") or name)}
 print(f"  {len(tx['data'])} SEC tickers, {len(prices)} listed" + (" with a stored close" if pricesrc.NAME else ""), flush=True)
 
 # ---------- scoring ----------

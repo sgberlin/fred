@@ -148,6 +148,31 @@ def short_ind(desc):
         s = s.replace(a, b)
     return s.strip(" ,")
 
+# Plainer names for SEC industry codes whose official wording reads oddly today. Same code, same group: only the label
+# changes (for example Netflix's 7841 is still "video tape rental" in the SEC's 1987 code list).
+PLAIN = {
+    "7370": "Internet, data processing and programming", "7371": "Computer programming services",
+    "7372": "Software", "7374": "Data processing and hosting", "7373": "IT systems design and integration",
+    "5961": "Online and mail-order retail", "7841": "Video streaming and rental",
+    "3559": "Specialty industrial machinery", "7389": "Business services", "6199": "Financial services",
+    "6798": "Real estate investment trusts (REITs)", "4813": "Telephone and internet communications",
+    "3663": "Radio, TV and wireless communications equipment",
+}
+# Companies whose SEC code no longer describes their business, moved to a group Keel names itself. Kept short and
+# published in the methodology. Chipmaking-equipment makers are filed under machinery, optics, test instruments or
+# chips; together they are one industry.
+SEMI_EQUIP = {"707549", "319201", "6951", "97210", "937966", "1113232", "1680062", "103145", "21535", "704532",
+              "1109345", "1109138", "1039399", "56978", "1275014", "1652535"}
+GROUPS = {c: ("3674", "Semiconductor equipment") for c in SEMI_EQUIP}
+
+def classify(cik, meta):
+    """(SIC code used for the sector, readable industry name) for a company."""
+    cik = str(cik or "")
+    if cik in GROUPS:
+        return GROUPS[cik]
+    sic = (meta or {}).get("sic") or ""
+    return sic, PLAIN.get(sic) or short_ind((meta or {}).get("ind"))
+
 def next_report(ed, today=None):
     """The next earnings report, estimated from the one a year earlier (+52 weeks, same weekday). ed: newest first.
     Returns [date, when, "est"] or None. Only dates within the next 90 days."""

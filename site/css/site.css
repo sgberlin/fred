@@ -306,3 +306,7 @@ kbd{display:inline-block;min-width:1.6em;padding:1px 6px;border:1px solid var(--
 .doc .faqs{margin:18px 0 0;max-width:none}
 .late{color:var(--coral)}
 .doc b.ok{color:var(--teal)}.doc b.late{color:var(--coral)}
+/* phones: feature cards as compact rows, icon beside the title (Dec 14, 2026) */
+@media(max-width:640px){.g4{grid-template-columns:minmax(0,1fr);gap:10px}
+  .feat{display:grid;grid-template-columns:26px minmax(0,1fr);column-gap:14px;padding:14px 16px}
+  .feat svg{grid-row:1/3;margin-top:2px}.feat h3{margin-top:0;font-size:16px}.feat p{margin-top:3px;font-size:14px}}

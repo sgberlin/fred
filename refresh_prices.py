@@ -149,7 +149,7 @@ def main(site, fund_src=None):
         else:
             cap = None
         prices[t] = {"px": px, "chg": (round((px / prev - 1) * 100, 2) if prev else 0.0) if px else None, "cap": cap,
-                     "sec": secmeta.sector_of(meta.get("sic"), SEC_TABLE), "ind": secmeta.short_ind(meta.get("ind"))}
+                     "sec": secmeta.sector_of(secmeta.classify(cik, meta)[0], SEC_TABLE), "ind": secmeta.classify(cik, meta)[1]}
     live = {}
     spx, sprev = last_two("SPY")
     spy = {"px": spx, "chg": round((spx / sprev - 1) * 100, 2) if spx and sprev else None} if spx else None
