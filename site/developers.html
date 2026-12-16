@@ -25,13 +25,13 @@
 <nav class="toc" aria-label="On this page"><a href="#mcp">MCP server</a><a href="#tools">Tools</a><a href="#data">Open data files</a><a href="#badges">Score badges</a><a href="#feeds">Feeds</a><a href="#rules">Fair use</a></nav>
 <article>
 <span class="eyebrow">Developers</span>
-<h1 class="serif">Keel for AI assistants and developers</h1>
-<p class="upd">Everything Keel publishes is public, free and machine-readable. Use it in your AI assistant, your spreadsheet or your own app.</p>
+<h1 class="serif">Keel for AI assistants and&nbsp;developers</h1>
+<p class="upd">Everything Keel publishes is public, free and machine-readable. Use it in your AI assistant, your spreadsheet or your&nbsp;own&nbsp;app.</p>
 
-<h2 id="mcp">MCP server for AI assistants</h2>
-<p>Keel runs a free <a href="https://modelcontextprotocol.io/" target="_blank" rel="noopener">Model Context Protocol</a> server. Add it to Claude, ChatGPT, Cursor, Gemini or any MCP client as a remote connector, and your assistant can look up Keel Scores, run screens and check ETFs while it answers you.</p>
+<h2 id="mcp">MCP server for AI&nbsp;assistants</h2>
+<p>Keel runs a free <a href="https://modelcontextprotocol.io/" target="_blank" rel="noopener">Model Context Protocol</a> server. Add it to Claude, ChatGPT, Cursor, Gemini or any MCP client as a remote connector, and your assistant can look up Keel Scores, run screens and check ETFs while it&nbsp;answers&nbsp;you.</p>
 <div class="callout"><b>Server address:</b> <code>https://keelratings.com/api/mcp</code><br>No account or key needed. Transport: Streamable HTTP (JSON responses).</div>
-<p>In Claude: Settings, Connectors, Add custom connector, and paste the address. In other apps, look for "MCP servers" or "connectors".</p>
+<p>In Claude: Settings, Connectors, Add custom connector, and paste the address. In other apps, look for "MCP servers" or&nbsp;"connectors".</p>
 
 <h2 id="tools">Tools</h2>
 <div class="tw"><table><thead><tr><th>Tool</th><th>What it returns</th></tr></thead><tbody>
@@ -43,41 +43,41 @@
 <tr><td><code>market_summary</code></td><td>Today's market weather, breadth and the score each rating starts at.</td></tr>
 </tbody></table></div>
 
-<h2 id="data">Open data files</h2>
-<p>The same data the site uses, refreshed every weekday morning. Please cache them and identify your app in the User-Agent.</p>
+<h2 id="data">Open&nbsp;data&nbsp;files</h2>
+<p>The same data the site uses, refreshed every weekday morning. Please cache them and identify your app in the&nbsp;User-Agent.</p>
 <ul>
-<li><a href="scores.json"><code>/scores.json</code></a>: every rated stock, one row each; the field names are in <code>fields</code>.</li>
-<li><a href="today.json"><code>/today.json</code></a>: today's rating changes, insider buying, new filings and earnings.</li>
-<li><a href="etfs.json"><code>/etfs.json</code></a>: ETFs scored by their holdings.</li>
-<li><code>/stocks/TICKER/score.json</code>: a stock's daily Keel Score history.</li>
-<li><a href="llms.txt"><code>/llms.txt</code></a>: a plain-language summary of Keel for AI models.</li>
+<li><a href="scores.json"><code>/scores.json</code></a>: every rated stock, one row each; the field names are&nbsp;in&nbsp;<code>fields</code>.</li>
+<li><a href="today.json"><code>/today.json</code></a>: today's rating changes, insider buying, new filings and&nbsp;earnings.</li>
+<li><a href="etfs.json"><code>/etfs.json</code></a>: ETFs scored by their&nbsp;holdings.</li>
+<li><code>/stocks/TICKER/score.json</code>: a stock's daily Keel Score&nbsp;history.</li>
+<li><a href="llms.txt"><code>/llms.txt</code></a>: a plain-language summary of Keel for&nbsp;AI&nbsp;models.</li>
 </ul>
 
-<h2 id="badges">Score badges</h2>
-<p>Every stock has a live badge at <code>/badges/TICKER.svg</code>. Each stock page has the embed code, for example:</p>
+<h2 id="badges">Score&nbsp;badges</h2>
+<p>Every stock has a live badge at <code>/badges/TICKER.svg</code>. Each stock page has the embed code,&nbsp;for&nbsp;example:</p>
 <p><img src="badges/AAPL.svg" alt="AAPL Keel Score badge" width="220" height="40"></p>
 
 <h2 id="feeds">Feeds</h2>
-<ul><li><a href="feed.xml">All rating changes (RSS)</a>, and one feed per stock at <code>/stocks/TICKER/feed.xml</code>.</li><li><a href="weekly/">Weekly archive</a> of every upgrade and downgrade.</li></ul>
+<ul><li><a href="feed.xml">All rating changes (RSS)</a>, and one feed per stock at <code>/stocks/TICKER/feed.xml</code>.</li><li><a href="weekly/">Weekly archive</a> of every upgrade and&nbsp;downgrade.</li></ul>
 
-<h2 id="rules">Fair use</h2>
+<h2 id="rules">Fair&nbsp;use</h2>
 <ul>
-<li>Credit "Keel (keelratings.com)" and link to the stock page when you show a score, with the date: ratings change daily.</li>
-<li>Don't present Keel's ratings as personalized advice, and don't resell them in bulk. See the <a href="terms">Terms</a>.</li>
-<li>The MCP server and files are rate-limited to keep them fast for everyone. Need more? <a href="contact">Get in touch</a>.</li>
+<li>Credit "Keel (keelratings.com)" and link to the stock page when you show a score, with the date: ratings change&nbsp;daily.</li>
+<li>Don't present Keel's ratings as personalized advice, and don't resell them in bulk. See&nbsp;the&nbsp;<a href="terms">Terms</a>.</li>
+<li>The MCP server and files are rate-limited to keep them fast for everyone. Need more? <a href="contact">Get&nbsp;in&nbsp;touch</a>.</li>
 </ul>
 </article>
 </main>
 
 <footer><div class="wrap">
   <div class="fgrid">
-    <div><a class="brand" href="./" aria-label="Keel home"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="var(--brand)"/><path d="M6 13h22l-3.5 7.5a3 3 0 0 1-2.7 1.7H12.2a3 3 0 0 1-2.7-1.7Z" fill="var(--on-brand)"/><path d="M17 22.2v6.3" stroke="var(--on-brand)" stroke-width="2.6" stroke-linecap="round"/><path d="M17 6v6.2M17 6l5.5 6.2H17" fill="var(--on-brand)" stroke="var(--on-brand)" stroke-width="1.4" stroke-linejoin="round"/></svg><b>Keel</b></a><p>Every US stock, scored in the open. One public formula, every point shown, updated every weekday.</p><form class="fjoin" data-form="signup" novalidate><label for="fem">Get the Monday email: the week&#39;s rating changes</label><span><input id="fem" type="email" name="email" autocomplete="email" placeholder="you@example.com" required><input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><button class="cta sm" type="submit">Sign up</button></span></form><p class="fmsg" role="status" aria-live="polite"></p></div>
-    <div><h2>Product</h2><a href="app">Ratings</a><a href="app#today">What changed today</a><a href="app#record">Track record</a><a href="etfs/">ETFs</a><a href="pricing">Pricing</a></div><div><h2>Explore</h2><a href="stocks/">Every stock, A to Z</a><a href="lists/">Stock lists</a><a href="sectors/">Sectors</a><a href="compare/">Comparisons</a><a href="weekly/">Weekly changes</a></div><div><h2>Learn</h2><a href="help">Help and FAQ</a><a href="methodology">How the score works</a><a href="app#sources">Data sources</a><a href="rss/">Rating changes (RSS)</a><a href="developers">For developers and AI</a></div><div><h2>Company</h2><a href="about">About Keel</a><a href="contact">Contact</a><a href="terms">Terms of Service</a><a href="privacy">Privacy Policy</a><a href="disclaimer">Disclaimer</a></div>
+    <div><a class="brand" href="./" aria-label="Keel home"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="var(--brand)"/><path d="M6 13h22l-3.5 7.5a3 3 0 0 1-2.7 1.7H12.2a3 3 0 0 1-2.7-1.7Z" fill="var(--on-brand)"/><path d="M17 22.2v6.3" stroke="var(--on-brand)" stroke-width="2.6" stroke-linecap="round"/><path d="M17 6v6.2M17 6l5.5 6.2H17" fill="var(--on-brand)" stroke="var(--on-brand)" stroke-width="1.4" stroke-linejoin="round"/></svg><b>Keel</b></a><p>Every US stock, scored in the open. One public formula, every point shown, updated every&nbsp;weekday.</p><form class="fjoin" data-form="signup" novalidate><label for="fem">Get the Monday email: the week&#39;s rating changes</label><span><input id="fem" type="email" name="email" autocomplete="email" placeholder="you@example.com" required><input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><button class="cta sm" type="submit">Sign&nbsp;up</button></span></form><p class="fmsg" role="status" aria-live="polite"></p></div>
+    <div><h2>Product</h2><a href="app">Ratings</a><a href="app#today">What changed today</a><a href="app#record">Track record</a><a href="etfs/">ETFs</a><a href="pricing">Pricing</a></div><div><h2>Explore</h2><a href="stocks/">Every stock, A to Z</a><a href="lists/">Stock lists</a><a href="sectors/">Sectors</a><a href="compare/">Comparisons</a><a href="weekly/">Weekly changes</a></div><div><h2>Learn</h2><a href="help">Help and FAQ</a><a href="methodology">How the score works</a><a href="app#sources">Data sources</a><a href="rss/">Rating changes (RSS)</a><a href="developers">For developers and&nbsp;AI</a></div><div><h2>Company</h2><a href="about">About Keel</a><a href="contact">Contact</a><a href="terms">Terms of Service</a><a href="privacy">Privacy Policy</a><a href="disclaimer">Disclaimer</a></div>
   </div>
   <div class="fine">
-    <p><b>Keel publishes information only.</b> Keel is published by Lordan Labs LLC, which is not registered as an investment adviser or broker-dealer with the SEC, FINRA or any state. Keel does not execute trades, hold funds or securities, or give advice tailored to anyone's situation. Ratings, scores and other content are general and impersonal, produced by the same published formula for every reader, and are not a recommendation to buy, sell or hold any security.</p>
-    <p>Investing involves risk, including the possible loss of principal. Past performance, including Keel's published track record, does not guarantee future results. Data comes from public sources such as SEC EDGAR and the Federal Reserve, may be delayed, incomplete or wrong, and is provided "as is." Check important information at the source and consider consulting a licensed professional before investing. See the full <a href="disclaimer">Disclaimer</a>.</p>
-    <p>Company names, tickers and logos belong to their owners and appear only to identify each company; Keel is not affiliated with or endorsed by them.</p>
+    <p><b>Keel publishes information only.</b> Keel is published by Lordan Labs LLC, which is not registered as an investment adviser or broker-dealer with the SEC, FINRA or any state. Keel does not execute trades, hold funds or securities, or give advice tailored to anyone's situation. Ratings, scores and other content are general and impersonal, produced by the same published formula for every reader, and are not a recommendation to buy, sell or hold any&nbsp;security.</p>
+    <p>Investing involves risk, including the possible loss of principal. Past performance, including Keel's published track record, does not guarantee future results. Data comes from public sources such as SEC EDGAR and the Federal Reserve, may be delayed, incomplete or wrong, and is provided "as is." Check important information at the source and consider consulting a licensed professional before investing. See the full&nbsp;<a href="disclaimer">Disclaimer</a>.</p>
+    <p>Company names, tickers and logos belong to their owners and appear only to identify each company; Keel is not affiliated with or endorsed&nbsp;by&nbsp;them.</p>
   </div>
   <div class="fbase"><span>© <span id="fyear">2026</span> Lordan Labs LLC · Ridgefield, New Jersey · <a href="mailto:info@keelratings.com">info@keelratings.com</a></span><span><a href="status">Data status</a> · Published by Lordan Labs LLC</span></div>
 </div></footer>

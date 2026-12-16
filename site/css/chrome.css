@@ -65,3 +65,11 @@ footer a{text-decoration:none}
 .sh-l.sh-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 56px,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(to right,transparent,#000 56px,#000 calc(100% - 56px),transparent)}
 /* links inside running text: bold as well as coloured, so they stand out without colour alone (no underlines, by design) */
 p a:not([class]),.fine a,.fbase a,.lede a{font-weight:600}
+
+/* line breaks (Dec 16, 2026): short text breaks into even lines, longer prose never ends on a stranded word or two.
+   Applies to every page, including the generated stock, list and sector pages. */
+h1,h2,h3,h4,h5,h6,small,figcaption,caption,li,td,th,dd,label,.mut,.muted,.note,.fine{text-wrap:balance}
+p,blockquote{text-wrap:pretty}
+footer p,footer li,.chf p{text-wrap:balance}
+/* a single very long token (an XBRL tag name, a long URL) may break rather than push the page sideways on a phone */
+p,li,dd,td,th,figcaption,blockquote{overflow-wrap:break-word}

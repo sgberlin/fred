@@ -52,7 +52,7 @@ def main():
         head, body = raw.split("\n\n", 1)
         meta = dict(l.split(": ", 1) for l in head.splitlines())
         meta["page"] = f[:-5]
-        open(os.path.join(OUT, f), "w").write(layout(meta, body))
+        open(os.path.join(OUT, f), "w").write(chrome.no_widows(layout(meta, body)))
         print("built", f)
     app_footer()
 

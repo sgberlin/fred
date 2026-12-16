@@ -45,3 +45,29 @@ def footer(up="", top="", note=""):
   </div>
   <div class="fbase"><span>© <span id="fyear">{datetime.now().year}</span> Lordan Labs LLC · Ridgefield, New Jersey · <a href="mailto:info@keelratings.com">info@keelratings.com</a></span><span><a href="{up}status">Data status</a> · Published by Lordan Labs LLC</span></div>
 </div></footer>'''
+
+
+# ---- line breaks: never end a paragraph on a stranded word or two ----
+import re as _re
+_W = r"(?:[^\s<>]|<[^>]*>)+"      # a word, with any whole tags inside or around it (tags are never split)
+_BLOCK_END = _re.compile(r"(?<=[\s>])(" + _W + r")( )(" + _W + r")( )(" + _W + r")(\s*)(</(?:p|li|dd|figcaption|blockquote|h[1-6])>)"
+                         r"|(?<=[\s>])(" + _W + r")( )(" + _W + r")(\s*)(</(?:p|li|dd|figcaption|blockquote|h[1-6])>)")
+_vis = lambda x: _re.sub(r"<[^>]*>", "", x)
+def no_widows(html):
+    """Keeps the end of each paragraph, list item or heading together with no-break spaces, so a last line always
+    holds at least about 12 characters: the last two words, or the last three when those two are short. Only plain
+    text before the closing tag is touched (never scripts or the inside of a tag), and never more than 26 characters."""
+    def fix(m):
+        if m.group(1) is not None:                                # three words available
+            a, b, c, ws, end = m.group(1), m.group(3), m.group(5), m.group(6), m.group(7)
+            if "&nbsp;" in _vis(a + b + c): return m.group(0)
+            if len(_vis(b + c)) < 12 and len(_vis(a + b + c)) <= 26:
+                return a + "&nbsp;" + b + "&nbsp;" + c + ws + end
+            if len(_vis(b + c)) <= 24:
+                return a + " " + b + "&nbsp;" + c + ws + end
+            return m.group(0)
+        b, c, ws, end = m.group(8), m.group(10), m.group(11), m.group(12)
+        if "&nbsp;" in _vis(b + c) or len(_vis(b + c)) > 24: return m.group(0)
+        return b + "&nbsp;" + c + ws + end
+    parts = _re.split(r"(<script\b.*?</script>|<style\b.*?</style>|<pre\b.*?</pre>)", html, flags=_re.S)
+    return "".join(x if i % 2 else _BLOCK_END.sub(fix, x) for i, x in enumerate(parts))

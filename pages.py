@@ -112,6 +112,7 @@ def load(name, default=None):
 def write(path, text):
     full = os.path.join(SITE, path)
     os.makedirs(os.path.dirname(full) or ".", exist_ok=True)
+    if path.endswith(".html"): text = chrome.no_widows(text)
     with open(full + ".tmp", "w") as f: f.write(text)
     os.replace(full + ".tmp", full)
 
