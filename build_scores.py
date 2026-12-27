@@ -416,9 +416,19 @@ print(f"Wrote fundamentals for {len(rows)} stocks", flush=True)
 # ---------- insider buying (SEC Form 4) ----------
 import insiders
 print("Reading insider filings...", flush=True)
-I = insiders.update(os.environ.get("KEEL_INSIDERS") or os.path.join(SITE, "insiders.json"),
-                    {r["cik"]: r["t"] for r in rows}, UA, max_days=5, log=lambda m: print(m, flush=True))
+import secprices
+def _js(p, default):
+    try:
+        with open(p) as fh: return json.load(fh)
+    except (OSError, ValueError): return default
+I = insiders._load(os.environ.get("KEEL_INSIDERS") or os.path.join(SITE, "insiders.json"))
+_n = insiders.clean(I, _js(os.path.join(SITE, "secpx.json"), {}).get("c", {}), secprices.sec_symbol, secprices._near)
+if _n: print(f"  insiders: removed {_n} purchases recorded under the buyer instead of the company bought", flush=True)
+# prices per share in the same filings; the first run starts from a seed covering Nov 18 to Dec 23, 2026
+F4 = _js(os.path.join(SITE, "f4px.json"), None) or _js(os.path.join(os.path.dirname(os.path.abspath(__file__)), "record", "f4px_seed.json"), {})
+I = insiders.update(I, {r["cik"]: r["t"] for r in rows}, UA, max_days=5, log=lambda m: print(m, flush=True), px=F4)
 insiders.save(I, os.path.join(SITE, "insiders.json"))
+insiders.save(F4, os.path.join(SITE, "f4px.json"))
 
 import refresh_prices
 refresh_prices.main(SITE)

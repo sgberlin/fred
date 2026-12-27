@@ -10,9 +10,10 @@ run two to six weeks behind, and a stock appears only on days it had fails (most
 
   python secprices.py site
     reads new SEC files into site/secpx.json  {"files": [...], "c": {ticker: [[YYYY-MM-DD, close], ...]}} (last ~400 days)
-    writes site/delayed.json {"asOf", "source", "f": [...], "v": {ticker: [close, date, 1m %, 3m %, 12m %, market value]}}
+    writes site/delayed.json {"asOf", "source", "f": [...], "v": {ticker: [close, date, 1m %, 3m %, 12m %, market value]},
+                             "n": {ticker: [price, date, code]}}  newest insider trade (Form 4, f4px.json) after that close
 """
-import datetime as dt, io, json, os, sys, time, urllib.error, urllib.request, zipfile
+import collections, datetime as dt, io, json, os, sys, time, urllib.error, urllib.request, zipfile
 import status
 
 UA = os.environ.get("SEC_USER_AGENT") or "KeelRatings/1.0 info@keelratings.com"
@@ -114,6 +115,25 @@ def build(store, shares=None, tickers=None, sales=None):
         latest = max(latest, d)
     return {"asOf": latest or None, "source": SOURCE, "f": ["px", "date", "m1", "m3", "m12", "cap"], "v": v}
 
+def newest_trades(f4, v, skip=()):
+    """{ticker: [price, date, code]}: the newest price in an insider's Form 4, where it is newer than the SEC's close.
+    One day's trades are averaged by shares; tax withholding (F) is used first because it is valued at the market
+    price, then sales, then purchases. A price less than half or more than twice the last close is left out: a
+    split, another share class or a private deal. Checked Dec 26, 2026 on 561 stock-days where the SEC's close is
+    known: half are within 1.1% of that day's close, 88% within 5%."""
+    out = {}
+    for t, days in (f4.get("c") or {}).items():
+        x = v.get(t)
+        if not x or t in skip or "-" in t: continue
+        for d in sorted(days, reverse=True):
+            if d <= x[1]: break
+            code = next((c for c in "FSP" if days[d].get(c, [0])[0] > 0), None)
+            if not code: continue
+            p = days[d][code][1] / days[d][code][0]
+            if 0.5 <= p / x[0] <= 2:
+                out[t] = [round(p, 2 if p >= 1 else 4), d, code]; break
+    return out
+
 def main(site):
     p = os.path.join(site, "secpx.json")
     try: store = json.load(open(p))
@@ -121,7 +141,7 @@ def main(site):
     today = dt.date.today()
     n = update(store, today)
     # shares outstanding (SEC cover pages, secmeta.json) by ticker, for an approximate market value
-    shares, tickers, sales = {}, None, {}
+    shares, tickers, sales, skip = {}, None, {}, set()
     try:
         S = json.load(open(os.path.join(site, "scores.json"))); ix = {k: i for i, k in enumerate(S["fields"])}
         F = json.load(open(os.path.join(site, "fundamentals.json"))); cik = {r[0]: r[9] for r in F["rows"] if len(r) > 9}
@@ -131,6 +151,7 @@ def main(site):
         ccy = {r[0]: (r[10] if len(r) > 10 else "USD") for r in F["rows"]}
         tickers = {r[ix["t"]] for r in S["rows"]}
         if "rev" in ix: sales = {r[ix["t"]]: r[ix["rev"]] for r in S["rows"]}
+        many = collections.Counter(cik.values())       # several share classes under one company
         for t in tickers:
             c = cik.get(t)
             sh = M.get(str(c)) if c else None
@@ -139,6 +160,7 @@ def main(site):
             # shares, and the cover page counts ordinary shares. Unknown yet: judge by the foreign-filer list.
             fpi = m["fpi"] if "fpi" in m else (str(c) in foreign or ccy.get(t, "USD") != "USD")
             if sh and not fpi: shares[t] = sh[0]
+            if fpi or not c or many[c] > 1: skip.add(t)   # insider prices may be for another share or currency
     except (OSError, ValueError, KeyError):
         pass
     # keep only what Keel uses: scored stocks and the ETFs it covers
@@ -150,8 +172,10 @@ def main(site):
     with open(p + ".tmp", "w") as fh: json.dump(store, fh, separators=(",", ":"))
     os.replace(p + ".tmp", p)
     out = build(store, shares, (tickers | etfs) if tickers else None, sales)
+    try: out["n"] = newest_trades(json.load(open(os.path.join(site, "f4px.json"))), out["v"], skip) if tickers else {}
+    except (OSError, ValueError): out["n"] = {}
     with open(os.path.join(site, "delayed.json"), "w") as fh: json.dump(out, fh, separators=(",", ":"))
-    print(f"secprices: {n} new SEC files; {len(out['v'])} stocks with a delayed close, latest {out['asOf']}", flush=True)
+    print(f"secprices: {n} new SEC files; {len(out['v'])} stocks with a delayed close, latest {out['asOf']}; {len(out['n'])} with a newer insider trade", flush=True)
 
 if __name__ == "__main__":
     main(sys.argv[1] if len(sys.argv) > 1 else "site")

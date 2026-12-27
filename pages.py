@@ -364,7 +364,7 @@ CSS = """:root{color-scheme:dark;--bg:light-dark(#f5f6f9,#0b1020);--card:light-d
 a{color:var(--brand-ink)}
 main.wrap{padding-top:clamp(36px,5vw,64px);padding-bottom:80px}h1{font:400 clamp(36px,5vw,56px)/1.05 "Instrument Serif",Georgia,serif;margin:0 0 10px;letter-spacing:-.01em;text-wrap:balance}h2,h3{text-wrap:balance}p,li,dd,td{text-wrap:pretty}a{text-decoration:none}a:not([class]):hover{color:var(--ink)}
 h2{font-size:18px;margin:28px 0 10px}
-h1 .lg{width:44px;height:44px;border-radius:11px;background:#fff;object-fit:contain;vertical-align:-6px;margin-right:12px;box-shadow:inset 0 0 0 1px var(--line)}.mut{color:var(--mut)}.up{color:var(--teal)}.dn{color:var(--coral)}.num{font-variant-numeric:tabular-nums}
+h1 .lgw{display:block;box-sizing:border-box;width:auto;height:auto;max-width:200px;max-height:48px;padding:10px 14px;border-radius:11px;background:#fff;margin:0 0 12px;box-shadow:inset 0 0 0 1px var(--line)}h1 .lg{width:44px;height:44px;border-radius:11px;background:#fff;object-fit:contain;vertical-align:-6px;margin-right:12px;box-shadow:inset 0 0 0 1px var(--line)}.mut{color:var(--mut)}.up{color:var(--teal)}.dn{color:var(--coral)}.num{font-variant-numeric:tabular-nums}
 .kread{margin:16px 0 0;padding:12px 16px;border:1px solid var(--line);border-left:3px solid var(--brand);border-radius:12px;background:var(--card);font-size:15.5px;line-height:1.5;max-width:880px;text-wrap:pretty}.kread b{display:block;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--brand-ink,var(--brand));margin-bottom:2px}.hero{display:flex;gap:22px;align-items:center;flex-wrap:wrap;margin-top:18px}.hero>div:last-child{flex:1 1 200px;min-width:0}
 .ring{position:relative;width:96px;height:96px;flex:none}.ring svg{position:absolute;inset:0}
 .ring span{position:absolute;inset:0;display:grid;place-items:center;font:400 44px/1 "Instrument Serif",Georgia,serif}
@@ -411,7 +411,12 @@ def delayed_line(t, up="../../"):
     px, d, m1, m3, m12, cap = x
     when = datetime.fromisoformat(d).strftime("%b %-d, %Y")
     moves = " · ".join(f"{lab} {pct(v, 1)}" for lab, v in (("1 month", m1), ("3 months", m3), ("12 months", m12)) if v is not None)
-    return (f'<p class="num" style="margin:4px 0 0;font-size:15px"><b style="font-weight:600">{e(price(px))}</b> <span class="mut">SEC close, {e(when)}'
+    nt = (D.get("n") or {}).get(t); newer = ""
+    if nt:
+        nd = datetime.fromisoformat(nt[1]).strftime("%b %-d, %Y")
+        newer = (f'<p class="num" style="margin:4px 0 0;font-size:15px"><b style="font-weight:600">{e(price(nt[0]))}</b> <span class="mut">'
+                 f'insider trade, {e(nd)} · {e(pct((nt[0] / px - 1) * 100, 1))} from the close below · <a href="{up}methodology#insiderpx">what this is</a></span></p>')
+    return newer + (f'<p class="num" style="margin:4px 0 0;font-size:15px"><b style="font-weight:600">{e(price(px))}</b> <span class="mut">SEC close, {e(when)}'
             + (f" · {e(moves)}" if moves else "") + (f" · about {e(capf(cap))} market value" if cap else "")
             + f' · <a href="{up}methodology#delayed">delayed SEC data</a></span></p>')
 
@@ -734,7 +739,7 @@ def stock_title(t, nm, r):
         if len(cand) <= 65: return cand
     return f"{s} · {t} stock rating"
 
-def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
+def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False, wide=None):
     t, nm = r["t"], short(r["n"])
     url = f"{BASE}/stocks/{t}/"
     grades = ", ".join(f"{g} {x if x != '-' else 'n/a'}" for g, x in zip(GRADES, r["g"] or "-----"))
@@ -810,7 +815,7 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False):
 <body>{chrome.header("../../")}
 <main class="wrap">
 <p class="mut" style="margin:0 0 4px">{e(r['s'] or '')}{(' · ' + e(r['i'])) if r.get('i') else ''}</p>
-<h1>{f'<img class="lg" src="../../logos/{e(t)}.png" alt="" width="44" height="44">' if has_logo else ''}{e(nm)} ({e(t)})</h1>
+<h1>{f'<img class="lg" src="../../logos/{e(t)}.png" alt="" width="44" height="44">' if has_logo else f'<img class="lgw" src="../../logos/wide/{e(t)}.png" alt="" width="{wide[0]}" height="{wide[1]}">' if wide else ''}{e(nm)} ({e(t)})</h1>
 {f'<p class="num" style="margin:0;font-size:17px"><b>{e(price(r["px"]))}</b> <span class="{chg_cls}">{e(pct(r["chg"]))}</span> <span class="mut">· {e(capf(r["cap"]))} market value · as of {e(asof_txt)}</span></p>' if r.get('px') is not None else f'<p class="num" style="margin:0;font-size:17px"><b>{e(capf(r.get("rev")))}</b> <span class="mut">annual sales · rated from SEC filings · as of {e(asof_txt)}</span></p>' + delayed_line(t)}
 <div class="top"><div class="hero">{ring(r, total)}<div><span class="rt {RCLS[r['rating']]}">{e(r['rating'])}</span>
 <p style="margin:8px 0 0">Keel Score <b>{e(score_txt(r['score']))}</b>. Ranks <b>{ordinal(r['rank'])}</b> of {total:,} US-listed stocks{ind}.</p>
@@ -1086,6 +1091,7 @@ def main():
                           "Every upgrade and downgrade in the Keel stock ratings, newest first.", items[:200], BASE + "/feed.xml"))
     og = og_images(rows, D)
     logos = set(load("logos/index.json", []) or [])
+    wide = load("logos/wide.json", {}) or {}
     EXTRA.update(div=load("dividends.json"), funds=load("funds.json"), shorts=load("shorts.json"), outlook=load("outlook.json"), stats=load("stats.json"), prox=load("prox.json"), flags=load("redflags.json"), lenses=load("lenses.json"), isig=load("insider_sig.json"))
     EXTRA.update(fc=load("forecast.json"), cf=load("corpfin.json"))
     EXTRA.update(delayed=load("delayed.json"), credit=load("credit.json"), parthist=load("parthist.json"), compass=load("compass.json"), fp=load("fingerprint.json"), sur=load("surprise.json"))
@@ -1107,7 +1113,7 @@ def main():
         if ev:
             write(f"stocks/{r['t']}/feed.xml", rss(f"Keel: {r['t']} rating changes", f"{BASE}/stocks/{r['t']}/",
                                               f"Rating changes for {r['n']} ({r['t']}).", ev[:30], f"{BASE}/stocks/{r['t']}/feed.xml"))
-        write(f"stocks/{r['t']}/index.html", page(r, D, total, ev, r["t"] in og, bool(ev), asof_txt, r["t"] in logos))
+        write(f"stocks/{r['t']}/index.html", page(r, D, total, ev, r["t"] in og, bool(ev), asof_txt, r["t"] in logos, wide.get(r["t"])))
         px_ = ((EXTRA.get("prox") or {}).get("v") or {}).get(r["t"])
         fl_ = ((EXTRA.get("flags") or {}).get("v") or {}).get(r["t"])
         # public part only: the check-by-check distances and the flag details come from the API, for Pro

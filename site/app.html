@@ -148,6 +148,9 @@ main{padding:18px 0 60px}
 .whint{font-size:13px;margin:2px 4px 0}
 .watch .empty{color:var(--mut);font-size:13px;border:0;cursor:default}
 .logo{flex:none;width:32px;height:32px;border-radius:var(--r-tile);display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px;line-height:1;position:relative;overflow:hidden}
+.wlogo{flex:none;display:grid;place-items:center;height:40px;max-width:132px;padding:0 10px;border-radius:var(--r-tile);background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+.wlogo img{display:block;max-width:112px;max-height:24px;width:auto;height:auto}
+@media(max-width:600px){.wlogo{max-width:66px;padding:0 6px}.wlogo img{max-width:54px}}
 .logo.im{background:#fff!important;color:transparent;box-shadow:inset 0 0 0 1px var(--line)}
 .logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
 .rt{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:var(--h-chip);padding:0 11px;border-radius:999px;font-size:13px;font-weight:600;line-height:1;white-space:nowrap;vertical-align:middle}
@@ -536,7 +539,7 @@ const shortRising = t => { const x=SHORTS?.v?.[t]; return !!(x && x[2]>=55 && x[
 const dsDate = d => d ? new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}) : "";
 
 // company and coin icons (logos/index.json lists which exist); a letter tile when there's none
-let LOGOS = new Set();
+let LOGOS = new Set(), WIDE = {};   // WIDE: marks too wide for a tile, shown at full width in a stock's header
 const logo = (t,size,coin) => { const key=(coin?"c-":"")+t, im=LOGOS.has(key);
   return `<span class="logo${im?" im":""}" style="background:hsl(${hue(t)} 38% 38%)${size?`;width:${size}px;height:${size}px;font-size:${Math.round(size*.42)}px`:""}" aria-hidden="true">${esc(t.slice(0,1))}${im?`<img src="logos/${encodeURIComponent(key)}.png" alt="" loading="lazy" decoding="async" data-lgfb>`:""}</span>`; };
 const SUF = /,?\s+(Inc\.?|Incorporated|Corporation|Corp\.?|Company|Co\.?|plc|PLC|Ltd\.?|Limited|Holdings|Group|N\.V\.|S\.A\.|SE|AG|ASA|A\/S|L\.P\.|LP)$/i;
@@ -904,7 +907,7 @@ async function openStock(t){
   const chk=(D.checks||[]).map((c,i)=>{ const ok=s.bits>>i&1; return `<li><span class="${ok?"up":"dn"}" style="font-weight:700;width:14px">${ok?"✓":"✗"}</span><span>${esc(c)}</span></li>`; }).join("");
   const peers=peersOf(s);
   const fy=new Date(s.fy+"T12:00:00").toLocaleDateString("en-US",{month:"short",year:"numeric"});
-  p.innerHTML = `<div class="dh">${logo(s.t,40)}<div style="flex:1;min-width:0"><h2 id="dtitle" style="font-size:20px">${esc(s.t)} <span class="mut" style="font-weight:400;font-size:15px">${esc(s.n)}</span></h2><div class="mut" style="font-size:13px">${esc([s.s,s.i].filter(Boolean).join(" · "))}</div></div>
+  p.innerHTML = `<div class="dh">${WIDE[s.t]&&!LOGOS.has(s.t)?`<span class="wlogo" aria-hidden="true"><img src="logos/wide/${encodeURIComponent(s.t)}.png" alt="" width="${WIDE[s.t][0]}" height="${WIDE[s.t][1]}" decoding="async"></span>`:logo(s.t,40)}<div style="flex:1;min-width:0"><h2 id="dtitle" style="font-size:20px">${esc(s.t)} <span class="mut" style="font-weight:400;font-size:15px">${esc(s.n)}</span></h2><div class="mut" style="font-size:13px">${esc([s.s,s.i].filter(Boolean).join(" · "))}</div></div>
      <button class="star" data-star="${esc(t)}" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} watchlist">${on?"★":"☆"}</button><button class="star" data-cmp="${esc(t)}" aria-pressed="${CMP.includes(t)}" aria-label="${CMP.includes(t)?"Remove from":"Add to"} compare" title="Compare">${CMPICON}</button>${NAVLIST.includes(t)?`<span class="dstep"><button data-step="-1" aria-label="Previous stock" title="Previous stock (←)" ${NAVLIST.indexOf(t)>0?"":"disabled"}>‹</button><button data-step="1" aria-label="Next stock" title="Next stock (→)" ${NAVLIST.indexOf(t)<NAVLIST.length-1?"":"disabled"}>›</button></span>`:""}<button class="x" data-close aria-label="Close">✕</button>
      <nav class="dtabs" aria-label="Sections">${[["top","Score"],["lens","Lenses"],...(PRICES?[["dstyle","Risk"],["dval","Valuation"]]:[]),["dhist","History"],["dfunds","Ownership"]].map(([k,l])=>`<button data-dtab="${k}">${l}</button>`).join("")}</nav></div>
    <div style="display:flex;gap:18px;align-items:center;margin-top:18px;flex-wrap:wrap">${ring(s,96)}<div style="flex:1;min-width:200px"><span class="rt lg ${RCLS[r]}">${r}</span>
@@ -1585,7 +1588,10 @@ function dlyLine(t){ const x=dly(t); if(!x) return "";
   const [px,d,m1,m3,m12,cap]=x, when=new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
   const nw=x=>`<span style="white-space:nowrap">${x}</span>`;
   const mv=[["1 month",m1],["3 months",m3],["12 months",m12]].filter(z=>z[1]!=null).map(([l,v])=>nw(`${l} <span class="${v>=0?"up":"dn"}">${pct(v,1)}</span>`)).join(" · ");
-  return `<p class="mut" style="margin:4px 0 0;font-size:13px">${nw(`<b class="num" style="color:var(--soft);font-size:15px;font-weight:600">${usd(px)}</b> ${DLY.src==="mine"?"close":"SEC close"}, ${when}`)}${mv?" · "+mv:""}${cap?` · ${nw(`about ${capf(cap)} market value`)}`:""} · ${DLY.src==="mine"?nw(`<a href="#myprices">your own Massive data</a>`):`${nw(`<a href="methodology#delayed">delayed SEC data</a>`)} · ${nw(`<a href="#myprices">see fresher prices</a>`)}`}</p>`; }
+  // the newest price in an insider's SEC filing, when it is newer than the SEC's close (secprices.py newest_trades)
+  const n=DLY.n?.[t], nch=n?(n[0]/px-1)*100:0;
+  const newer=n?`<p class="mut" style="margin:4px 0 0;font-size:13px">${nw(`<b class="num" style="color:var(--soft);font-size:15px;font-weight:600">${usd(n[0])}</b> insider trade, ${new Date(n[1]+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}`)} · ${nw(`<span class="${nch>=0?"up":"dn"}">${pct(nch,1)}</span> from the close below`)} · ${nw(`<a href="methodology#insiderpx">what this is</a>`)}</p>`:"";
+  return newer+`<p class="mut" style="margin:4px 0 0;font-size:13px">${nw(`<b class="num" style="color:var(--soft);font-size:15px;font-weight:600">${usd(px)}</b> ${DLY.src==="mine"?"close":"SEC close"}, ${when}`)}${mv?" · "+mv:""}${cap?` · ${nw(`about ${capf(cap)} market value`)}`:""} · ${DLY.src==="mine"?nw(`<a href="#myprices">your own Massive data</a>`):`${nw(`<a href="methodology#delayed">delayed SEC data</a>`)} · ${nw(`<a href="#myprices">see fresher prices</a>`)}`}</p>`; }
 const mapVal = s => !PRICES ? (mapBy==="m1"?dly(s.t)?.[2]:mapBy==="m3"?dly(s.t)?.[3]:mapBy==="m12"?dly(s.t)?.[4]:null) : mapBy==="chg"?s.chg:mapBy==="w1"?s.per?.[0]:mapBy==="m1"?s.per?.[1]:mapBy==="ytd"?s.per?.[2]:null;
 // Your own prices. Keel can't republish daily prices for free, but a reader may connect their own free Massive account
 // (massive.com, Stocks Basic). Their browser asks Massive for end-of-day closes and keeps them in this browser only:
@@ -2762,8 +2768,8 @@ document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==
 $("view").innerHTML=`<div aria-busy="true" aria-label="Loading today's scores"><div class="skel" style="height:34px;width:min(520px,80%);margin:6px 0 10px"></div><div class="skel" style="height:16px;width:min(680px,90%);margin-bottom:20px"></div>
   <div class="cards">${Array.from({length:6},()=>`<div class="box card" style="cursor:default"><div class="skel" style="height:32px;width:60%"></div><div class="skel" style="height:68px"></div><div class="skel" style="height:90px"></div></div>`).join("")}</div></div>`;
 if(document.documentElement.dataset.theme==="light"){ $("theme").setAttribute("aria-label","Switch to dark theme"); document.querySelector('meta[name="theme-color"]')?.setAttribute("content","#f5f6f9"); }
-Promise.all([getJSON("scores.json"),getJSON("today.json"),getJSON("track.json"),getJSON("fx.json"),getJSON("delayed.json",true),getJSON("economy.json"),getJSON("attention.json"),getJSON("vendors.json"),getJSON("logos/index.json",true),getJSON("dividends.json",true)]).then(([d,t,tr,fx,cr,ec,at,ve,lg,dv])=>{
-  ECON=ec; if(Array.isArray(lg)) LOGOS=new Set(lg); DIV=dv; ATT=(at&&at.a)||{}; VEND=ve&&ve.v?ve:null;
+Promise.all([getJSON("scores.json"),getJSON("today.json"),getJSON("track.json"),getJSON("fx.json"),getJSON("delayed.json",true),getJSON("economy.json"),getJSON("attention.json"),getJSON("vendors.json"),getJSON("logos/index.json",true),getJSON("dividends.json",true),getJSON("logos/wide.json",true)]).then(([d,t,tr,fx,cr,ec,at,ve,lg,dv,wl])=>{
+  ECON=ec; if(Array.isArray(lg)) LOGOS=new Set(lg); WIDE=wl||{}; DIV=dv; ATT=(at&&at.a)||{}; VEND=ve&&ve.v?ve:null;
   if(!d){ $("view").innerHTML=`<h1 style="padding:40px 0">Scores didn't load. Refresh the page to try again.</h1>`; return; }
   TODAY=t; TRACK=tr; FXD=fx; DLY=SECDLY=cr&&cr.v?cr:null; ingest(d); readURL(); renderWeather(); tick(); route(); if(!PRICES) loadMyPrices();
   if(F.fb||F.sr||F.style||F.est||F.cheap||["fb","sv"].includes(F.sort)) Promise.all([F.fb?needFunds():0,F.sr?needShorts():0,F.style||F.cheap?needStats():0,F.est?needOutlook():0,sortNeeds(F.sort)]).then(()=>{ if(["","#rankings","#scanner"].includes(location.hash)) renderResults(); });

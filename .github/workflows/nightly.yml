@@ -77,7 +77,7 @@ jobs:
             # needing daily prices): history, spark, crypto, shorts, prox and fingerprint files. Lenses and credit came back
             # the same evening, rebuilt on the SEC's delayed closes; surprise.json is now from SEC filings alone.
             # Not being restored, they disappear from the live site with the next publish.
-            printf '%s\n' fundamentals.json secmeta.json secpx.json delayed.json insiders.json foreign.json track.json scorehist.json \
+            printf '%s\n' fundamentals.json secmeta.json secpx.json delayed.json insiders.json f4px.json foreign.json track.json scorehist.json \
               fx.json scores.json live.json today.json economy.json attention.json wikimap.json feeds.json \
               funds.json dividends.json etfs.json etf_holdings.json social_state.json \
               redflags.json macro.json insider_hist.json insider_sig.json parthist.json chksnap.json compass.json cycle.json \
