@@ -915,7 +915,7 @@ def home_data(D, rows, logos):
         "up": [[x[0], x[1], x[2]] for x in up[:10]],
         "flag": [r["t"] for r in flag[:12]],
         "stats": {"funds": F.get("filers"), "dividends": len(DV.get("v", {})), "shorts": len(SH.get("v", {})),
-                  "insiders": len(ins.get("v", ins) if isinstance(ins, dict) else ins), "checks": 21 if D.get("prices", True) else 6},
+                  "insiders": len(ins.get("buys") or []), "checks": 21 if D.get("prices", True) else 6},
         "f": ["n", "px", "chg", "score", "rating", "rank", "g", "passed", "s", "cap", "logo", "pts"],
         "v": {r["t"]: [r["n"], r["px"], r["chg"], r["score"], r["rating"], r["rank"], r["g"], r["passed"], r["s"], r["cap"], int(r["t"] in logos), group_pts(r)]
               for r in big},

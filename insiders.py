@@ -164,14 +164,14 @@ def update(path_or_obj, cik2t, ua, upto=None, max_days=5, workers=4, log=print, 
 def clean(I, closes, sec_symbol, near):
     """Once (Dec 26, 2026): drop purchases recorded under the buyer instead of the company bought. They are entities'
     purchases ("10% owner") at a price nowhere near the SEC's close for the stock at the time."""
-    if I.get("v") == 2: return 0
+    if I.get("cleaned"): return 0
     def wrong(b):
         k = sec_symbol(b[0], closes); s = closes[k] if k else None
         if not s or b[3] != "10% owner": return False
         c = near(s, b[1], 12)
         if c: return not 1 / 1.6 <= b[5] / c <= 1.6
         return b[1] > max(s) and not 1 / 2.5 <= b[5] / s[max(s)] <= 2.5     # newer than the SEC's closes: a wider margin
-    n = len(I["buys"]); I["buys"] = [b for b in I["buys"] if not wrong(b)]; I["v"] = 2
+    n = len(I["buys"]); I["buys"] = [b for b in I["buys"] if not wrong(b)]; I["cleaned"] = "2026-12-26"
     return n - len(I["buys"])
 
 def _load(p):
