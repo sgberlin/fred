@@ -866,7 +866,7 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False, wide=N
 
 # ---------- static pages: link-preview tags, structured data, live numbers ----------
 ORG = {"@type": "Organization", "@id": "https://keelratings.com/about#org", "name": "Lordan Labs LLC", "url": "https://keelratings.com/about",
-       "email": "info@keelratings.com", "address": {"@type": "PostalAddress", "addressLocality": "Ridgefield", "addressRegion": "NJ", "addressCountry": "US"}, "founder": {"@type": "Person", "name": "Sahap Gizlen", "sameAs": "https://www.linkedin.com/in/sahapgizlen/"}}
+       "email": "info@keelratings.com", "founder": {"@type": "Person", "name": "Sahap Gizlen", "sameAs": "https://www.linkedin.com/in/sahapgizlen/"}}
 STATIC_PAGES = {
     "index.html": ("/", "Keel Ratings · every US stock, scored in the open", "Keel rates every US-listed stock every weekday from its SEC filings and shows every point behind each score. Free to use; Pro adds Keel's research lenses in full."),
     "app.html": ("/app", "Keel Ratings · every US stock, rated", "Ratings of every US-listed stock by the Keel Score: filters, plain-English screens, market map, fund ownership, insider buying, dividends and more."),
@@ -947,7 +947,7 @@ def llms_txt(D, rows, total):
 
 > Keel Ratings (keelratings.com) is a free stock-rating website. Every weekday it scores {total:,} US-listed stocks with one public formula, the Keel Score, built from SEC filings (six company checks: earnings and sales growth, profitability, cash generation, debt and share count), and it shows every point behind every score. It shows no stock prices, because it uses only data that is free to republish. Ratings come from where a score falls among all stocks that day: Flagship (top 2%), Steady (next 8%), Sound (to the top 35%), Fair (middle 30%), Choppy (next 20%), Rough (bottom 15%).
 
-Keel is published by Lordan Labs LLC (Ridgefield, New Jersey). It sells information only: it is not a broker-dealer or investment adviser, never handles money or trades, and gives the same impersonal research to every reader. Ratings come from SEC filings and update every weekday morning; Keel shows no stock prices.
+Keel is published by Lordan Labs LLC. It sells information only: it is not a broker-dealer or investment adviser, never handles money or trades, and gives the same impersonal research to every reader. Ratings come from SEC filings and update every weekday morning; Keel shows no stock prices.
 
 ## Key pages
 - [How the Keel Score works]({BASE}/methodology): every check, threshold, weight and data source
