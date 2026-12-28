@@ -358,9 +358,10 @@ function pro_pitch(array $u, array $pic, bool $alone = false): array {
     $li = fn(string $b, string $t) => '<tr><td valign="top" class="brand" style="padding:6px 10px 6px 0;color:#8a5f0e;font-weight:700;width:14px">✓</td><td class="soft" style="padding:6px 0;color:#3a4356"><b class="ink" style="color:#121826">' . esc($b) . '</b> ' . esc($t) . '</td></tr>';
     $h = ($alone ? '' : '<table role="presentation" class="line" width="100%" cellpadding="0" cellspacing="0" style="margin:36px 0 0"><tr><td style="border-top:1px solid #eef1f6;font-size:1px;line-height:1px">&nbsp;</td></tr></table>'
         . email_h2($open ? 'Keel Pro is open' : 'Coming soon: Keel Pro'))
-        . '<p class="soft" style="margin:' . ($alone ? '14px' : '4px') . ' 0 0;color:#3a4356">Free Keel shows you every score. Pro shows you what the scores mean for your own money, and tells you the moment something changes.</p>'
+        . '<p class="soft" style="margin:' . ($alone ? '14px' : '4px') . ' 0 0;color:#3a4356">Free Keel shows you every score. Pro tells you when a stock you follow is about to change rating, and what would tip it.</p>'
         . $img('xray', $href)
         . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:15px;margin:6px 0 0">'
+        . $li('Know before a rating changes.', 'An alert when a stock you follow is one point from a new rating, and when it changes, on every stock you follow.')
         . $li('Tipping Point: what would change each rating.', 'Check by check, the values that add or take away a point at the next filing.')
         . $li('Price Promise: what each price assumes.', 'The growth built into the price, and how much interest rates move its value.')
         . $li('Insider Conviction.', 'Cluster buying, and which purchases break the buyer\'s own pattern.')
@@ -371,7 +372,7 @@ function pro_pitch(array $u, array $pic, bool $alone = false): array {
         . $li('Market Risk in full.', 'Each warning light\'s own record since the 1950s and 60s, its history, what the Fed changed and the AI build-out company by company.')
         . $li('Deal Lens.', 'Each company against its closest peers, the debt coming due, and a buyout model, plus the buyout and cheap-vs-peers screens.')
         . $li('Fault Lines: red flags from the filings.', 'Six classic warning tests, from earnings quality to bankruptcy risk, each with its numbers and the filing.')
-        . $li('Alerts that work for you.', 'Rating changes on all your stocks, insider buying, earnings dates, stocks that newly match your saved screens, and stocks about to change rating.')
+        . $li('More alerts.', 'Insider buying, earnings dates and stocks that newly match your saved screens.')
         . $li('The full Monday briefing.', 'Where funds are buying and the largest insider purchases each week.')
         . '</table>';
     if ($open) {
@@ -381,7 +382,7 @@ function pro_pitch(array $u, array $pic, bool $alone = false): array {
         $cta = empty($u['trial_used']) ? 'Start your 14-day free trial' : 'Get Keel Pro';
         $note = empty($u['trial_used']) ? 'No card needed for the trial. Cancel anytime.' : 'Cancel anytime.';
     } else {
-        $deal = 'For the first 90 days after Pro opens, new members pay <b>$' . PRO_FOUNDING . ' a year</b> instead of $' . PRO_YEAR . ', and keep that price for as long as they stay subscribed. You\'ll hear about it here first.';
+        $deal = 'Founding members pay <b>$' . PRO_FOUNDING . ' a year</b> instead of $' . PRO_YEAR . ', and keep that price for as long as they stay subscribed. You\'ll hear about it here first.';
         $cta = 'See what\'s in Pro'; $note = '';
     }
     $h .= '<table role="presentation" class="sum" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 0;background:#f6f1e6;border-radius:12px"><tr><td class="soft" style="padding:14px 16px;font-size:15px;color:#3a4356">' . $deal . '</td></tr></table>'

@@ -2,7 +2,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   // ---- pricing: yearly or monthly, and remembering which plan someone chose ----
-  // The founding offer (first-time members, 90 days from Pro's opening) is decided by the server: /api/status says
+  // The founding offer (first-time members; no end date unless the owner sets one) is decided by the server: /api/status says
   // whether it's open and until when. Without an answer the page keeps what it was built with.
   let F = { open: true, until: null, price: 79, year: 129, month: 15 }, cur = "year";
   const day = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });

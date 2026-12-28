@@ -74,6 +74,10 @@ def build(site, now=None):
     M = _load(site, "secmeta.json") or {}
     add("secmeta", "Industries and report dates", "Each company's SEC industry code and its earnings-release dates (8-K)", "SEC EDGAR",
         (S.get("fundamentalsAsOf") if M.get("c") else None), "each trading morning", dt.datetime.combine(want, dt.time(0, 0), NY))
+    RP = _load(site, "recent.json") or {}
+    if RP.get("asOf"):   # the exchange publishes a day's file the next morning, so one trading day of slack
+        add("recent", "Recent prices", "Each stock's last trade in the previous session", "IEX", RP["asOf"], "each trading morning",
+            dt.datetime.combine(prev_trading(sess, 2), dt.time(0, 0), NY))
     DL = _load(site, "delayed.json") or {}
     add("delayed", "Delayed prices", "Closing prices from the SEC's fails-to-deliver data, published twice a month", "SEC",
         DL.get("asOf"), "twice a month, two to six weeks behind", now - dt.timedelta(days=50))

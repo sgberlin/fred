@@ -28,6 +28,9 @@ site/etf_holdings.json
 site/social_state.json
 site/stats.json
 site/analysis/
+site/pxhist.json
+site/recent.json
+site/results.json
 
 # Pro modules live in the private repository sgberlin/keel-pro (copied in during builds); never commit them here
 prox.py

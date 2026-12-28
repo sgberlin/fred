@@ -18,7 +18,7 @@ FORMULA = "Keel Score v1 (see https://keelratings.com/methodology)"
 def rating(score, labels):
     for name, cut in labels:
         if score >= cut: return name
-    return labels[-1][0] if labels else ""
+    return "Rough" if labels else ""   # below every cut-off (until Dec 28, 2026 this said "Choppy")
 
 def main(site, rec):
     S = json.load(open(os.path.join(site, "scores.json")))

@@ -404,10 +404,28 @@ def ring(r, total):
 
 EXTRA = {}
 
+def recent_line(x, up="../../"):
+    """The previous session's last trade (recentpx.py), with the source's required credit in the page's footnote."""
+    px, d, d1, d5, m1, m3, m12, cap = x
+    when = datetime.fromisoformat(d).strftime("%b %-d, %Y")
+    moves = " · ".join(f"{lab} {pct(v, 1)}" for lab, v in (("1 day", d1), ("1 month", m1), ("3 months", m3), ("12 months", m12)) if v is not None)
+    return (f'<p class="num" style="margin:4px 0 0;font-size:17px"><b>{e(price(px))}</b><sup><a href="#pxnote" aria-label="About this price">1</a></sup> <span class="mut" style="font-size:15px">{e(when)}'
+            + (f" · {e(moves)}" if moves else "") + (f" · about {e(capf(cap))} market value" if cap else "") + '</span></p>')
+
+def px_note(t, up="../../"):
+    R = EXTRA.get("recent") or {}
+    if t not in (R.get("v") or {}): return ""
+    return (f'<p class="mut" id="pxnote" style="font-size:12px;margin-top:14px"><sup>1</sup> Last trade of the session on one US exchange, so it can differ slightly from the official close. '
+            f'Not part of the Keel Score. <a href="{up}methodology#prices">About the prices</a>. <a href="{e(R["terms"])}" rel="noopener">{e(R["credit"])}</a></p>')
+
 def delayed_line(t, up="../../"):
     """The last closing price the SEC has published for the stock (fails-to-deliver data, weeks behind), or ""."""
     D = EXTRA.get("delayed") or {}; x = (D.get("v") or {}).get(t)
-    if not x: return ""
+    if not x:
+        rc = ((EXTRA.get("recent") or {}).get("v") or {}).get(t)
+        return recent_line(rc, up) if rc else ""
+    rc = ((EXTRA.get("recent") or {}).get("v") or {}).get(t)
+    if rc and rc[1] > x[1]: return recent_line(rc, up)
     px, d, m1, m3, m12, cap = x
     when = datetime.fromisoformat(d).strftime("%b %-d, %Y")
     moves = " · ".join(f"{lab} {pct(v, 1)}" for lab, v in (("1 month", m1), ("3 months", m3), ("12 months", m12)) if v is not None)
@@ -836,11 +854,12 @@ def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False, wide=N
 {f'<section class="proxs">{cycle_section(t, r["s"])}</section>' if cycle_fit(r["s"]) is not None else ""}
 <div class="cols"><section><h2>Company checks <span class="mut" style="font-weight:400;font-size:13px">from SEC filings{(', fiscal year ended ' + fy.strftime('%b %Y')) if fy else ''}{source_link(t, r.get('fy'))}</span></h2>
 <ul class="list">{''.join(comp) or '<li class="mut">No filing data yet.</li>'}{f'<li class="mut">Not enough data for: {e(", ".join(missing))}.</li>' if missing and comp else ''}</ul>
-</section><section>{'' if r.get('px') is None else ''}<h2>Chart checks <span class="mut" style="font-weight:400;font-size:13px">{f'{chk} of 14 pass, {signed(chart_pts)} points' if chk is not None else ('not enough price history' if r.get('px') is not None else 'paused')}</span></h2>{'' if r.get('px') is not None else '<p class="mut" style="margin:0">The valuation check and the 14 chart checks need daily prices, and no source of them is free to republish, so they are left out of the score for now. <a href="../../methodology#prices">Why</a>.</p>'}
+</section><section>{'' if r.get('px') is None else ''}<h2>Chart checks <span class="mut" style="font-weight:400;font-size:13px">{f'{chk} of 14 pass, {signed(chart_pts)} points' if chk is not None else ('not enough price history' if r.get('px') is not None else 'paused')}</span></h2>{'' if r.get('px') is not None else '<p class="mut" style="margin:0">The valuation check and the 14 chart checks need about a year of prices, so they are left out of the score for now. <a href="../../methodology#prices">Why</a>.</p>'}
 {('<ul class="list checks">' + "".join(f'<li><span class="up" aria-label="passes">✓</span><span>{e(c)}</span></li>' for c in passed_names) + "".join(f'<li><span class="dn" aria-label="fails">✗</span><span>{e(c)}</span></li>' for c in failed_names) + '</ul>') if chk is not None else ''}
 </section></div><div class="cols"><section>{valuation_section(t) if r.get("px") is not None else ""}{f'<h2>Rating history</h2><ul class="list">{hist}</ul>' if hist else ''}</section><section>{f'<h2>Also worth knowing</h2><ul class="list">{"".join(extra)}</ul>' if extra else ''}</section></div>
 {EXTRA["seo"].stock_extras(dict(r, _ev=events), url) if EXTRA.get("seo") else ""}
 <p class="mut" style="margin-top:26px;font-size:13px">The Keel Score adds up six company checks from SEC filings. Ratings come from where the score falls among all US-listed stocks each day. <a href="../../app#how">How the score works</a>.</p>
+{px_note(t)}
 </main>
 {chrome.footer("../../")}
 </body></html>"""
@@ -1094,7 +1113,7 @@ def main():
     wide = load("logos/wide.json", {}) or {}
     EXTRA.update(div=load("dividends.json"), funds=load("funds.json"), shorts=load("shorts.json"), outlook=load("outlook.json"), stats=load("stats.json"), prox=load("prox.json"), flags=load("redflags.json"), lenses=load("lenses.json"), isig=load("insider_sig.json"))
     EXTRA.update(fc=load("forecast.json"), cf=load("corpfin.json"))
-    EXTRA.update(delayed=load("delayed.json"), credit=load("credit.json"), parthist=load("parthist.json"), compass=load("compass.json"), fp=load("fingerprint.json"), sur=load("surprise.json"))
+    EXTRA.update(delayed=load("delayed.json"), recent=load("recent.json"), credit=load("credit.json"), parthist=load("parthist.json"), compass=load("compass.json"), fp=load("fingerprint.json"), sur=load("surprise.json"))
     import seo_pages
     write("stocks/page.css", CSS + seo_pages.EXTRA_CSS)
     try:

@@ -28,12 +28,12 @@ ok(me["prices"]["founding"] is None, "after cancelling, the founding price is no
 c, j = call(F, "/api/checkout", {"bill": "year"}); ok(c == 200 and last_price() == "price_y", "resubscribing yearly uses the regular price")
 _, N = client(); signin(N, "newcomer@example.com")
 c, me = call(N, "/api/me"); ok(me["prices"]["founding"] == 79, "another new member still gets the founding offer")
-# the offer's end date follows from the day Pro opened (recorded automatically), 90 days on
+# the offer has no end date until the owner sets founding_until
 import datetime
 c, st = call(N, "/api/status"); f = st.get("founding") or {}
 t = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-5))).date()
-ok(f.get("open") and f.get("until") == str(t + datetime.timedelta(days=90)), f"status shows the offer open until opening day + 90 {f}")
-# after the last day: config override to yesterday stands in for day 91
+ok(f.get("open") and f.get("until") is None, f"status shows the offer open with no end date {f}")
+# after the last day: config override to yesterday ends the offer
 cfgp = "/tmp/keelpriv/config.php"; src = open(cfgp).read()
 open(cfgp, "w").write(src.replace("'pro_open' => true,", "'pro_open' => true, 'founding_until' => '" + str(t - datetime.timedelta(days=1)) + "',"))
 time.sleep(3)   # PHP may cache the config file for a couple of seconds

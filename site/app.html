@@ -27,6 +27,18 @@
  --h-ctl:40px;--h-cta:44px;--h-chip:26px;--h-tag:24px;--r-ctl:10px;--r-card:14px;--r-tile:9px}
 @media (pointer:coarse){:root{--h-ctl:44px}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{--stand:light-dark(#bcc5d6,#3d4c6d);--c1:light-dark(#b7862b,#c08a26);--c2:light-dark(#2f62c9,#5b8def);--c3:light-dark(#b02e74,#d0508f)}
+/* where it stands: charts of one stock against the rest */
+.stand{padding:14px 16px}.stand h4{margin:0 0 10px;font-size:14px;font-weight:600}.stand h4 small{font-weight:400;color:var(--mut);font-size:12.5px}.stand svg{display:block;width:100%;height:auto}
+.standg{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:12px}
+.strow{display:grid;grid-template-columns:112px minmax(0,1fr) 40px;gap:12px;align-items:center;min-height:30px;font-size:13.5px;color:var(--soft);border-radius:6px}.strow b{text-align:right;color:var(--ink)}
+.strk{position:relative;height:6px;border-radius:3px;background:var(--card2);margin:0 5px}
+.stfill{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--stand)}
+.stdot{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--brand);border:2px solid var(--card);box-sizing:border-box}
+.stmed{position:absolute;top:-5px;width:2px;height:16px;margin-left:-1px;background:var(--mut);border-radius:1px}
+.stkey{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;margin:10px 0 0}.stkey i{position:static;margin:0;flex:none}.stkey .stmed{margin-left:10px}
+.ktip{position:fixed;z-index:200;max-width:min(300px,calc(100vw - 16px));padding:7px 10px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:12.5px;line-height:1.4;pointer-events:none}
+[data-tip] rect{cursor:default}.stand g[data-tip]:hover path{opacity:.8}.rx line{opacity:0}.rx:hover line{opacity:.7}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3,h4{margin:0;font-weight:600;line-height:1.15;text-wrap:balance}p,li,dd{overflow-wrap:break-word}a{text-decoration:none}a:not([class]):hover{color:var(--ink)}p,li,dd,td,figcaption,small,label,.mut,.empty,.t2,.note{text-wrap:balance}
@@ -626,6 +638,54 @@ function waterfall(s, big){
   return `<div class="wf" aria-label="What drives the score">${rows}</div>`;
 }
 
+// ===================== where it stands: one stock against the market, its industry and five ways of scoring =====================
+// One model read five ways. The published Keel Score is always the balanced one; the others re-weight the same checks.
+const STYLES=[["Balanced",null,"The published Keel Score: every check counts once"],["Growth",{growth:2,profit:1,health:.75},"Earnings and sales growth count double"],["Quality",{growth:1,profit:2,health:1.75},"Profit and cash count double, health nearly so"],["Safety",{growth:.25,profit:1,health:2.5},"Low debt and few new shares come first"],["Value",{value:2,growth:.75,profit:1,health:1.25},"Adds the price against last year's earnings, counted double"]];
+// price to last year's earnings: only where price and earnings are per the same share (US filers with one share class)
+function peOf(s){ const x=dly(s.t), eps=s.f[0]?.[1]; if(!x||!x[5]||!isRecent(s.t)||eps==null||(s.ccy&&s.ccy!=="USD")) return null; return eps>0?x[0]/eps:-1; }
+const pePts = pe => pe==null?null:pe<0?-2:pe<=15?3:pe<=25?2:pe<=35?1:pe<=60?0:-2;   // the published valuation rule
+const MEAS=[["Earnings growth",s=>{ const f=s.f[0]; return f&&f[2]?(f[1]-f[2])/Math.abs(f[2]):null; }],["Sales growth",s=>s.f[1]?s.f[1][1]:null],["Profit margin",s=>s.f[2]?s.f[2][1]:null],["Cash generation",s=>s.f[3]?s.f[3][1]:null],
+  ["Low debt",s=>{ const f=s.f[4]; return !f?null:f[1]==null?1e9:f[1]<0?-1e9:-f[1]; }],["Few new shares",s=>s.f[6]?-s.f[6][1]:null],["Low P/E",s=>{ const p=peOf(s); return p==null?null:p<0?-1e9:-p; }]];
+let STAND=null;
+function standData(){
+  const key=(D.asOf||"")+(DLY?.asOf||"")+(DLY?.src||""); if(STAND?.key===key) return STAND;
+  const all=MEAS.map(([,f])=>STOCKS.map(f).filter(v=>v!=null&&isFinite(v)).sort((a,b)=>a-b));
+  const sty=STYLES.map(([n,w])=>{ const m={}; for(const s of STOCKS){ let v=s.score; if(w){ const g=groupPts(s); if(w.value){ const p=pePts(peOf(s)); if(p==null) continue; g.value=p; }
+      v=Object.entries(w).reduce((a,[k,x])=>a+x*(g[k]||0),0); } m[s.t]=v; } return {m,sorted:Object.values(m).sort((a,b)=>a-b)}; });
+  const hist={}; for(const s of STOCKS) hist[s.score]=(hist[s.score]||0)+1;
+  return STAND={key,all,sty,hist};
+}
+const beats=(arr,v)=>{ let lo=0,hi=arr.length; while(lo<hi){ const m=lo+hi>>1; arr[m]<v?lo=m+1:hi=m; } return arr.length?Math.floor(lo/arr.length*100):null; };
+const median=a=>{ a=[...a].sort((x,y)=>x-y); return a.length?a[a.length>>1]:null; };
+function standing(s){
+  const S=standData(), mates=STOCKS.filter(x=>x.i&&x.i===s.i), peer=mates.length>=8?mates:STOCKS.filter(x=>x.s===s.s), pn=mates.length>=8?s.i:s.s;
+  // 1. every stock's score, this one's column picked out
+  const lo=Math.min(...Object.keys(S.hist).map(Number)), hi=Math.max(...Object.keys(S.hist).map(Number)), top=Math.max(...Object.values(S.hist)), W0=640,H0=132,bw=W0/(hi-lo+1), base=H0-20;
+  const cols=[]; for(let v=lo;v<=hi;v++){ const n=S.hist[v]||0, h=n?Math.max(2,n/top*(base-22)):0, x=(v-lo)*bw, w=Math.min(24,bw-2), me=v===s.score, r=(D.labels.find(([,m])=>v>=m)||["Rough"])[0];
+    cols.push(`<g data-tip="Score ${fmtScore(v)}, ${r}: ${fmt(n)} stock${n===1?"":"s"}"><rect x="${x.toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${base}" fill="transparent"/>${n?`<path d="M${(x+(bw-w)/2).toFixed(1)},${base}v${(-h+Math.min(4,h)).toFixed(1)}q0,${-Math.min(4,h)} ${Math.min(4,w/2)},${-Math.min(4,h)}h${(w-2*Math.min(4,w/2)).toFixed(1)}q${Math.min(4,w/2)},0 ${Math.min(4,w/2)},${Math.min(4,h)}v${(h-Math.min(4,h)).toFixed(1)}z" fill="${me?"var(--brand)":"var(--stand)"}"/>`:""}${me?`<text x="${Math.max(24,Math.min(W0-24,x+bw/2)).toFixed(1)}" y="${(base-h-7).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">${esc(s.t)}</text>`:""}</g>`); }
+  const ticks=[-15,-10,-5,0,5,10,15].filter(v=>v>=lo&&v<=hi).map(v=>`<text x="${((v-lo+.5)*bw).toFixed(1)}" y="${H0-4}" text-anchor="middle" font-size="12" fill="var(--mut)">${fmtScore(v)}</text>`).join("");
+  // 2. each measure: share of all stocks it beats, with the industry's middle stock marked
+  const rows=MEAS.map(([n,f],i)=>{ const v=f(s); if(v==null||!isFinite(v)) return ""; const p=beats(S.all[i],v), m=median(peer.map(f).filter(x=>x!=null&&isFinite(x))), q=m==null?null:beats(S.all[i],m);
+    return `<div class="strow" data-tip="${esc(`${n}: better than ${p}% of stocks${q!=null?`; the middle ${pn} stock beats ${q}%`:""}`)}" tabindex="0"><span>${n}${i===6?FN:""}</span><div class="strk"><i class="stfill" style="width:${p}%"></i>${q!=null?`<i class="stmed" style="left:${q}%"></i>`:""}<i class="stdot" style="left:${p}%"></i></div><b class="num">${p}%</b></div>`; }).join("");
+  // 3. the same checks under five weightings
+  const sty=STYLES.map(([n,,h],i)=>{ const o=S.sty[i], v=o.m[s.t]; if(v==null) return ""; const p=beats(o.sorted,v);
+    return `<div class="strow" data-tip="${esc(`${n}. ${h}. Ranks above ${p}% of ${i===4?`the ${fmt(o.sorted.length)} stocks with a P/E`:"stocks"}.`)}" tabindex="0"><span>${n}${i===4?FN:""}</span><div class="strk"><i class="stfill" style="width:${p}%"></i><i class="stdot" style="left:${p}%"></i></div><b class="num">${p}%</b></div>`; });
+  const sv=STYLES.map(([n],i)=>[n,S.sty[i].m[s.t]==null?null:beats(S.sty[i].sorted,S.sty[i].m[s.t])]).slice(1).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]);
+  const spread=sv.length>1&&sv[0][1]-sv.at(-1)[1]>=10;
+  return `<div class="dsec" id="dstand"><h3>Where it stands <small>against ${fmt(STOCKS.length)} stocks</small></h3>
+   <div class="box stand"><h4>Every stock's Keel Score</h4><svg viewBox="0 0 ${W0} ${H0}" role="img" aria-label="${esc(`${s.t} scores ${fmtScore(s.score)}. Scores run from ${fmtScore(lo)} to ${fmtScore(hi)}.`)}">${cols.join("")}<line x1="0" x2="${W0}" y1="${base}" y2="${base}" stroke="var(--line2)"/>${ticks}</svg></div>
+   <div class="standg"><div class="box stand"><h4>Check by check <small>share of stocks it beats</small></h4>${rows}<p class="mut stkey"><i class="stdot"></i> ${esc(s.t)} <i class="stmed"></i> middle stock in its ${mates.length>=8?"industry":"sector"}</p></div>
+   <div class="box stand"><h4>One model, five ways <small>share of stocks it ranks above</small></h4>${sty.join("")}<p class="mut" style="font-size:12.5px;margin:10px 0 0">${spread?`Strongest read as <b>${sv[0][0]}</b>, weakest as <b>${sv.at(-1)[0]}</b>. `:"It reads much the same every way. "}Balanced is the published score; the others weight the same checks differently.</p></div></div></div>`;
+}
+// one small tooltip for every chart mark that carries data-tip (hover, touch and keyboard)
+{ let tip=null; const show=(el,x,y)=>{ tip||=document.body.appendChild(Object.assign(document.createElement("div"),{className:"ktip",role:"status"})); tip.textContent=el.dataset.tip; tip.hidden=false;
+    const w=tip.offsetWidth,h=tip.offsetHeight; tip.style.left=Math.max(8,Math.min(innerWidth-w-8,x-w/2))+"px"; tip.style.top=(y-h-14<8?y+18:y-h-14)+"px"; };
+  const hide=()=>{ if(tip) tip.hidden=true; };
+  document.addEventListener("pointermove",e=>{ const el=e.target.closest?.("[data-tip]"); el?show(el,e.clientX,e.clientY):hide(); },{passive:true});
+  document.addEventListener("focusin",e=>{ const el=e.target.closest?.("[data-tip]"); if(!el||!el.matches(":focus-visible")) return hide(); const r=el.getBoundingClientRect(); show(el,r.left+r.width/2,r.top); });
+  document.addEventListener("scroll",hide,{capture:true,passive:true});
+  document.addEventListener("click",e=>{ if(e.target.closest?.("[data-pxnote]")){ e.preventDefault(); $("pxnote")?.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"}); } }); }
+
 // ===================== data =====================
 function mk(row){ const s={}; D.fields.forEach((k,i)=>s[k]=row[i]); s.name=short(s.n); s.parts=partsOf(s); return s; }
 function partsOf(s){ return s.f.map((x,i)=>x?{i,rule:RULES[i],p:x[0],a:x[1],b:x[2],m:x[3]}:null).filter(Boolean); }
@@ -727,7 +787,7 @@ function renderFiled(){
   const soon=STOCKS.filter(s=>s.e&&s.e[0]>=t0&&s.e[0]<=t1).sort((a,b)=>(b.cap||0)-(a.cap||0));
   $("wx").innerHTML = `<div class="top free">
     <div class="mood"><div><span class="lab">Public data only</span><strong>Rated from SEC filings</strong>
-      <p>Every score comes from companies' own reports to the SEC. ${DLY?.src==="mine"?`The prices here are your own, from your Massive account (closes of ${new Date(DLY.asOf+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})}), and stay in this browser. <a href="#myprices">Settings</a>`:`No source of daily stock prices is free to republish, so the prices shown are the SEC's delayed closes${DLY?.asOf?` (latest ${new Date(DLY.asOf+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})})`:""}. <a href="#myprices">See fresher ones with your own free&nbsp;data</a>&nbsp;·&nbsp;<a href="methodology#prices">Why</a>`}</p></div></div>
+      <p>Every score comes from companies' own reports to the SEC. ${DLY?.src==="mine"?`The prices here are your own, from your Massive account (closes of ${new Date(DLY.asOf+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})}), and stay in this browser. <a href="#myprices">Settings</a>`:DLY?.src==="recent"?`Prices are from the last trading day, ${new Date(DLY.asOf+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})}, and aren't part of the score. <a href="methodology#prices">About the prices</a>`:`The prices shown are the SEC's delayed closes${DLY?.asOf?` (latest ${new Date(DLY.asOf+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})})`:""}. <a href="#myprices">See fresher ones with your own free&nbsp;data</a>&nbsp;·&nbsp;<a href="methodology#prices">Why</a>`}</p></div></div>
     <div class="mkt ${ses.k}" id="mktbox"><b>${ses.a}</b><span class="mut">${ses.b}</span></div></div>
    <div class="stats s4">
     <div><span class="lab">Insider buying, 7 days</span><span class="v num">${insWeek}</span><span class="mut" style="font-size:12px">companies</span></div>
@@ -912,10 +972,11 @@ async function openStock(t){
      <nav class="dtabs" aria-label="Sections">${[["top","Score"],["lens","Lenses"],...(PRICES?[["dstyle","Risk"],["dval","Valuation"]]:[]),["dhist","History"],["dfunds","Ownership"]].map(([k,l])=>`<button data-dtab="${k}">${l}</button>`).join("")}</nav></div>
    <div style="display:flex;gap:18px;align-items:center;margin-top:18px;flex-wrap:wrap">${ring(s,96)}<div style="flex:1;min-width:200px"><span class="rt lg ${RCLS[r]}">${r}</span>
      <p style="margin:6px 0 0;color:var(--soft)">Ranks <b>${tieOf(s)}${ord(rankOf(s))}</b> of ${fmt(STOCKS.length)}${s.irk&&s.i?` and <b>${itie(s)}${ord(s.irk[0])}</b> of ${s.irk[1]} in ${esc(s.i)}`:""}${custom()?" under your weights":""}.</p>
-     ${PRICES?`<p style="margin:4px 0 0"><b class="num" style="font-size:22px" data-px="${esc(s.t)}">${usd(s.px)}</b> ${chgSpan(s.chg)}</p>`:`<p style="margin:4px 0 0"><b class="num" style="font-size:22px">${capf(s.cap)}</b> <span class="mut">annual sales</span></p>${dlyLine(s.t)}`}
+     ${PRICES?`<p style="margin:4px 0 0"><b class="num" style="font-size:22px" data-px="${esc(s.t)}">${usd(s.px)}</b> ${chgSpan(s.chg)}</p>`:`${isRecent(s.t)?dlyLine(s.t)+`<p class="mut" style="margin:2px 0 0;font-size:13px">${capf(s.cap)} annual sales</p>`:`<p style="margin:4px 0 0"><b class="num" style="font-size:22px">${capf(s.cap)}</b> <span class="mut">annual sales</span></p>${dlyLine(s.t)}`}`}
      ${STANDALONE?`<p style="margin:8px 0 0;font-size:13px"><a href="stocks/${encodeURIComponent(s.t)}/" style="color:var(--brand-ink);font-weight:600">${esc(s.t)}'s page</a> <span class="mut">· shareable, with rating alerts</span></p>`:""}</div></div>
    <p class="kread" id="dread"><b>The Keel Read</b><span>${esc(keelRead(s,null))}</span></p>
    <div class="dsec"><h3>What drives the score</h3><div class="box" style="padding:12px 14px">${waterfall(s,true)}</div></div>
+   ${standing(s)}
    <div class="dsec" id="dprox"></div>
    <div class="dsec" id="dflags"></div>
    <div class="dsec" id="dlens"></div>
@@ -946,7 +1007,7 @@ async function openStock(t){
      <div><span>Volume vs normal</span><b class="num">${s.volx!=null?s.volx+"×":"–"}</b></div><div><span>Dividend yield</span><b class="num">${dy(s)!=null?dy(s).toFixed(2)+"%":"None"}</b></div><div><span>Years of dividend raises</span><b class="num">${DIV?.v?.[t]?(DIV.v[t][2]>=10?"10+":DIV.v[t][2]):"–"}</b></div>
      <div><span>Next earnings</span><b>${s.e?new Date(s.e[0]+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})+(s.e[1]?", "+s.e[1]:"")+(s.e[2]?" (est.)":""):"Not known"}</b></div></div></div>
    ${alertBox(s)}<div class="dsec"><h3>Share this stock</h3>${STANDALONE&&window.keelShareRow?`<div style="margin-bottom:10px">${window.keelShareRow(new URL("stocks/"+encodeURIComponent(t)+"/",location.href).href, `${t}: Keel Score ${fmtScore(s.score)}, rated ${rating(s)}. Every point shown:`)}</div>`:""}<div class="share" id="share"><button class="btn2" data-shareimg="${esc(t)}">Make a share image</button></div></div>
-   <p class="dl" style="margin-top:18px"><a href="https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${encodeURIComponent(t)}" target="_blank" rel="noopener">SEC filings ›</a>&nbsp;· <a href="https://www.nasdaq.com/market-activity/stocks/${encodeURIComponent(t.toLowerCase())}" target="_blank" rel="noopener">Quote on Nasdaq ›</a></p>`;
+   <p class="dl" style="margin-top:18px"><a href="https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${encodeURIComponent(t)}" target="_blank" rel="noopener">SEC filings ›</a>&nbsp;· <a href="https://www.nasdaq.com/market-activity/stocks/${encodeURIComponent(t.toLowerCase())}" target="_blank" rel="noopener">Quote on Nasdaq ›</a></p>${isRecent(t)?pxNote():""}`;
   showDrawer();
   // this stock's own history file (a few KB); the all-stocks file only as a fallback (preview frames)
   const own = STANDALONE ? await getJSON("stocks/"+encodeURIComponent(t)+"/score.json") : null;
@@ -1396,12 +1457,48 @@ function renderEconomy(){
 }
 
 // ===================== Track record =====================
+// Measured from the frozen daily record (recentpx.py results()): every rating's return after it was published, next to the S&P 500
+let RESULTS;
+async function renderResultsRecord(){
+  if(RESULTS===undefined) RESULTS=await getJSON("results.json",true); if((location.hash||"").split("?")[0]!=="#record") return;
+  const R=RESULTS, ser=R?.series||[], n=ser.length-1, last=ser.at(-1), ix=Object.fromEntries((R?.groups||[]).map((g,i)=>[g,i+1])), top=TRACK?.topNow||[];
+  const day=d=>new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}), pp=v=>`${v>=0?"+":"−"}${Math.abs(v).toFixed(1)}`;
+  const list=`<section class="box sec"><h2>Today's top 10% <small>the highest-scored stocks this morning, not a recommendation</small></h2><ul class="list">${top.map(t=>stockLine(t)).join("")||`<li class="empty">Appears after the next morning update.</li>`}</ul></section>`;
+  const intro=x=>`<div class="intro"><div><h1 class="serif">Does the score work? The record, in public.</h1><p>${x}</p></div></div>`;
+  if(n<1){ $("view").innerHTML=intro(`Every morning's ratings are frozen in the <a href="record/">public record</a> before the open. Results against the S&amp;P 500 appear here once prices for two sessions are in.`)+list; return; }
+  const spy=last[ix.spy], gap=last[ix.top]-spy, early=n<120;
+  const stat=(l,v,c="")=>`<div class="box" style="padding:14px 16px"><span class="lab">${l}</span><div class="serif num" style="font-size:36px;line-height:1.15">${v}</div>${c?`<span class="mut" style="font-size:12.5px">${c}</span>`:""}</div>`;
+  $("view").innerHTML=intro(`Each morning's ratings are frozen before the open, then measured from that day's close, a price anyone could have traded at. Good or bad, the result goes here.`)+`
+   ${early?`<p class="callout" style="margin:0 0 14px;padding:12px 16px;border:1px solid var(--line2);border-radius:12px;background:var(--card)"><b>Too early to judge.</b> ${n} session${n===1?" is":"s are"} mostly luck. A fair reading needs at least a year.</p>`:""}
+   <div class="recstats" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px">${stat("Top 10% by Keel Score",pct(last[ix.top],1),"Flagship and Steady")}${stat("S&P 500 (SPY)",pct(spy,1))}${stat("Difference",pp(gap),"percentage points")}${stat("Sessions",fmt(n),`${day(R.start)} to ${day(R.asOf)}`)}</div>
+   <style>@media(max-width:800px){.recstats{grid-template-columns:repeat(2,minmax(0,1fr))!important}}</style>
+   <div class="grid2"><section class="box sec"><h2><span>Return by rating${FN}</span> <small>higher ratings should do better</small></h2>${resBars(R,ix)}</section>
+    <section class="box sec"><h2><span>Growth since the start${FN}</span></h2>${resLines(R,ix)}</section></div>
+   <section class="box sec" style="margin-top:14px"><h2>The numbers</h2><div class="tbl"><table class="gr"><thead><tr><th>Group</th><th class="num">Stocks</th><th class="num">Return</th><th class="num">vs S&amp;P 500</th></tr></thead><tbody>${R.groups.map(g=>`<tr><td><b>${{top:"Top 10% (Flagship and Steady)",all:"All rated stocks",spy:"S&P 500 (SPY)"}[g]?.replace("&","&amp;")||g}</b></td><td class="num mut">${g==="spy"?"–":fmt(R.n[g]||0)}</td><td class="num">${pct(last[ix[g]],2)}</td><td class="num">${g==="spy"?"–":pp(last[ix[g]]-spy)}</td></tr>`).join("")}</tbody></table></div></section>
+   <div class="grid2" style="margin-top:14px">${list}<section class="box sec"><h2>The rules</h2><ul class="list" style="font-size:14px;color:var(--soft)"><li>Lists come only from the <a href="record/">public record</a>, fingerprinted each morning, so none can be changed afterwards. Prices for Dec 18 to 24 were added on Dec 28, 2026, to lists published on those days.</li><li>Each list is held from the close of the day it was published to the next close, then replaced by the next one.</li><li>Every stock counts equally. No trading costs, taxes or dividends, for Keel's lists and the S&amp;P 500 alike.</li><li>A stock that didn't trade keeps its last price. Moves that match a stock split are adjusted.</li><li>Past results don't promise future ones. This is a public experiment, not investment advice.</li></ul></section></div>${pxNote()}`;
+}
+function resBars(R,ix){
+  const last=R.series.at(-1), v=RATINGS.map(r=>last[ix[r]]), spy=last[ix.spy], lo=Math.min(0,spy,...v), hi=Math.max(0,spy,...v), W0=560,H0=270,T=26,B=H0-46, y=x=>T+(hi-x)/((hi-lo)||1)*(B-T), bw=(W0-20)/6, w=24;
+  const bar=(x,a,h,up)=>{ const r=Math.min(4,h); return up?`M${x},${a}v${-(h-r)}q0,${-r} ${r},${-r}h${w-2*r}q${r},0 ${r},${r}v${h-r}z`:`M${x},${a}v${h-r}q0,${r} ${r},${r}h${w-2*r}q${r},0 ${r},${-r}v${-(h-r)}z`; };
+  return `<svg viewBox="0 0 ${W0} ${H0}" style="width:100%;height:auto" role="img" aria-label="${esc(RATINGS.map((r,i)=>`${r} ${pct(v[i],1)}`).join(", ")+`; S&P 500 ${pct(spy,1)}`)}">
+   ${RATINGS.map((r,i)=>{ const cx=10+bw*(i+.5), h=Math.abs(y(v[i])-y(0)), up=v[i]>=0; return `<g data-tip="${r}: ${pct(v[i],2)}, ${v[i]>=spy?"+":"−"}${Math.abs(v[i]-spy).toFixed(2)} points against the S&amp;P 500 (${fmt(R.n[r]||0)} stocks)"><rect x="${cx-bw/2}" y="${T-20}" width="${bw}" height="${H0-T}" fill="transparent"/>${h>.5?`<path d="${bar(cx-w/2,y(0),h,up)}" fill="var(--brand)"/>`:""}<text x="${cx}" y="${up?y(v[i])-7:y(v[i])+17}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--ink)">${pct(v[i],1)}</text><text x="${cx}" y="${H0-8}" text-anchor="middle" font-size="13" fill="var(--soft)">${r}</text></g>`; }).join("")}
+   <line x1="0" x2="${W0}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line2)"/><line x1="0" x2="${W0}" y1="${y(spy)}" y2="${y(spy)}" stroke="var(--soft)" stroke-width="1.5" stroke-dasharray="6 4"/></svg>
+   <p class="mut" style="font-size:12.5px;margin:6px 0 0"><span style="display:inline-block;width:22px;border-top:1.5px dashed var(--soft);vertical-align:middle;margin-right:6px"></span>S&amp;P 500: ${pct(spy,1)}</p>`;
+}
+function resLines(R,ix){
+  const S=[["top","Top 10%","var(--c1)"],["spy","S&P 500","var(--c2)"],["Rough","Rough","var(--c3)"]], ser=R.series, n=ser.length, W0=560,H0=270,L=48,Rr=14,T=14,B=H0-30;
+  const all=S.flatMap(([k])=>ser.map(r=>r[ix[k]])), lo=Math.min(0,...all), hi=Math.max(0,...all), x=i=>L+i*(W0-L-Rr)/(n-1), y=v=>T+(hi-v)/((hi-lo)||1)*(B-T);
+  const d=t=>new Date(t+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"}), step=(W0-L-Rr)/(n-1), raw=(hi-lo)/4, mag=10**Math.floor(Math.log10(raw||1)), tk=[1,2,5,10].map(m=>m*mag).find(m=>m>=raw)||1;
+  const grid=[]; for(let v=Math.ceil(lo/tk)*tk;v<=hi+1e-9;v+=tk) grid.push(v);
+  return `<svg viewBox="0 0 ${W0} ${H0}" style="width:100%;height:auto" role="img" aria-label="${esc(S.map(([k,l])=>`${l} ${pct(ser.at(-1)[ix[k]],1)}`).join(", "))}">
+   ${grid.map(v=>`<line x1="${L}" x2="${W0-Rr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${pct(Math.abs(v)<1e-9?0:v,tk<1?1:0)}</text>`).join("")}
+   ${S.map(([k,,c])=>`<path d="${ser.map((r,i)=>`${i?"L":"M"}${x(i).toFixed(1)},${y(r[ix[k]]).toFixed(1)}`).join("")}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(n-1)}" cy="${y(ser.at(-1)[ix[k]])}" r="4.5" fill="${c}" stroke="var(--card)" stroke-width="2"/>`).join("")}
+   ${ser.map((r,i)=>`<g class="rx" data-tip="${esc(`${d(r[0])}: ${S.map(([k,l])=>`${l} ${pct(r[ix[k]],2)}`).join(" · ")}`)}"><rect x="${(x(i)-step/2).toFixed(1)}" y="0" width="${step.toFixed(1)}" height="${B}" fill="transparent"/><line x1="${x(i).toFixed(1)}" x2="${x(i).toFixed(1)}" y1="${T}" y2="${B}" stroke="var(--mut)"/></g>`).join("")}
+   <text x="${L}" y="${H0-8}" font-size="12" fill="var(--mut)">${d(ser[0][0])}</text><text x="${W0-Rr}" y="${H0-8}" font-size="12" fill="var(--mut)" text-anchor="end">${d(ser.at(-1)[0])}</text></svg>
+   <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--soft);margin-top:6px">${S.map(([k,l,c])=>`<span><i style="display:inline-block;width:16px;height:2px;background:${c};vertical-align:middle;margin-right:6px"></i>${esc(l)} <b class="num">${pct(ser.at(-1)[ix[k]],1)}</b></span>`).join("")}</div>`;
+}
 function renderRecord(){
-  if(!PRICES){ const top=(TRACK?.topNow||[]);
-    $("view").innerHTML=`<div class="intro"><div><h1 class="serif">The track record is paused.</h1>
-      <p>The record measures how the top and bottom 10% by Keel Score did afterwards, and that takes daily prices. Keel uses only data that is free to republish, and no source of daily US stock prices is today, so prices are off until Keel licenses them. Every morning's ratings are still frozen, fingerprinted and archived in the <a href="record/">public record</a>, so the test can be run on them later, from the day each rating was given.</p></div></div>
-     <section class="box sec"><h2>Today's top 10% <small>the highest-scored stocks this morning, not a recommendation</small></h2><ul class="list">${top.map(t=>stockLine(t)).join("")||`<li class="empty">Appears after the next morning update.</li>`}</ul></section>`;
-    return; }
+  if(!PRICES) return renderResultsRecord();
   const T=TRACK, ser=T?.series||[], start=T?.start;
   const startTxt = start?new Date(start+"T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}):"the first update";
   const last=ser.at(-1)||[null,0,0,0,0];
@@ -1581,18 +1678,34 @@ function mapColor(v){ const dark=document.documentElement.dataset.theme!=="light
   return `rgb(${rgb.join(",")})`; }
 const MAPBY = {chg:["Today","today",3],w1:["1 week","over the past week",6],m1:["1 month","over the past month",12],ytd:["Year to date","this year",30],score:["Keel rating","",0]};
 const MBY = () => (PRICES?MAPBY:MAPBY_DLY)[mapBy] || ["","",1];
-const MAPBY_DLY = {score:["Keel rating","",0],m1:["1 month","over a month",12],m3:["3 months","over 3 months",25],m12:["12 months","over 12 months",50]};
+const MAPBY_DLY = {score:["Keel rating","",0],m1:["1 month","over a month",12],m3:["3 months","over 3 months",25],m12:["12 months","over 12 months",50],d1:["1 day","on the last trading day",3]};
 const dly = t => DLY?.v?.[t] || null;
+// Recent prices (recentpx.py): the previous session's last trade, laid over the SEC's older closes stock by stock.
+// Entries become [price, date, 1m, 3m, 12m, market value, 1 day, 5 days]; stocks without one keep the SEC's close.
+let RCT=null;
+function withRecent(sec,rc){
+  if(!rc?.v||!rc.asOf) return sec; RCT=rc;
+  const v={...(sec?.v||{})}, n={...(sec?.n||{})};
+  for(const [t,x] of Object.entries(rc.v)){ if(v[t]&&v[t][1]>=x[1]) continue;
+    v[t]=[x[0],x[1],x[4],x[5],x[6],x[7],x[2],x[3]]; if(n[t]&&n[t][1]<=x[1]) delete n[t]; }
+  return {...(sec||{}), asOf:rc.asOf, src:"recent", v, n};
+}
+const isRecent = t => !!RCT&&DLY?.src==="recent"&&!!RCT.v[t]&&DLY.v[t]?.[1]===RCT.v[t][1];
+const FN = `<sup><a href="#pxnote" data-pxnote aria-label="About this price" style="text-decoration:none;color:var(--brand-ink);font-size:.7em">1</a></sup>`;
+// the credit the source's terms ask for, word for word, with its link: shown once, under whatever uses the prices
+const pxNote = () => RCT?`<p class="mut" id="pxnote" style="font-size:11.5px;line-height:1.5;margin:16px 0 0"><sup>1</sup> Last trade of the session on one US exchange, so it can differ slightly from the official close. Not part of the Keel Score. <a href="${esc(RCT.terms)}" target="_blank" rel="noopener" style="color:inherit">${esc(RCT.credit)}</a></p>`:"";
 const mapSize = s => PRICES ? s.cap : (dly(s.t)?.[5] || 0);
 function dlyLine(t){ const x=dly(t); if(!x) return "";
   const [px,d,m1,m3,m12,cap]=x, when=new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
   const nw=x=>`<span style="white-space:nowrap">${x}</span>`;
+  if(isRecent(t)){ const ch=[["1 day",x[6]],["5 days",x[7]],["1 month",m1],["3 months",m3],["12 months",m12]].filter(z=>z[1]!=null);
+    return `<p style="margin:6px 0 0"><b class="num" style="font-size:22px">${usd(px)}</b>${FN} <span class="mut" style="font-size:13px">${when}${cap?` · about ${capf(cap)} market value`:""}</span></p>${ch.length?`<p class="mut" style="margin:2px 0 0;font-size:13px">${ch.map(([l,v])=>nw(`${l} <span class="${v>=0?"up":"dn"}">${pct(v,1)}</span>`)).join(" · ")}</p>`:""}`; }
   const mv=[["1 month",m1],["3 months",m3],["12 months",m12]].filter(z=>z[1]!=null).map(([l,v])=>nw(`${l} <span class="${v>=0?"up":"dn"}">${pct(v,1)}</span>`)).join(" · ");
   // the newest price in an insider's SEC filing, when it is newer than the SEC's close (secprices.py newest_trades)
   const n=DLY.n?.[t], nch=n?(n[0]/px-1)*100:0;
   const newer=n?`<p class="mut" style="margin:4px 0 0;font-size:13px">${nw(`<b class="num" style="color:var(--soft);font-size:15px;font-weight:600">${usd(n[0])}</b> insider trade, ${new Date(n[1]+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}`)} · ${nw(`<span class="${nch>=0?"up":"dn"}">${pct(nch,1)}</span> from the close below`)} · ${nw(`<a href="methodology#insiderpx">what this is</a>`)}</p>`:"";
   return newer+`<p class="mut" style="margin:4px 0 0;font-size:13px">${nw(`<b class="num" style="color:var(--soft);font-size:15px;font-weight:600">${usd(px)}</b> ${DLY.src==="mine"?"close":"SEC close"}, ${when}`)}${mv?" · "+mv:""}${cap?` · ${nw(`about ${capf(cap)} market value`)}`:""} · ${DLY.src==="mine"?nw(`<a href="#myprices">your own Massive data</a>`):`${nw(`<a href="methodology#delayed">delayed SEC data</a>`)} · ${nw(`<a href="#myprices">see fresher prices</a>`)}`}</p>`; }
-const mapVal = s => !PRICES ? (mapBy==="m1"?dly(s.t)?.[2]:mapBy==="m3"?dly(s.t)?.[3]:mapBy==="m12"?dly(s.t)?.[4]:null) : mapBy==="chg"?s.chg:mapBy==="w1"?s.per?.[0]:mapBy==="m1"?s.per?.[1]:mapBy==="ytd"?s.per?.[2]:null;
+const mapVal = s => !PRICES ? (mapBy==="m1"?dly(s.t)?.[2]:mapBy==="m3"?dly(s.t)?.[3]:mapBy==="m12"?dly(s.t)?.[4]:mapBy==="d1"?dly(s.t)?.[6]:null) : mapBy==="chg"?s.chg:mapBy==="w1"?s.per?.[0]:mapBy==="m1"?s.per?.[1]:mapBy==="ytd"?s.per?.[2]:null;
 // Your own prices. Keel can't republish daily prices for free, but a reader may connect their own free Massive account
 // (massive.com, Stocks Basic). Their browser asks Massive for end-of-day closes and keeps them in this browser only:
 // the key and the prices are never sent to Keel, never synced to their account and never shown to anyone else.
@@ -1663,7 +1776,7 @@ function myPxDraw(){ const b=$("mpxstat"); if(!b) return; const mine=DLY?.src===
 }
 function renderMyPrices(){
   const key=store.get("mkey",""), mine=DLY?.src==="mine";
-  $("view").innerHTML=`<div class="intro"><div><h1 class="serif">Your own prices</h1><p>Keel can't republish daily stock prices for free. You can still see them here with your own free data account: your browser fetches last night's closes from Massive and keeps them on this device. Keel never receives your key or the prices.</p></div></div>
+  $("view").innerHTML=`<div class="intro"><div><h1 class="serif">Your own prices</h1><p>Keel shows each stock's price at the end of the previous trading day. You can use your own instead with your own free data account: your browser fetches last night's closes from Massive and keeps them on this device. Keel never receives your key or the prices.</p></div></div>
    <div class="acct-grid">
     <section class="box asec" style="grid-column:1/-1"><h2>${key?"Your Massive account":"Connect your free Massive account"}</h2>
      ${key?`<p>Your key ending in <b class="num">${esc(key.slice(-4))}</b> is saved in this browser only.</p>`:`<ol style="margin:8px 0 14px 20px;line-height:1.7">
@@ -1919,10 +2032,10 @@ document.addEventListener("click",async e=>{
     const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([L.map(r=>r.join(",")).join("\n")],{type:"text/csv"})); a.download=`keel-hypothetical-${(sc.n||"scenario").replace(/[^A-Za-z0-9]+/g,"-").toLowerCase()}.csv`; a.click(); }
 });
 function renderMap(){ const MB=PRICES?MAPBY:MAPBY_DLY; if(!MB[mapBy]) mapBy=PRICES?"chg":"score";
-  $("view").innerHTML = `<div class="intro"><div><h1 class="serif">Market map</h1><p>${PRICES?"The 500 largest US-listed stocks by sector, sized by market value":`The 500 largest US-listed stocks by sector, sized by market value at ${DLY?.src==="mine"?`the closes of ${new Date(DLY.asOf+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})} from <a href="#myprices">your own Massive account</a>, with share counts from SEC filings`:`the SEC's latest published closes (${DLY?.asOf?new Date(DLY.asOf+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"}):""}, <a href="methodology#delayed">delayed</a>; <a href="#myprices">see fresher ones</a>)`}. Foreign companies are left out: their US shares often stand for several of their own`}. Tap a sector to zoom in, then any box to open the stock.</p></div>
+  $("view").innerHTML = `<div class="intro"><div><h1 class="serif">Market map</h1><p>${PRICES?"The 500 largest US-listed stocks by sector, sized by market value":`The 500 largest US-listed stocks by sector, sized by market value at ${DLY?.src==="mine"?`the closes of ${new Date(DLY.asOf+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})} from <a href="#myprices">your own Massive account</a>, with share counts from SEC filings`:DLY?.src==="recent"?`prices from ${new Date(DLY.asOf+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})}`:`the SEC's latest published closes (${DLY?.asOf?new Date(DLY.asOf+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"}):""}, <a href="methodology#delayed">delayed</a>; <a href="#myprices">see fresher ones</a>)`}. Foreign companies are left out: their US shares often stand for several of their own`}. Tap a sector to zoom in, then any box to open the stock.</p></div>
    <div class="tog" role="group" aria-label="Color by">${Object.entries(MB).map(([k,v])=>`<button data-mapby="${k}" aria-pressed="${mapBy===k}">${v[0]}</button>`).join("")}</div></div>
    <div class="box" style="padding:8px"><div id="mapbar" class="mapbar"></div><div id="map" style="position:relative;height:min(72vh,760px);min-height:420px"></div></div>
-   <p class="mut" style="font-size:12px;margin-top:8px">${mapBy==="score"?"Colored by Keel rating: Flagship in brass, then darker for each step down, with Choppy and Rough in coral.":`Coral to green: −${MB[mapBy][2]}% to +${MB[mapBy][2]}% ${MB[mapBy][1]}${PRICES?"":", to the SEC's latest close"}.`}</p>`;
+   <p class="mut" style="font-size:12px;margin-top:8px">${mapBy==="score"?"Colored by Keel rating: Flagship in brass, then darker for each step down, with Choppy and Rough in coral.":`Coral to green: −${MB[mapBy][2]}% to +${MB[mapBy][2]}% ${MB[mapBy][1]}${PRICES?"":DLY?.src==="recent"?`, to ${new Date(DLY.asOf+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"})}`:", to the SEC's latest close"}.`}</p>${pxNote()}`;
   drawMap();
 }
 // cap-weighted value of a group of stocks (map size: market value; without live prices, the SEC's delayed close × shares), for the sector tiles and the zoom bar
@@ -2180,7 +2293,7 @@ function renderAccount(){
    <div class="acct-grid">
     ${FREE&&!paid?`<section class="box asec"><h2>Plan <span class="rt" style="margin-left:6px">Free</span></h2><p>Keel is free right now: every feature works with your account, and nothing is ever charged. <a href="pricing">Why it's free</a>.</p>${adminBtn?`<div class="abtns">${adminBtn}</div>`:""}</section>`:`<section class="box asec"><h2>Plan <span class="rt ${pro?"r-flag":""}" style="margin-left:6px">${pro?"Pro":"Free"}</span></h2><p>${planLine}</p>
       <div class="abtns">${M.billing?planBtns+(paid?"":`<p class="mut" style="font-size:13px;margin:4px 0 0;flex-basis:100%">Subscriptions renew automatically at the price shown, plus any applicable tax, until you cancel. Cancel anytime online in Manage billing; Pro runs to the end of the period you paid for. <a href="terms">Terms</a></p>`):(M.waiting?`<span class="mut">Keel Pro is coming soon. You're on the list: one email the day it opens, with the founding price.</span>`:`<button class="btnp" data-acct="prowait">Tell me when Pro opens</button><span class="mut">Everything in your free account works today.</span>`)}</div><p class="fmsg" id="planmsg" role="status"></p>
-      ${pro?"":`<ul class="alist">${[PRICES?"Every alert, by email and on your phone: all your stocks, price targets, insider buys, earnings, new Flagships":"Every alert, by email and on your phone: all your stocks, insider buys, earnings, new Flagships, stocks about to change rating","Keel's research lenses in full: Tipping Point, Fault Lines, Price Promise, Credit Mirror, Earnings Surprise, Earnings Outlook, Insider Conviction","The weekly Pro briefing: upgrades, fund buying, insider buys","Export any screen to CSV","Compare up to 10 stocks; saved screens"].map(x=>`<li>${chk}<span>${x}</span></li>`).join("")}</ul>`}</section>`}
+      ${pro?"":`<ul class="alist">${[PRICES?"Every alert, by email and on your phone: all your stocks, price targets, insider buys, earnings, new Flagships":"Know before a rating changes: alerts on every stock you follow, by email and on your phone","Tipping Point: exactly what would move each stock to its next rating","Every research lens in full","The weekly Pro briefing: upgrades, fund buying, insider buys","Export any screen to CSV","Compare up to 10 stocks; saved screens"].map(x=>`<li>${chk}<span>${x}</span></li>`).join("")}</ul>`}</section>`}
     ${M.billing?`<section class="box asec"><h2>Invite friends, get Pro free</h2><p>Friends who join with your link get a month of Pro free. You get a free month each time one subscribes.</p>
       <div class="reflink"><input readonly value="${esc(M.refLink)}" aria-label="Your invite link" id="reflink"><button class="btn2" data-acct="copyref">Copy</button></div>
       <div style="margin-top:10px">${window.keelShareRow?window.keelShareRow(M.refLink,"I use Keel to check stocks: every US stock scored in the open, every point shown. Here's a free month of Pro:"):""}</div>
@@ -2457,6 +2570,7 @@ const ABOUT=["sources","terms","privacy","support"];
 function renderAbout(){
   const want=(location.hash||"").slice(1), sec=(id,h,body)=>`<section class="box sec" id="a-${id}"><h2>${h}</h2>${body}</section>`;
   const src=[["SEC EDGAR","Company financials (annual filings), shares outstanding, industry codes (SIC), earnings-release dates (8-K), insider purchases (Form 4), fresh filings","sec.gov","Every weekday morning"],
+    ...(RCT?[["Recent prices",`Each stock's last trade in the previous session, on one US exchange. <a href="${esc(RCT.terms)}" target="_blank" rel="noopener">${esc(RCT.credit)}</a>`,"iex.io","Every weekday morning"]]:[]),
     ["SEC fails-to-deliver data","Delayed closing prices: the SEC lists each stock's previous close on every day it had failed deliveries","sec.gov","Twice a month, two to six weeks behind"],
     ["SEC Form 13F","What every fund over $100M held at the end of each quarter","sec.gov","Each quarter, about 45 days after it ends"],
     ["SEC XBRL frames","Dividends per share by year","sec.gov","Weekly"],
@@ -2467,7 +2581,7 @@ function renderAbout(){
   $("view").innerHTML=`<div class="intro"><div><h1 class="serif">About Keel</h1><p>Where the numbers come from, the terms for using them, and what happens to your data.</p></div></div>
   <div class="legal"><nav class="toc" aria-label="On this page">${[["sources","Data sources"],["terms","Terms of use"],["privacy","Privacy"],["support","Support"]].map(([k,n])=>`<a href="#${k}" aria-current="${want===k}">${n}</a>`).join("")}<a href="#how">How the score works</a></nav>
   <div style="display:grid;gap:14px">
-  ${sec("sources","Data sources",`<p>Keel uses only sources that are in the public domain or free to republish, and shows how old every number is. No source of daily US stock prices is, so Keel shows none (<a href="methodology#prices">why</a>).</p>
+  ${sec("sources","Data sources",`<p>Keel uses only sources that are in the public domain or free to republish, and shows how old every number is.</p>
     <div class="tbl" style="margin-top:10px"><table><thead><tr><th>Source</th><th>What Keel takes</th><th>How often</th></tr></thead><tbody>${src.map(r=>`<tr><td><b>${r[0]}</b><span class="mut subl">${r[2]}</span></td><td style="white-space:normal">${r[1]}</td><td style="white-space:normal">${r[3]}</td></tr>`).join("")}</tbody></table></div>
     <p style="margin-top:12px">This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Company icons and names belong to their owners and are shown only to identify each company; Keel isn't affiliated with any of them.</p>`)}
   ${sec("terms","Terms of use",`<p>Keel publishes general research from public data, not personalized investment advice, and isn't a broker: it never holds money or places trades. You decide what to do with it. Keel is free right now; no paid plan is offered.</p><p style="margin-top:8px"><a href="terms">Read the Terms of Service ›</a>&nbsp;· <a href="disclaimer">Disclaimer ›</a></p>`)}
@@ -2768,10 +2882,10 @@ document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==
 $("view").innerHTML=`<div aria-busy="true" aria-label="Loading today's scores"><div class="skel" style="height:34px;width:min(520px,80%);margin:6px 0 10px"></div><div class="skel" style="height:16px;width:min(680px,90%);margin-bottom:20px"></div>
   <div class="cards">${Array.from({length:6},()=>`<div class="box card" style="cursor:default"><div class="skel" style="height:32px;width:60%"></div><div class="skel" style="height:68px"></div><div class="skel" style="height:90px"></div></div>`).join("")}</div></div>`;
 if(document.documentElement.dataset.theme==="light"){ $("theme").setAttribute("aria-label","Switch to dark theme"); document.querySelector('meta[name="theme-color"]')?.setAttribute("content","#f5f6f9"); }
-Promise.all([getJSON("scores.json"),getJSON("today.json"),getJSON("track.json"),getJSON("fx.json"),getJSON("delayed.json",true),getJSON("economy.json"),getJSON("attention.json"),getJSON("vendors.json"),getJSON("logos/index.json",true),getJSON("dividends.json",true),getJSON("logos/wide.json",true)]).then(([d,t,tr,fx,cr,ec,at,ve,lg,dv,wl])=>{
+Promise.all([getJSON("scores.json"),getJSON("today.json"),getJSON("track.json"),getJSON("fx.json"),getJSON("delayed.json",true),getJSON("economy.json"),getJSON("attention.json"),getJSON("vendors.json"),getJSON("logos/index.json",true),getJSON("dividends.json",true),getJSON("logos/wide.json",true),getJSON("recent.json",true)]).then(([d,t,tr,fx,cr,ec,at,ve,lg,dv,wl,rc])=>{
   ECON=ec; if(Array.isArray(lg)) LOGOS=new Set(lg); WIDE=wl||{}; DIV=dv; ATT=(at&&at.a)||{}; VEND=ve&&ve.v?ve:null;
   if(!d){ $("view").innerHTML=`<h1 style="padding:40px 0">Scores didn't load. Refresh the page to try again.</h1>`; return; }
-  TODAY=t; TRACK=tr; FXD=fx; DLY=SECDLY=cr&&cr.v?cr:null; ingest(d); readURL(); renderWeather(); tick(); route(); if(!PRICES) loadMyPrices();
+  TODAY=t; TRACK=tr; FXD=fx; DLY=SECDLY=withRecent(cr&&cr.v?cr:null,rc); ingest(d); readURL(); renderWeather(); tick(); route(); if(!PRICES) loadMyPrices();
   if(F.fb||F.sr||F.style||F.est||F.cheap||["fb","sv"].includes(F.sort)) Promise.all([F.fb?needFunds():0,F.sr?needShorts():0,F.style||F.cheap?needStats():0,F.est?needOutlook():0,sortNeeds(F.sort)]).then(()=>{ if(["","#rankings","#scanner"].includes(location.hash)) renderResults(); });
   const want=(new URLSearchParams(location.search).get("s")||"").toUpperCase(); if(want&&BY[want]) openStock(want);
   if(!STANDALONE) document.querySelectorAll("footer .pub").forEach(a=>a.remove()); $("fyear").textContent=new Date().getFullYear();
