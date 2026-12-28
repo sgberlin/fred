@@ -16,7 +16,7 @@ Run every weekday morning; refresh_prices.py alone runs every 15 minutes in mark
 import json, math, os, sys, time, datetime as dt
 import urllib.request
 
-UA = (os.environ.get("SEC_USER_AGENT") or "Keel stock scanner contact@example.com")
+UA = (os.environ.get("SEC_USER_AGENT") or "Keel stock scanner info@keelratings.com")
 SITE = sys.argv[1] if len(sys.argv) > 1 else "site"   # folder the website is published from
 CACHE = os.environ.get("KEEL_CACHE")  # optional folder to cache raw downloads
 

@@ -20,7 +20,7 @@ import collections, csv, io, json, os, re, sys, tempfile, time, urllib.request, 
 from datetime import datetime
 
 SITE = sys.argv[1] if len(sys.argv) > 1 else "site"
-UA = {"User-Agent": os.environ.get("SEC_USER_AGENT") or "Keel stock scanner contact@example.com"}
+UA = {"User-Agent": os.environ.get("SEC_USER_AGENT") or "Keel stock scanner info@keelratings.com"}
 INDEX = "https://www.sec.gov/data-research/sec-markets-data/form-13f-data-sets"
 PRICE_TOL = 0.12
 BAD_CLASS = re.compile(r"\b(PUT|CALL|NOTE|NOTES|PFD|PREF|PREFERRED|WT|WTS|WARRANT|DEBT|BOND|RIGHT|RTS|UNIT|DEP SH|DEPOSITARY SH)\b")

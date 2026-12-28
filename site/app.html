@@ -2777,7 +2777,7 @@ Promise.all([getJSON("scores.json"),getJSON("today.json"),getJSON("track.json"),
   if(!STANDALONE) document.querySelectorAll("footer .pub").forEach(a=>a.remove()); $("fyear").textContent=new Date().getFullYear();
   $("foot").textContent=`${fmt(D.count)} US-listed stocks. ${PRICES?`Prices refresh every ${D.refreshMinutes||15} minutes in market hours; `:"Rated from SEC filings; "}filings were checked ${new Date(D.fundamentalsAsOf+"T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"})}.`;
   setInterval(tick,20000); setInterval(clockTick,1000); setInterval(poll,60000); setInterval(pollRelay,10000);
-  getJSON("spark.json").then(j=>{ if(j){ SPARK=j.s; drawSparks(document); } });
+  if(D.priceSource) getJSON("spark.json").then(j=>{ if(j){ SPARK=j.s; drawSparks(document); } });
 });
 window.keelApplyLive=applyLive;
 

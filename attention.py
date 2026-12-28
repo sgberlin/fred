@@ -16,7 +16,7 @@ not refreshed within a week drops out rather than showing an old spike.
 """
 import concurrent.futures as cf, datetime as dt, json, os, re, time, urllib.parse, urllib.request
 
-UA = os.environ.get("WIKI_USER_AGENT") or ("KeelStockScanner/1.0 (" + (os.environ.get("SEC_USER_AGENT") or "contact@example.com") + ")")
+UA = os.environ.get("WIKI_USER_AGENT") or ("KeelStockScanner/1.0 (" + (os.environ.get("SEC_USER_AGENT") or "info@keelratings.com") + ")")
 STOP = {"inc", "corp", "corporation", "company", "co", "holdings", "holding", "group", "plc", "ltd", "limited", "the",
         "nv", "sa", "se", "ag", "class", "common", "stock", "shares", "ordinary", "american", "depositary", "and", "of",
         "technologies", "international", "bancorp", "financial", "trust"}

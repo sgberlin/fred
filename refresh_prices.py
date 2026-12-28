@@ -264,7 +264,7 @@ def main(site, fund_src=None):
     highs_top = [r["t"] for r in sorted(rows, key=lambda r: -size(r))
                  if r["hi"] and r["px"] >= r["hi"] * 0.999 and label_of(r["score"], cut) in top_tiers][:12]
     cik2t = {r["cik"]: r["t"] for r in rows if r["cik"]}
-    fil = latest_filings(cik2t, (os.environ.get("SEC_USER_AGENT") or "Keel stock scanner contact@example.com"))
+    fil = latest_filings(cik2t, (os.environ.get("SEC_USER_AGENT") or "Keel stock scanner info@keelratings.com"))
     recent = [b for b in ins_all.get("buys", []) if b[1] >= (now.date() - dt.timedelta(days=7)).isoformat()]
     agg = {}
     for b in recent:

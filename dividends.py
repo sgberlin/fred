@@ -13,7 +13,7 @@ import json, os, sys, time, urllib.request
 from datetime import date
 
 SITE = sys.argv[1] if len(sys.argv) > 1 else "site"
-UA = {"User-Agent": os.environ.get("SEC_USER_AGENT") or "Keel stock scanner contact@example.com"}
+UA = {"User-Agent": os.environ.get("SEC_USER_AGENT") or "Keel stock scanner info@keelratings.com"}
 TAGS = ["CommonStockDividendsPerShareDeclared", "CommonStockDividendsPerShareCashPaid"]
 
 def frame(tag, year):
