@@ -334,6 +334,10 @@ if ($only === 'all' || $only === 'clean') {
     q('DELETE FROM used_ch WHERE exp < ?', [$t]);
     q('DELETE FROM events WHERE at < ?', [$t - 90 * 86400]);
     q('DELETE FROM alert_log WHERE at < ?', [$t - 90 * 86400]);
+    // notes left by accounts deleted before the deletion itself cleared them
+    $gone = [];
+    foreach (USER_KV as $p) foreach (q('SELECT k FROM kv WHERE k LIKE ?', ["$p|%"])->fetchAll() as $r) $gone[(int)explode('|', $r['k'])[1]] = 1;
+    foreach (array_keys($gone) as $uid) if (!one('SELECT id FROM users WHERE id=?', [$uid])) drop_user_kv($uid);
 }
 
 // heartbeat for /api/status: when the last full hourly run finished

@@ -5,16 +5,20 @@ declare(strict_types=1);
 if (PHP_SAPI !== 'cli' && basename($_SERVER['SCRIPT_FILENAME'] ?? '') === 'lib.php') { http_response_code(404); exit; }
 
 const SCHEMA_VERSION = 4;
-// The owner's dashboard (/admin): open only to these accounts, stored as SHA-256 fingerprints of the email address so the
-// address itself isn't in the code. More can be added in config.php as 'admins' => ['someone@example.com'].
-const ADMIN_FINGERPRINTS = ['2b5bd9ab4c48dec2753ad761c2c3742d968e0ae6bc74a0571f56183ac9cd3c2a'];
-function is_admin(array $u): bool {
-    $e = strtolower(trim((string)$u['email']));
-    return in_array(hash('sha256', $e), ADMIN_FINGERPRINTS, true) || in_array($e, array_map('strtolower', (array)cfg('admins', [])), true);
+// The owner's dashboard (/admin): open only to the accounts listed in keel-private/admins.json (["someone@example.com"]) or in
+// config.php as 'admins'. Nothing about them is in this public code. With neither, the dashboard is closed to everyone.
+function admins(): array {
+    static $a = null;
+    if ($a === null) {
+        $f = private_dir() . '/admins.json';
+        $a = array_map(fn($e) => norm_email((string)$e), array_merge((array)cfg('admins', []), is_file($f) ? (array)json_decode((string)file_get_contents($f), true) : []));
+    }
+    return $a;
 }
+function is_admin(array $u): bool { return in_array(norm_email((string)$u['email']), admins(), true); }
 // The owner hears about every new account and every change to a paid plan, by email, sent after the visitor's page
-// has already been answered (so it never slows a sign-in). It goes to the owner accounts (ADMIN_FINGERPRINTS / cfg
-// 'admins'), found in the users table, or to cfg 'notify_to'. Turn it off with cfg 'notify' => false.
+// has already been answered (so it never slows a sign-in). It goes to the owner accounts (see
+// admins()), found in the users table, or to cfg 'notify_to'. Turn it off with cfg 'notify' => false.
 function notify_owner(string $subject, array $lines): void {
     if (!cfg('notify', true)) return;
     static $queued = [];
@@ -80,6 +84,7 @@ function payments_open(): bool { return !keel_free() && cfg('pro_open', PRO_OPEN
 const GIFT_DAYS = 30;
 
 // ---------- configuration (kept outside the public website) ----------
+function private_dir(): string { return dirname((string)(getenv('KEEL_CONFIG') ?: dirname(__DIR__, 2) . '/keel-private/config.php')); }
 function cfg(?string $key = null, $default = null) {
     static $C = null;
     if ($C === null) {
@@ -169,21 +174,27 @@ function kv_set(string $k, $v): void {
     if (q('UPDATE kv SET v=? WHERE k=?', [$j, $k])->rowCount() === 0) { try { q('INSERT INTO kv (k, v) VALUES (?, ?)', [$k, $j]); } catch (PDOException $e) { q('UPDATE kv SET v=? WHERE k=?', [$j, $k]); } }
 }
 
+// what Keel notes about one account outside the users table (billing notes, alert state), by key prefix
+const USER_KV = ['subamt', 'subbed', 'substart', 'xsub', 'prowait', 'near', 'annual', 'scr'];
+function drop_user_kv(int $uid): void { foreach (USER_KV as $p) q('DELETE FROM kv WHERE k=? OR k LIKE ?', ["$p|$uid", "$p|$uid|%"]); }
+
 // ---------- small utilities ----------
 function now(): int { return time(); }
 function rand_token(int $bytes = 32): string { return rtrim(strtr(base64_encode(random_bytes($bytes)), '+/', '-_'), '='); }
 function h(string $s): string { return hash('sha256', $s); }
 function mac(string $s): string { return hash_hmac('sha256', $s, (string)cfg('secret')); }
 function client_ip(): string {
-    // Cloudflare in front of Hostinger passes the visitor's address; otherwise use the connection's
-    $ip = $_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
+    // The connection's address. Anyone can send a CF-Connecting-IP header, so it counts only if Cloudflare is really in
+    // front of the site: then set 'behind_cloudflare' => true in config.php.
+    $ip = (cfg('behind_cloudflare', false) === true ? ($_SERVER['HTTP_CF_CONNECTING_IP'] ?? null) : null) ?? $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
     return filter_var($ip, FILTER_VALIDATE_IP) ? $ip : '0.0.0.0';
 }
 function ip_key(): string { return substr(mac('ip|' . client_ip()), 0, 24); }   // hashed, never stored raw
 function esc(string $s): string { return htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 function norm_email(string $e): string { return strtolower(trim($e)); }
 function valid_email(string $e): bool {
-    if (strlen($e) > 254 || !filter_var($e, FILTER_VALIDATE_EMAIL)) return false;
+    // quoted addresses ("a b"@example.com) are legal but unused, and can carry line breaks into email headers
+    if (strlen($e) > 254 || preg_match('/[\x00-\x20\x7F"\\\\<>]/', $e) || !filter_var($e, FILTER_VALIDATE_EMAIL)) return false;
     $dom = substr(strrchr($e, '@'), 1);
     if (cfg('check_mx', true) && function_exists('checkdnsrr') && !checkdnsrr($dom . '.', 'MX') && !checkdnsrr($dom . '.', 'A')) return false;
     return true;
@@ -191,16 +202,14 @@ function valid_email(string $e): bool {
 
 // ---------- rate limits: at most $limit hits per key in $window seconds ----------
 function limited(string $key, int $limit, int $window): bool {
+    // counted and checked in one statement, so requests sent at the same moment can't slip past the limit
     $t = now();
-    $r = one('SELECT n, exp FROM rl WHERE k=?', [$key]);
-    if (!$r || (int)$r['exp'] < $t) {
-        q('DELETE FROM rl WHERE k=?', [$key]);
-        try { q('INSERT INTO rl (k, n, exp) VALUES (?, 1, ?)', [$key, $t + $window]); } catch (PDOException $e) {}
-        return false;
-    }
-    if ((int)$r['n'] >= $limit) return true;
-    q('UPDATE rl SET n=n+1 WHERE k=?', [$key]);
-    return false;
+    $hit = fn() => q('UPDATE rl SET n=n+1 WHERE k=? AND exp>=? AND n<?', [$key, $t, $limit])->rowCount() === 1;
+    if ($hit()) return false;
+    q('DELETE FROM rl WHERE k=? AND exp<?', [$key, $t]);
+    if (one('SELECT n FROM rl WHERE k=?', [$key])) return !$hit();
+    try { q('INSERT INTO rl (k, n, exp) VALUES (?, 1, ?)', [$key, $t + $window]); return false; }
+    catch (PDOException $e) { return !$hit(); }   // another request opened this window first
 }
 
 // ---------- spam protection: signed challenge + proof of work + single use ----------
@@ -399,6 +408,7 @@ function email_summary(array $cells): string {   // [[big number, label], ...] u
     return $h . '</tr></table>';
 }
 function send_mail(string $to, string $subject, string $html, string $text, array $extra = []): bool {
+    if (preg_match('/[\r\n]/', $to . implode('', $extra))) { error_log('keel mail: line break in an address or header, not sent'); return false; }
     $from = (string)cfg('mail.from', 'info@keelratings.com'); $name = (string)cfg('mail.from_name', 'Keel Ratings'); if ($name === 'Keel') $name = 'Keel Ratings';   // older configs
     $bnd = 'k' . bin2hex(random_bytes(12));
     $id = '<' . bin2hex(random_bytes(12)) . '@' . (substr(strrchr($from, '@'), 1) ?: 'keelratings.com') . '>';
@@ -453,7 +463,7 @@ function stripe(string $method, string $path, array $params = []): array {
     curl_setopt_array($ch, $opt);
     $res = curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
     $j = json_decode((string)$res, true) ?: [];
-    if ($code >= 400 || !$j) { error_log('keel stripe ' . $path . ': ' . substr((string)$res, 0, 400)); throw new RuntimeException($j['error']['message'] ?? 'Stripe error'); }
+    if ($code >= 400 || !$j) { error_log('keel stripe ' . $path . ': ' . substr((string)$res, 0, 400)); throw new RuntimeException($j['error']['message'] ?? 'Stripe error', ($j['error']['code'] ?? '') === 'resource_missing' ? 404 : $code); }
     return $j;
 }
 // Billing readiness, for the owner and for opening day: only yes/no answers, never keys. Cached 10 minutes.

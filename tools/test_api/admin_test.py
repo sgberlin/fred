@@ -1,4 +1,4 @@
-# The owner's members page: /api/admin answers only for an admin account (config 'admins' or the built-in owner fingerprint).
+# The owner's members page: /api/admin answers only for an admin account (config 'admins' or keel-private/admins.json).
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 src = open(os.path.join(os.path.dirname(__file__), "apitest.py")).read(); ns = {}; exec(src[:src.index("\n\n", src.index("def webhook"))], ns)

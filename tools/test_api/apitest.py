@@ -81,11 +81,11 @@ c, j = call(A, "/api/sync", {"data": {"watch": ["AAPL", "MSFT", "bad ticker!", "
 ok(c == 200, "sync saved"); c, me = call(A, "/api/me"); ok(me["data"]["watch"] == ["AAPL", "MSFT", "NVDA"], f"sync cleaned bad tickers {me['data']['watch']}")
 c, me = call(A, "/api/prefs", {"news": True, "digest": False}); ok(me["prefs"] == {"digest": False, "alerts": True, "news": True}, "prefs saved")
 c, j = call(A, "/api/trial", {}); ok(c == 400 and j.get("code") == "trial", "second trial refused")
+c, j = call(A, "/api/portal", {}); ok(c == 400 and j.get("code") == "nocustomer", "portal needs a customer first")
 c, j = call(A, "/api/checkout", {"bill": "year"}); ok(c == 200 and j["url"].startswith("https://checkout.stripe.com"), "checkout session created")
 log = open("/tmp/stripemock/log").read()
-ok("trial_end" in log and "price_f" in log and "client_reference_id" in log and "customer_email" in log, "checkout carries trial end, founding yearly price, user id")
+ok("trial_end" in log and "price_f" in log and "client_reference_id" in log and "customer=cus_1" in log, "checkout carries trial end, founding yearly price, user id")
 ok("consent_collection" in log and "renews+automatically+every+year+at+%2479" in log and "terms_of_service_acceptance" in log, "checkout shows the renewal terms and asks for agreement")
-c, j = call(A, "/api/portal", {}); ok(c == 400 and j.get("code") == "nocustomer", "portal needs a customer first")
 # Stripe webhooks
 c, j = webhook(A, {"id": "evt_1", "type": "checkout.session.completed", "data": {"object": {"customer": "cus_1", "subscription": "sub_1", "client_reference_id": "1"}}})
 ok(c == 200, f"webhook accepted {j}")

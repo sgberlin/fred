@@ -34,12 +34,14 @@ if ($route === 'mcp') { require __DIR__ . '/mcp.php'; try { mcp_handle(); } catc
 try {
     switch ("$M $route") {
 
-    // public health check: database reachable, when the hourly job last ran (nothing private)
-    // owner's check that Stripe is wired up (yes/no answers only)
-    case 'GET billingcheck':
-        if (limited('bc|' . ip_key(), 20, 3600)) fail(429, 'Too many requests. Please wait a few minutes.', 'rate');
+    // owner's check that Stripe is wired up (yes/no answers and Stripe's error text; owner only)
+    case 'GET billingcheck': {
+        $u = require_user(); if (!is_admin($u)) fail(403, 'This page is for the site owner.', 'admin');
+        if (limited('bc|' . $u['id'], 20, 3600)) fail(429, 'Too many requests. Please wait a few minutes.', 'rate');
         out(['ok' => true] + billing_check(isset($_GET['fresh'])));
+    }
 
+    // public health check: database reachable, when the hourly job last ran (nothing private)
     case 'GET status': {
         $c = (int)kv_get('cron_at', 0); mark_pro_opened();
         out(['ok' => true, 'db' => true, 'cronLastRun' => $c ? gmdate('c', $c) : null, 'cronMinutesAgo' => $c ? intdiv(now() - $c, 60) : null,
@@ -64,7 +66,9 @@ try {
                  'plan' => in_array($b['plan'] ?? '', ['pro', 'wait'], true) ? $b['plan'] : null, 'bill' => ($b['bill'] ?? '') === 'month' ? 'month' : 'year'];
         $tok = rand_token(); $code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT); $exp = now() + TOKEN_MINUTES * 60;
         q('INSERT INTO tokens (hash, email, exp, meta) VALUES (?, ?, ?, ?)', [h($tok), $email, $exp, json_encode($meta)]);
-        q('INSERT INTO tokens (hash, email, exp, meta) VALUES (?, ?, ?, ?)', [h("code|$email|$code"), $email, $exp, json_encode($meta)]);
+        // only the newest code works (an emailed link can't be guessed, so earlier links stay good until they expire)
+        q("DELETE FROM tokens WHERE email=? AND used=0 AND meta LIKE '%\"code\":1%'", [$email]);
+        q('INSERT INTO tokens (hash, email, exp, meta) VALUES (?, ?, ?, ?)', [h("code|$email|$code"), $email, $exp, json_encode($meta + ['code' => 1])]);
         $codeShow = substr($code, 0, 3) . ' ' . substr($code, 3);
         $link = site() . '/api/verify?t=' . $tok;
         $exists = (bool)one('SELECT id FROM users WHERE email=?', [$email]);
@@ -323,6 +327,18 @@ try {
         same_origin(); $u = require_user(); $b = body();
         if (!payments_open()) fail(503, 'Keel Pro is coming soon.', 'nobilling');
         if (in_array($u['sub_status'] ?? '', ['active', 'trialing', 'past_due'], true)) fail(400, 'You already have Pro. Use Manage billing to change it.', 'dup');
+        require_once __DIR__ . '/billing.php';
+        // one checkout at a time per account: two tabs can't each open a page to pay on
+        $lock = 'co|' . (int)$u['id'];
+        if (limited($lock, 1, 60)) fail(429, 'Checkout is already opening. Please try again in a moment.', 'busy');
+        register_shutdown_function(function () use ($lock) { try { q('DELETE FROM rl WHERE k=?', [$lock]); } catch (Throwable $e) {} });
+        $cust = null;
+        try {
+            $cust = ensure_customer($u);
+            close_checkouts($cust);
+            foreach (customer_subscriptions($cust) as $s) if (in_array($s['status'] ?? '', SUB_LIVE, true)) { $live = $s; break; }
+        } catch (RuntimeException $e) { error_log('keel checkout precheck: ' . $e->getMessage()); }   // still sell; a double is caught in billing.php
+        if (!empty($live)) { apply_subscription($live); fail(400, 'You already have Pro. Use Manage billing to change it.', 'dup'); }
         mark_pro_opened();
         $price = ($b['bill'] ?? 'year') === 'month' ? cfg('stripe.price_month') : (founding_for($u) ? cfg('stripe.price_founding') : cfg('stripe.price_year'));
         if (!$price) fail(503, 'Billing is not set up yet.', 'nobilling');
@@ -331,8 +347,8 @@ try {
               'allow_promotion_codes' => 'true', 'billing_address_collection' => 'auto',
               'subscription_data' => ['metadata' => ['user' => (string)$u['id']]], 'metadata' => ['user' => (string)$u['id']]];
         if ((int)$u['pro_until'] > now() + 2 * 86400 + 600) $p['subscription_data']['trial_end'] = (int)$u['pro_until'];
-        if ($u['stripe_customer']) $p['customer'] = $u['stripe_customer']; else $p['customer_email'] = $u['email'];
-        if (cfg('stripe.tax')) $p['automatic_tax'] = ['enabled' => 'true'];
+        if ($cust) $p['customer'] = $cust; else $p['customer_email'] = $u['email'];
+        if (cfg('stripe.tax')) { $p['automatic_tax'] = ['enabled' => 'true']; if ($cust) $p['customer_update'] = ['address' => 'auto']; }   // tax needs the address typed at checkout
         // Clear terms right above the pay button, and a required "I agree" box (express consent to the automatic renewal).
         $per = ($b['bill'] ?? 'year') === 'month' ? 'month' : 'year';
         $amt = $per === 'month' ? PRO_MONTH : ($price === cfg('stripe.price_founding') ? PRO_FOUNDING : PRO_YEAR);
@@ -363,9 +379,12 @@ try {
         $payload = file_get_contents('php://input') ?: '';
         if (!stripe_verify($payload, (string)($_SERVER['HTTP_STRIPE_SIGNATURE'] ?? ''))) fail(400, 'bad signature', 'sig');
         $ev = json_decode($payload, true) ?: [];
-        try { q('INSERT INTO events (id, at) VALUES (?, ?)', [(string)$ev['id'], now()]); } catch (PDOException $e) { out(['ok' => true, 'dup' => true]); }
-        require __DIR__ . '/billing.php';
+        $id = (string)($ev['id'] ?? '');
+        if (one('SELECT id FROM events WHERE id=?', [$id])) out(['ok' => true, 'dup' => true]);
+        require_once __DIR__ . '/billing.php';
         handle_stripe_event($ev);
+        // noted as done only once it is: if handling fails, the answer is a 500 and Stripe sends the event again
+        try { q('INSERT INTO events (id, at) VALUES (?, ?)', [$id, now()]); } catch (PDOException $e) { if (!one('SELECT id FROM events WHERE id=?', [$id])) throw $e; }
         out(['ok' => true]);
     }
 
@@ -398,14 +417,17 @@ try {
     case 'POST delete': {
         same_origin(); $u = require_user(); $b = body();
         if (norm_email((string)($b['confirm'] ?? '')) !== $u['email']) fail(400, 'Type your email address to confirm.', 'confirm');
-        if ($u['stripe_sub'] && in_array($u['sub_status'], ['active', 'trialing', 'past_due', 'unpaid'], true)) {
-            try { stripe('DELETE', '/v1/subscriptions/' . rawurlencode($u['stripe_sub'])); } catch (Throwable $e) { fail(502, 'We couldn\'t cancel your subscription automatically. Please email info@keelratings.com.', 'stripe'); }
+        if ($u['stripe_sub'] || $u['stripe_customer']) {
+            require_once __DIR__ . '/billing.php';
+            try { cancel_all_billing($u); } catch (Throwable $e) { error_log('keel delete: ' . $e->getMessage()); fail(502, 'We couldn\'t cancel your subscription automatically. Please email info@keelratings.com.', 'stripe'); }
         }
         q('DELETE FROM sessions WHERE user_id=?', [(int)$u['id']]); q('DELETE FROM devices WHERE user_id=?', [(int)$u['id']]);
         q('DELETE FROM push_subs WHERE user_id=?', [(int)$u['id']]);
         q('DELETE FROM alert_log WHERE user_id=?', [(int)$u['id']]);
         q('UPDATE users SET referred_by=NULL WHERE referred_by=?', [(int)$u['id']]);
+        q('DELETE FROM tokens WHERE email=?', [$u['email']]);
         q('DELETE FROM users WHERE id=?', [(int)$u['id']]);
+        drop_user_kv((int)$u['id']);
         set_cookie('', 1);
         out(['ok' => true]);
     }
