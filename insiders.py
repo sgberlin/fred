@@ -146,9 +146,9 @@ def update(path_or_obj, cik2t, ua, upto=None, max_days=5, workers=4, log=print, 
             for t, buys, tr in ex.map(one, files):
                 if day.isoformat() not in pdays: add_trades(px, t, tr)
                 if day.isoformat() in seen: continue
-                for name, title, sh, px, td, ocik in buys:
+                for name, title, sh, each, td, ocik in buys:
                     # a transaction date after the filing day is a typo in the filing: use the filing day
-                    I["buys"].append([t, td if td and td <= day.isoformat() else day.isoformat(), name, title, sh, px, ocik])
+                    I["buys"].append([t, td if td and td <= day.isoformat() else day.isoformat(), name, title, sh, each, ocik])
                     n += 1
         I["days"].append(day.isoformat()); px["days"].append(day.isoformat())
         log(f"  insiders {day}: {len(files)} filings, {n} purchases ({time.time() - t0:.0f}s)")
