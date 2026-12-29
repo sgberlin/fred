@@ -721,7 +721,7 @@ def prox_section(t, px):
     note = ("Holds each company\'s filings, its moving averages and 52-week range, and today\'s rating cut-offs as they are. " if px is not None
             else "Holds each company\'s filings and today\'s rating cut-offs as they are. ")
     return (head + f'<ul class="list">{li}</ul><p class="mut" style="font-size:13px;margin:8px 0 0">{note}'
-            'Check by check, the values that add or take away a point at the next filing, and alerts when a stock you follow is about to change rating, are part of <a href="../../pricing">Keel Pro</a>.</p>')
+            'Check by check, the values that add or take away a point at the next filing, and alerts when a stock you follow is one point from a new rating, are part of <a href="../../pricing">Keel Pro</a>.</p>')
 
 def valuation_section(t):
     """Valuation against its industry, all stocks and itself a year ago (stats.py)."""

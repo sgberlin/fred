@@ -370,10 +370,10 @@ function pro_pitch(array $u, array $pic, bool $alone = false): array {
     $li = fn(string $b, string $t) => '<tr><td valign="top" class="brand" style="padding:6px 10px 6px 0;color:#8a5f0e;font-weight:700;width:14px">✓</td><td class="soft" style="padding:6px 0;color:#3a4356"><b class="ink" style="color:#121826">' . esc($b) . '</b> ' . esc($t) . '</td></tr>';
     $h = ($alone ? '' : '<table role="presentation" class="line" width="100%" cellpadding="0" cellspacing="0" style="margin:36px 0 0"><tr><td style="border-top:1px solid #eef1f6;font-size:1px;line-height:1px">&nbsp;</td></tr></table>'
         . email_h2($open ? 'Keel Pro is open' : 'Coming soon: Keel Pro'))
-        . '<p class="soft" style="margin:' . ($alone ? '14px' : '4px') . ' 0 0;color:#3a4356">Free Keel shows you every score. Pro tells you when a stock you follow is about to change rating, and what would tip it.</p>'
+        . '<p class="soft" style="margin:' . ($alone ? '14px' : '4px') . ' 0 0;color:#3a4356">Free Keel shows you every score. Pro shows what would change each stock\'s rating, and tells you when one you follow is a point away or has changed.</p>'
         . $img('xray', $href)
         . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:15px;margin:6px 0 0">'
-        . $li('Know before a rating changes.', 'An alert when a stock you follow is one point from a new rating, and when it changes, on every stock you follow.')
+        . $li('Alerts on every stock you follow.', 'When its rating changes, and when it comes within one point of a new one.')
         . $li('Tipping Point: what would change each rating.', 'Check by check, the values that add or take away a point at the next filing.')
         . $li('Price Promise: what each price assumes.', 'The growth built into the price, and how much interest rates move its value.')
         . $li('Insider Conviction.', 'Cluster buying, and which purchases break the buyer\'s own pattern.')
@@ -399,8 +399,8 @@ function pro_pitch(array $u, array $pic, bool $alone = false): array {
     }
     $h .= '<table role="presentation" class="sum" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 0;background:#f6f1e6;border-radius:12px"><tr><td class="soft" style="padding:14px 16px;font-size:15px;color:#3a4356">' . $deal . '</td></tr></table>'
         . button($href, $cta) . ($note ? email_note($note) : '');
-    $t = "\n" . ($open ? 'KEEL PRO IS OPEN' : 'COMING SOON: KEEL PRO') . "\nFree Keel shows you every score. Pro tells you when a stock you follow is about to change rating, and what would tip it.\n"
-        . "- Know before a rating changes: alerts on every stock you follow\n- Tipping Point: what would change each rating, check by check\n"
+    $t = "\n" . ($open ? 'KEEL PRO IS OPEN' : 'COMING SOON: KEEL PRO') . "\nFree Keel shows you every score. Pro shows what would change each stock's rating, and tells you when one you follow is a point away or has changed.\n"
+        . "- Alerts on every stock you follow: when its rating changes, and when it is one point from a new one\n- Tipping Point: what would change each rating, check by check\n"
         . "- More alerts: insider buying, earnings dates, saved-screen matches\n- The full Monday briefing\n"
         . strip_tags(html_entity_decode($deal, ENT_QUOTES)) . "\n$cta: $href\n";
     return [$h, $t];
