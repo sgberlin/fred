@@ -13,6 +13,7 @@ The site's public address comes from SITE_URL (the workflow passes the Pages add
 follows a custom domain automatically).
 """
 import html, json, os, re, sys, time
+import tidynames
 import chrome   # the one header and footer every page shares
 from urllib.parse import urlparse
 from datetime import datetime, timezone, timedelta
@@ -132,6 +133,7 @@ def stocks():
 # ---------- rating-change history and feeds ----------
 def update_feed_store(D, rows):
     store = load("feeds.json", {"items": []})
+    for it in store["items"]: it["n"] = tidynames.tidy(it.get("n"))   # changes stored before names were cleaned
     T = load("today.json") or {}
     names = {r["t"]: r["n"] for r in rows}
     have = {(it["t"], it["since"], it["to"]) for it in store["items"]}
@@ -757,12 +759,54 @@ def stock_title(t, nm, r):
         if len(cand) <= 65: return cand
     return f"{s} · {t} stock rating"
 
+def stock_desc(t, nm, r, total):
+    """What the search result says: the rating, then the checks that moved the score most (on a tie, those that point the
+    way the rating does), in the page's own words. A margin over 100% needs the page's context, so it stays out."""
+    way = 1 if r["score"] >= 0 else -1
+    facts = [say(i, x) + "." for i, x in sorted(((i, x) for i, x in enumerate(r["f"]) if x and x[0] and i != 5 and not (i in (2, 3) and abs(x[1] or 0) > 100)), key=lambda c: (-abs(c[1][0]), -way * c[1][0]))]
+    rank = f"{r['rank']:,}" + re.sub(r"\d", "", ordinal(r["rank"]))
+    return fit(f"{nm} ({t}) is rated {r['rating']}: Keel Score {score_txt(r['score'])}, {rank} of {total:,} US stocks.", *facts[:3], "Every point shown, free.")
+
+# ---------- sitemap dates ----------
+MONTHS = r"\b(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec|Mon|Tue|Wed|Thu|Fri|Sat|Sun|AM|PM|ET)\b"
+def page_words(path, digits=False):
+    """A page's visible words, without dates, times and (unless asked) numbers, which move every day on their own."""
+    try:
+        with open(os.path.join(SITE, path.strip("/"), "index.html") if path.endswith("/") else os.path.join(SITE, path.strip("/") + ".html")) as fh: s = fh.read()
+    except OSError: return path
+    m = re.search(r"<main.*?</main>", s, re.S)
+    s = re.sub(r"<(script|style|svg)\b.*?</\1>|<[^>]+>", " ", m.group(0) if m else s, flags=re.S)
+    if not digits: s = re.sub(MONTHS, " ", re.sub(r"\d(?:st|nd|rd|th)\b|[\d.,:%]+", " ", s))
+    return " ".join(s.split())
+
+def lastmods(day, rows, paths):
+    """The day each page last really changed, for the sitemap: search engines ignore dates that move every day.
+    A stock page changes with its name, rating, checks, insider buying, red flags, funds or dividends; a new rank, price or
+    interest rate alone doesn't count. sitemap_dates.json keeps {path: [fingerprint, day]} between runs."""
+    import hashlib
+    old = load("sitemap_dates.json", {}) or {}
+    ex = lambda k, t: ((EXTRA.get(k) or {}).get("v") or {}).get(t)
+    sig = {}
+    for r in rows:
+        t = r["t"]; fl, dv, fd = ex("flags", t), ex("div", t), ex("funds", t)
+        sig[t] = [r["n"], r["s"], r.get("i"), r["score"], r["rating"], r["f"], r.get("fy"), (r.get("ins") or [None])[:2],
+                  [fl.get("fy"), sorted(map(str, fl.get("flags") or []))] if fl else None, dv[:3] if dv else None, fd[0] if fd else None]
+    out = {}
+    for p in paths:
+        kind = p.strip("/").split("/")
+        if p in ("/", "/app", "/status"): what = day                                          # the day's ratings and data are the page
+        elif kind[0] == "stocks" and len(kind) == 2 and kind[1] in sig: what = sig[kind[1]]
+        elif kind[0] == "compare" and len(kind) == 2: what = [sig.get(x) for x in kind[1].upper().split("-VS-")]
+        else: what = page_words(p, digits=p in ("/record/", "/analysis/") or not p.endswith("/"))
+        h = hashlib.sha256(json.dumps(what, sort_keys=True, default=str).encode()).hexdigest()[:12]
+        out[p] = [h, old[p][1] if p in old and old[p][0] == h else day]
+    write("sitemap_dates.json", json.dumps(out, separators=(",", ":")))
+    return {p: d for p, (_, d) in out.items()}
+
 def page(r, D, total, events, has_og, has_feed, asof_txt, has_logo=False, wide=None):
     t, nm = r["t"], short(r["n"])
     url = f"{BASE}/stocks/{t}/"
-    grades = ", ".join(f"{g} {x if x != '-' else 'n/a'}" for g, x in zip(GRADES, r["g"] or "-----"))
-    desc = fit(f"{nm} ({t}): Keel Score {score_txt(r['score'])}, rated {r['rating']}, {ordinal(r['rank'])} of {total:,} US stocks.",
-               f"Grades: {grades}.", "Every point shown.")
+    desc = stock_desc(t, nm, r, total)
     img = og_url(f"{t}.png") if has_og else og_url("keel.png")
     comp = []
     for i, x in enumerate(r["f"]):
@@ -1155,12 +1199,14 @@ def main():
             for f in os.listdir(os.path.join(sdir, t)): os.remove(os.path.join(sdir, t, f))
             os.rmdir(os.path.join(sdir, t))
     day = (D.get("asOf") or "")[:10]
-    urls = [f"<url><loc>{e(BASE)}{path}</loc><lastmod>{day}</lastmod><changefreq>{freq}</changefreq><priority>{pri}</priority></url>"
-            for path, freq, pri in STATIC_URLS]
     seo_urls += seo_pages.build(sys.modules[__name__], D, rows, total, asof_txt, items)
-    urls += [f"<url><loc>{e(BASE)}{u}</loc><lastmod>{day}</lastmod><changefreq>daily</changefreq></url>" for u in seo_urls]
-    urls += [f"<url><loc>{e(BASE)}/stocks/{e(r['t'])}/</loc><lastmod>{day}</lastmod><changefreq>daily</changefreq></url>"
-             for r in sorted(rows, key=lambda r: -(r["cap"] or r.get("rev") or 0))]
+    ranked = sorted(rows, key=lambda r: -(r["cap"] or r.get("rev") or 0))
+    mod = lastmods(day, rows, [p for p, _, _ in STATIC_URLS] + seo_urls + [f"/stocks/{r['t']}/" for r in ranked])
+    urls = [f"<url><loc>{e(BASE)}{path}</loc><lastmod>{mod[path]}</lastmod><changefreq>{freq}</changefreq><priority>{pri}</priority></url>"
+            for path, freq, pri in STATIC_URLS]
+    urls += [f"<url><loc>{e(BASE)}{u}</loc><lastmod>{mod[u]}</lastmod><changefreq>daily</changefreq></url>" for u in seo_urls]
+    urls += [f"<url><loc>{e(BASE)}/stocks/{e(r['t'])}/</loc><lastmod>{mod['/stocks/' + r['t'] + '/']}</lastmod><changefreq>daily</changefreq></url>"
+             for r in ranked]
     write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
           + "".join(urls) + "</urlset>")
     write("robots.txt", robots())

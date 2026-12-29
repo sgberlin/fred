@@ -253,7 +253,7 @@ def build_compare(rows, total, rules, asof):
         if wa or wb:
             summary += " " + " ".join(x for x in [f"{e(a)} grades better on {', '.join(wa).lower()}." if wa else "", f"{e(b)} grades better on {', '.join(wb).lower()}." if wb else ""] if x)
         title = f"{a} vs {b}: Keel Score comparison"
-        desc = P.fit(f"{a} vs {b}: {P.short(A['n'])} and {P.short(B['n'])} side by side on the Keel Score.", "Rating, grades, company checks and chart checks." if priced else "Rating, grades and company checks from SEC filings.", "Updated daily.")
+        desc = P.fit(f"{P.short(A['n'])} ({a}) or {P.short(B['n'])} ({b})? Keel Score {P.score_txt(A['score'])} ({A['rating']}) against {P.score_txt(B['score'])} ({B['rating']}).", "Growth, profit and balance sheet side by side, from SEC filings.", "Side by side, from SEC filings.", "Free.", limit=160)
         body = (f'<p class="crumbs"><a href="../">Comparisons</a> · {e(A.get("i") or "")}</p><h1>{e(a)} vs {e(b)}</h1><p class="lede">{summary} As of {e(asof)}.</p>' + tbl
                 + f'<div class="row"><a class="cta" href="../../app?c={e(a)},{e(b)}#compare">Compare live, add more</a>{P.share_row(f"{P.BASE}/compare/{sl}/", title)}</div>'
                 + '<p class="mut" style="font-size:13px;margin-top:14px">Bold marks the better figure in each row. A comparison of public data, not a recommendation to buy or sell either stock.</p>')

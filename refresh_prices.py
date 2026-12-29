@@ -15,6 +15,7 @@ Writes:
 Usage: python refresh_prices.py SITE_DIR [FUNDAMENTALS_PATH_OR_URL]
 """
 import bisect, datetime as dt, json, os, sys, time, urllib.request
+import tidynames
 from zoneinfo import ZoneInfo
 
 ET = ZoneInfo("America/New_York")
@@ -190,7 +191,7 @@ def main(site, fund_src=None):
         pctx[t] = (b, eps, cap, ni, 1.0 if ccy == "USD" else fxr.get(ccy))
         volx = round((p["vol"] / frac) / (b["av"] * 1000), 1) if p and p.get("live") and b and b.get("av") else None
         rows.append({"cik": row[9] if len(row) > 9 else None, "ccy": ccy, "ins": ins.get(t),
-                     "t": t, "n": name, "s": (p or {}).get("sec") or sec, "i": short_industry((p or {}).get("ind")),
+                     "t": t, "n": tidynames.tidy(name), "s": (p or {}).get("sec") or sec, "i": short_industry((p or {}).get("ind")),
                      "cap": round(cap) if cap else None, "rev": rev, "px": px, "chg": round(chg, 2) if chg is not None else None, "fy": fy, "f": f, "score": total,
                      "bits": bits, "passed": passed, "r6": r6, "rsi": b and b.get("rsi"), "volx": volx,
                      "hi": b and px and max(b["hi"], px), "lo": b and px and min(b["lo"], px), "g": grades(f, passed),

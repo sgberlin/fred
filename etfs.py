@@ -169,6 +169,8 @@ def main():
     if not D: sys.exit("etfs: no scores.json yet")
     ix = {k: i for i, k in enumerate(D["fields"])}
     stocks = {r[ix["t"]]: {"name": r[ix["n"]], "cap": r[ix["cap"]] or 0, "score": r[ix["score"]], "px": r[ix["px"]], "s": r[ix["s"]]} for r in D["rows"]}
+    for r in (load("fundamentals.json") or {}).get("rows", []):   # matched on the SEC's own spelling; scores.json has the cleaned names
+        if r[0] in stocks: stocks[r[0]]["name"] = r[1]
     labels = D.get("labels") or []
     label = lambda v: next((r for r, c in labels if v >= c), "Rough")
     hold = load("etf_holdings.json", {}) or {}

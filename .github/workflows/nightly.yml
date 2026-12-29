@@ -81,7 +81,7 @@ jobs:
               fx.json pxhist.json recent.json results.json scores.json live.json today.json economy.json attention.json wikimap.json feeds.json \
               funds.json dividends.json etfs.json etf_holdings.json social_state.json \
               redflags.json macro.json insider_hist.json insider_sig.json parthist.json chksnap.json compass.json cycle.json \
-              lenses.json credit.json surprise.json forecast.json corpfin.json deals_store.json deals.json deals_pvt.json risk.json risk_detail.json hyp_store.json logos.tar > /tmp/keep.txt
+              lenses.json credit.json surprise.json forecast.json corpfin.json deals_store.json deals.json deals_pvt.json risk.json risk_detail.json hyp_store.json sitemap_dates.json logos.tar > /tmp/keep.txt
             ok=0; for n in 1 2 3 4; do timeout 600 rsync -az --timeout=120 --ignore-missing-args --files-from=/tmp/keep.txt -e "$SSH" "$USERNAME@$HOST:$DEST/" site/ && { ok=1; break; }; echo "attempt $n failed"; sleep 20; done
             # Hostinger's SSH is sometimes unreachable for a while: skip this run quietly (no publish, no failure email);
             # the fallback run or the site's hourly job tries again, and /status shows it if data goes stale.
