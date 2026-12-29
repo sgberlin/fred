@@ -17,6 +17,8 @@ $stockUrl = fn($t) => site() . '/stocks/' . rawurlencode($t) . '/';
 // ---------- alerts: rating changes (everyone), and for Pro: price targets, insider buying, earnings tomorrow, new Flagships ----------
 require __DIR__ . '/push.php';
 $S = jload('scores.json') ?: [];
+// for sizing holdings only: the previous session's price, else the SEC's older close
+$PXR = jload('recent.json')['v'] ?? []; $PXD = jload('delayed.json')['v'] ?? [];
 $SX = []; if ($S) { $ix = array_flip($S['fields']); foreach ($S['rows'] as $r) $SX[$r[$ix['t']]] = ['px' => $r[$ix['px']], 'n' => $r[$ix['n']], 'e' => $r[$ix['e']] ?? null, 'sc' => $r[$ix['score']]]; }
 // saved screens (Pro): run a screen the way the app does, from screenfacts.json (stats.py)
 $SF = jload('screenfacts.json') ?: [];
@@ -56,10 +58,10 @@ function rating_of($sc): string { global $S; foreach ($S['labels'] ?? [] as [$r,
 // the Monday section on someone's own holdings (saved from the portfolio check-up):
 // weighted Keel Score now, a week ago and next to the S&P 500's, the rating mix, and changes in the holdings
 function holdings_section(array $d, array $recent, array $ctx): array {
-    global $SX, $stockUrl;
+    global $SX, $stockUrl, $PXR, $PXD;
     $rows = []; $tot = 0;
     foreach ((array)($d['holdings'] ?? []) as $h) { $t = $h['t'] ?? ''; if (!isset($SX[$t])) continue;
-        $v = isset($h['q']) ? $h['q'] * $SX[$t]['px'] : ($h['w'] ?? 1); if ($v <= 0) continue; $rows[] = [$t, $v]; $tot += $v; }
+        $v = isset($h['q']) ? $h['q'] * (float)($SX[$t]['px'] ?? $PXR[$t][0] ?? $PXD[$t][0] ?? 0) : ($h['w'] ?? 1); if ($v <= 0) continue; $rows[] = [$t, $v]; $tot += $v; }
     if (!$rows || $tot <= 0) return ['', '', null];
     usort($rows, fn($a, $b) => $b[1] <=> $a[1]);
     $avg = 0; $good = 0; $weak = 0; $prev = 0; $prevW = 0;
@@ -208,18 +210,20 @@ if ($only === 'digest' || ($only === 'all' && et()->format('N') === '1' && (int)
         kv_set('digest_week', $week);
         $pct = fn(?float $x, int $dp = 1) => $x === null ? '–' : ($x > 0 ? '+' : ($x < 0 ? '−' : '')) . number_format(abs($x), $dp) . '%';
         $fmtD = fn(string $d, string $f) => (new DateTime($d . 'T12:00:00Z'))->format($f);
-        // the week: the last 5 sessions in the price history
-        $Hs = jload('history.json') ?: []; $dates = $Hs['dates'] ?? []; $spyC = $Hs['c']['SPY'] ?? [];
-        $n = count($dates); $i1 = $n - 1; $i0 = max(0, $n - 6);
-        $wkFrom = $dates[$i0 + 1] ?? ($dates[$i0] ?? null); $wkTo = $dates[$i1] ?? null;
-        $weekLabel = $wkFrom && $wkTo ? ($fmtD($wkFrom, 'M') === $fmtD($wkTo, 'M') ? $fmtD($wkFrom, 'M j') . '–' . $fmtD($wkTo, 'j, Y') : $fmtD($wkFrom, 'M j') . ' – ' . $fmtD($wkTo, 'M j, Y')) : et()->format('M j, Y');
-        $spyWeek = ($n > 1 && !empty($spyC[$i1]) && !empty($spyC[$i0])) ? ($spyC[$i1] / $spyC[$i0] - 1) * 100 : null;
-        // track record: Keel's top 10% against the S&P 500 over the same week (cumulative series since the start)
-        $TR = jload('track.json') ?: []; $ser = $TR['series'] ?? []; $trWeek = null;
-        if (count($ser) > 1) { $end = end($ser); $start = $ser[0];
-            foreach ($ser as $row) if ($wkFrom && $row[0] < $wkFrom) $start = $row;
-            $top = ((1 + $end[1] / 100) / (1 + $start[1] / 100) - 1) * 100; $sp = ((1 + $end[4] / 100) / (1 + $start[4] / 100) - 1) * 100;
-            $trWeek = [$top - $sp, $start[0], $end[0], $start[0] === $ser[0][0] && $wkFrom && $ser[0][0] >= $wkFrom]; }
+        // the trading week that just ended, from the public results (results.json): the S&P 500 (SPY) and Keel's top 10%,
+        // from the last close before that week to its last close. Left out if there are no results for the past week.
+        $R = jload('results.json') ?: []; $ser = array_values($R['series'] ?? []); $n = count($ser); $gi = array_flip($R['groups'] ?? []);
+        $wkFrom = $wkTo = $spyWeek = $topWeek = $trWeek = null; $weekLabel = et(now() - 7 * 86400)->format('M j') . '–' . et(now() - 86400)->format('M j, Y');
+        if ($n > 1 && isset($gi['spy'], $gi['top']) && $ser[$n - 1][0] >= et(now() - 8 * 86400)->format('Y-m-d')) {
+            $end = $ser[$n - 1]; $monday = (new DateTime($end[0] . 'T12:00:00Z'))->modify('monday this week')->format('Y-m-d');
+            $start = $ser[0]; foreach ($ser as $row) if ($row[0] < $monday) $start = $row;
+            if ($start[0] < $end[0]) {
+                $grow = fn(string $g) => ((1 + $end[$gi[$g] + 1] / 100) / (1 + $start[$gi[$g] + 1] / 100) - 1) * 100;
+                $spyWeek = $grow('spy'); $topWeek = $grow('top'); $trWeek = $topWeek - $spyWeek; $wkFrom = $start[0]; $wkTo = $end[0];
+                $a = max($monday, $ser[0][0]);
+                $weekLabel = $a === $wkTo ? $fmtD($wkTo, 'M j, Y') : ($fmtD($a, 'M') === $fmtD($wkTo, 'M') ? $fmtD($a, 'M j') . '–' . $fmtD($wkTo, 'j, Y') : $fmtD($a, 'M j') . ' – ' . $fmtD($wkTo, 'M j, Y'));
+            }
+        }
         // score a week ago, for the portfolio comparison; the S&P 500's score from its holdings
         $SHs = jload('scorehist.json') ?: []; $shD = $SHs['dates'] ?? []; $j0 = max(0, count($shD) - 6);
         $ctx = ['scoreAgo' => fn($t) => count($shD) > 1 ? ($SHs['s'][$t][$j0] ?? null) : null, 'agoDate' => count($shD) > 1 ? $fmtD($shD[$j0], 'M j') : null,
@@ -229,6 +233,7 @@ if ($only === 'digest' || ($only === 'all' && et()->format('N') === '1' && (int)
         $from = gmdate('c', now() - 7 * 86400);
         $recent = array_values(array_filter($F['items'] ?? [], fn($i) => ($i['at'] ?? '') >= $from));
         $nUp = count(array_filter($recent, fn($i) => $i['kind'] === 'up')); $nDown = count($recent) - $nUp;
+        $moves = $nUp . ' upgrade' . ($nUp === 1 ? '' : 's') . ', ' . $nDown . ' downgrade' . ($nDown === 1 ? '' : 's');
         $ups = array_values(array_filter($recent, fn($i) => $i['kind'] === 'up' && in_array($i['to'], ['Flagship', 'Steady'], true)));
         $downs = array_values(array_filter($recent, fn($i) => $i['kind'] === 'down' && in_array($i['from'], ['Flagship', 'Steady'], true)));
         usort($ups, fn($a, $b) => (($b['to'] === 'Flagship') <=> ($a['to'] === 'Flagship')) ?: ($cap($b['t']) <=> $cap($a['t'])));
@@ -265,15 +270,17 @@ if ($only === 'digest' || ($only === 'all' && et()->format('N') === '1' && (int)
                 . email_rows(array_map(fn($t, $a) => [email_stock($t, (string)($SX[$t]['n'] ?? $name($t)), $stockUrl($t)) . '<br><span class="mut" style="font-size:13px;color:#5f6b82">' . esc(implode(', ', array_slice(array_keys($a['roles'] ?? []), 0, 2)) ?: 'Insider') . ($a['n'] > 1 ? ' · ' . $a['n'] . ' purchases' : '') . '</span>', '$' . number_format($a['usd'])], array_keys(array_slice($agg, 0, 6, true)), array_slice($agg, 0, 6, true)));
             $proT .= "\nLARGEST INSIDER PURCHASES ($span)\n"; foreach (array_slice($agg, 0, 6, true) as $t => $a) $proT .= "- $t: $" . number_format($a['usd']) . "\n"; }
         // headline numbers, the same for everyone
-        $cells = [[$pct($spyWeek), 'S&P 500 this week'], [$nUp . ' / ' . $nDown, 'Rating upgrades / downgrades']];
-        if ($trWeek) $cells[] = [($trWeek[0] >= 0 ? '+' : '−') . number_format(abs($trWeek[0]), 1) . ' pts', 'Keel top 10% vs the S&P 500' . ($trWeek[3] ? ', since ' . $fmtD($trWeek[1], 'M j') : '')];
-        $lastClose = $wkTo ? $fmtD($wkTo, 'l, F j, Y') : et()->format('l, F j, Y');
-        $sources = email_note('Prices and ratings as of the close on ' . esc($lastClose) . '. Prices from Nasdaq; company results, insider trades and fund holdings from SEC filings.'
-            . ($trWeek ? ' The top-10% comparison is an equal-weighted basket of the highest-rated tenth of stocks, ' . esc($fmtD($trWeek[1], 'M j')) . ' to ' . esc($fmtD($trWeek[2], 'M j')) . '.' : '')
-            . ' Past results don\'t predict future returns. <a href="' . esc(site()) . '/methodology" class="mut" style="color:#5f6b82;text-decoration:none">How the Keel Score works</a>.');
+        $cells = $spyWeek === null ? [] : [[$pct($spyWeek), 'S&P 500 over the week']];
+        $cells[] = [$nUp . ' / ' . $nDown, 'Rating upgrades / downgrades'];
+        $pts = $trWeek === null ? '' : ($trWeek >= 0 ? '+' : '−') . number_format(abs($trWeek), 1) . ' pts';
+        if ($pts !== '') $cells[] = [$pts, 'Keel top 10% vs the S&P 500'];
+        $sources = email_note('Ratings are as of ' . esc(et()->format('l, F j, Y')) . ', from companies\' SEC filings, as are the insider purchases and fund holdings.'
+            . ($trWeek !== null ? ' The S&amp;P 500 figure is the SPY fund and the top 10% is an equal-weighted basket of the highest-rated tenth of stocks, both from the close on ' . esc($fmtD($wkFrom, 'F j')) . ' to the close on ' . esc($fmtD($wkTo, 'F j')) . ', without dividends or costs. One week is mostly luck: <a href="' . esc(site()) . '/app#record" class="mut" style="color:#5f6b82">see the full record</a>.' : '')
+            . ' Past results don\'t predict future returns. <a href="' . esc(site()) . '/methodology" class="mut" style="color:#5f6b82;text-decoration:none">How the Keel Score works</a>.'
+            . ($trWeek !== null && !empty($R['credit']) ? '<br><a href="' . esc((string)($R['terms'] ?? '')) . '" class="mut" style="color:#5f6b82;text-decoration:none;font-size:12px">' . esc((string)$R['credit']) . '</a>' : ''));
         $flag = array_values(array_filter($ups, fn($i) => $i['to'] === 'Flagship'));
         $names = array_map(fn($i) => $i['t'], array_slice($flag ?: $ups, 0, 2));
-        $headline = $names ? implode(' and ', $names) . ' ' . ($flag ? (count($names) > 1 ? 'reach' : 'reaches') . ' Flagship' : (count($names) > 1 ? 'move' : 'moves') . ' up to Steady') : "$nUp upgrades, $nDown downgrades";
+        $headline = $names ? implode(' and ', $names) . ' ' . ($flag ? (count($names) > 1 ? 'reach' : 'reaches') . ' Flagship' : (count($names) > 1 ? 'move' : 'moves') . ' up to Steady') : $moves;
         $PROPIC = jload('og/email-pro.json') ?: [];
         $sent = 0;
         foreach (q('SELECT * FROM users WHERE digest=1')->fetchAll() as $u) {
@@ -281,16 +288,16 @@ if ($only === 'digest' || ($only === 'all' && et()->format('N') === '1' && (int)
             $unsub = unsub_link((int)$u['id'], 'digest');
             [$ph, $pt, $myScore] = holdings_section(json_decode((string)$u['data'], true) ?: [], $recent, $ctx);
             $subj = ($pro ? 'Keel Pro briefing: ' : 'This week on Keel: ') . $headline;
-            $pre = 'S&P 500 ' . $pct($spyWeek) . " this week · $nUp upgrades, $nDown downgrades" . ($myScore !== null ? ' · your portfolio scores ' . $myScore . ($ctx['spyScore'] !== null ? ' (S&P 500: ' . $ctx['spyScore'] . ')' : '') : '');
+            $pre = ($spyWeek !== null ? 'S&P 500 ' . $pct($spyWeek) . ' over the week · ' : '') . $moves . ($myScore !== null ? ' · your portfolio scores ' . $myScore . ($ctx['spyScore'] !== null ? ' (S&P 500: ' . $ctx['spyScore'] . ')' : '') : '');
             [$up, $upT] = $pro ? ['', ''] : pro_pitch($u, $PROPIC);
             $intro = '<p class="soft" style="margin:0;color:#3a4356">The week\'s biggest rating changes among US stocks' . ($ph !== '' ? ', and how your portfolio stands' : '') . '.</p>';
             $html = email_html($subj, $intro . email_summary($cells) . $ph . $hu . $hd . ($pro ? $proH : '') . button(site() . '/app#today', 'See all of this week\'s changes') . $up . $sources, $unsub,
                 ['pre' => $pre, 'kicker' => 'Week of ' . $weekLabel, 'h1' => $pro ? 'Your Keel Pro briefing' : 'This week on Keel',
                  'why' => 'You get this because the Monday email is on in your Keel account.', 'settings' => true]);
             $text = "KEEL · " . ($pro ? 'Pro briefing' : 'This week on Keel') . " · Week of $weekLabel\n\n"
-                . 'S&P 500 this week: ' . $pct($spyWeek) . "\nRating upgrades / downgrades: $nUp / $nDown\n" . ($trWeek ? 'Keel top 10% vs the S&P 500: ' . ($trWeek[0] >= 0 ? '+' : '−') . number_format(abs($trWeek[0]), 1) . " pts" . ($trWeek[3] ? ' (since ' . $fmtD($trWeek[1], 'M j') . ')' : '') . "\n" : '')
+                . ($spyWeek !== null ? 'S&P 500 over the week: ' . $pct($spyWeek) . "\n" : '') . "Rating upgrades / downgrades: $nUp / $nDown\n" . ($pts !== '' ? "Keel top 10% vs the S&P 500: $pts\n" : '')
                 . "$pt$tu$td" . ($pro ? $proT : '') . "\nAll of this week's changes: " . site() . "/app#today\n" . $upT . "\n"
-                . strip_tags(str_replace(['&#39;', '&amp;'], ["'", '&'], $sources)) . "\n\nEmail settings: " . site() . "/app#account\nUnsubscribe: $unsub\n" . cfg('mail.address', '');
+                . strip_tags(str_replace(['&#39;', '&amp;', '<br>'], ["'", '&', "\n"], $sources)) . "\n\nEmail settings: " . site() . "/app#account\nUnsubscribe: $unsub\n" . cfg('mail.address', '');
             if (send_mail($u['email'], $subj, $html, $text, ['List-Unsubscribe' => "<$unsub>", 'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click'])) $sent++;
         }
         log_line("digest: $sent emails");
@@ -387,9 +394,9 @@ function pro_pitch(array $u, array $pic, bool $alone = false): array {
     }
     $h .= '<table role="presentation" class="sum" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 0;background:#f6f1e6;border-radius:12px"><tr><td class="soft" style="padding:14px 16px;font-size:15px;color:#3a4356">' . $deal . '</td></tr></table>'
         . button($href, $cta) . ($note ? email_note($note) : '');
-    $t = "\n" . ($open ? 'KEEL PRO IS OPEN' : 'COMING SOON: KEEL PRO') . "\nFree Keel shows you every score. Pro shows you what the scores mean for your own money.\n"
-        . "- Portfolio X-ray: dividend income, index-fund overlap, how your holdings move together, economic exposures\n"
-        . "- Alerts: rating changes on all your stocks, price targets, insider buying, earnings, saved-screen matches\n- The full Monday briefing\n"
+    $t = "\n" . ($open ? 'KEEL PRO IS OPEN' : 'COMING SOON: KEEL PRO') . "\nFree Keel shows you every score. Pro tells you when a stock you follow is about to change rating, and what would tip it.\n"
+        . "- Know before a rating changes: alerts on every stock you follow\n- Tipping Point: what would change each rating, check by check\n"
+        . "- More alerts: insider buying, earnings dates, saved-screen matches\n- The full Monday briefing\n"
         . strip_tags(html_entity_decode($deal, ENT_QUOTES)) . "\n$cta: $href\n";
     return [$h, $t];
 }

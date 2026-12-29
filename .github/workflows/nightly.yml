@@ -115,6 +115,8 @@ jobs:
         if: steps.mode.outputs.mode == 'full'
         timeout-minutes: 25
         continue-on-error: true
+        env:
+          SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}   # big overnight moves are looked up in the company's filings (stock splits)
         run: python recentpx.py fetch site || echo "::warning::Recent prices skipped this run"
 
       - name: Full rebuild (SEC EDGAR, ECB; no API keys)

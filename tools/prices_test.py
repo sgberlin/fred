@@ -20,10 +20,26 @@ ok("BRK.B" in P.spellings("BRK-B") and "AHL-D" in P.spellings("AHL-PD"), "class 
 try: P.parse("sym,last,last_ts,any,any_ts,bid,ask,quote_ts,volume,trades\nSPY,1,%d,1,1,1,1,1,1,1\n" % close, "2026-12-23", ["SPY", "A", "B", "C"]); ok(False, "a thin file is refused")
 except ValueError: ok(True, "a thin file is refused")
 
-ok(near(P.ratio(100, 50.5), 1.01), "a 2-for-1 split is taken out"); ok(near(P.ratio(1, 10.1), 1.01), "a 1-for-10 reverse split is taken out")
-ok(near(P.ratio(100, 45), .45), "a real 55% fall is kept"); ok(near(P.ratio(10, 17.8), 1.78), "a real 78% rise is kept"); ok(near(P.ratio(100, 65), .65), "a 35% fall is never called a split")
-ok(near(P.chain([10, None, 12], 0, 2), 1.2) and near(P.chain([10, None, 12], 0, 1), 1.0), "a day without a trade keeps the last price, then catches up")
-ok(P.chain([None, 5, 6], 0, 1) is None, "no return without a starting price")
+D3 = ["2027-01-04", "2027-01-05", "2027-01-06"]
+one = lambda c, sp=None: {"dates": D3[:len(c)], "c": {"T": c}, "splits": {"T": sp or {}}}
+ok(near(P.chain(one([1, 10.1], {D3[1]: 10}), "T", 0, 1), 1.01) and near(P.chain(one([100, 50.5], {D3[1]: .5}), "T", 0, 1), 1.01), "a split confirmed in a filing is taken out")
+ok(near(P.chain(one([.1231, 2.19], {D3[1]: 20}), "T", 0, 1), 2.19 / .1231 / 20), "a real move on the day of a split still counts")
+ok(near(P.chain(one([100, 50]), "T", 0, 1), .5) and near(P.chain(one([2.52, .82], {D3[1]: 1}), "T", 0, 1), .82 / 2.52), "a halving with no split on file is a real fall")
+ok(near(P.chain(one([10, 17.8]), "T", 0, 1), 1.78), "a real 78% rise is kept")
+ok(P.chain(one([.0074, 1.37]), "T", 0, 1) is None and P.chain(one([.0074, 1.37], {D3[1]: 1}), "T", 0, 1) is None, "up 185-fold with no split on file is left out, never counted")
+ok(near(P.chain(one([10, None, 12]), "T", 0, 2), 1.2) and near(P.chain(one([10, None, 12]), "T", 0, 1), 1.0), "a day without a trade keeps the last price, then catches up")
+ok(P.chain(one([None, 5, 6]), "T", 0, 1) is None, "no return without a starting price")
+for text, want in (("authorizing a 1-for-10 reverse stock split of the common stock", {10}), ("a one-for-twenty five (1:25) reverse stock split", {25}), ("a share consolidation at a ratio of 11:1, such that", {11}),
+                   ("approved a four (4) for fifteen (15) reverse share split", {3.75}), ("reverse stock split at an exchange ratio of one (1) share for two hundred (200) shares", {200}), ("share consolidation such that every one hundred (100) existing ordinary shares will be consolidated into one (1) share", {100}),
+                   ("a four-for-one forward stock split", {.25}), ("a 3-for-2 stock split", {2 / 3}),
+                   ("The Reverse Stock Split will become effective at 12:01 a.m. Eastern Time", set()), ("a reverse stock split in the range of 1-for-2 to 1-for-50, as the board decides", set()), ("a reverse split at a ratio of not less than one-for-two and not more than one-for-fifty", set()),
+                   ("adjusted for any stock split, reverse stock split or similar event", set())):
+    got = P.ratios(text); ok(len(got) == len(want) and all(any(near(g, w) for g in got) for w in want), f"reads {sorted(want) or 'no ratio'} from: {text[:60]} {got}")
+def sec(url, limit=None):
+    if "submissions" in url: return json.dumps({"filings": {"recent": {"form": ["6-K", "10-K", "6-K", "8-K"], "filingDate": ["2027-01-04", "2027-01-02", "2026-12-20", "2026-06-01"], "accessionNumber": ["a", "b", "c", "d"]}}}).encode()
+    return {"a": b"reverse splits effected: 1-for-4 reverse split in 2025, 1-for-5 reverse split in 2026", "c": b"announces a 4-for-15 reverse share split", "d": b"a 1-for-4 reverse split"}[url.split("/")[-1][0]]
+ok(P.split_on_file(1, "2027-01-05", 4.19, sec) == 3.75, "the announcement wins over a report listing past splits"); ok(P.split_on_file(1, "2027-01-05", .25, sec) == 1, "a reverse split never explains a fall")
+ok(P.split_on_file(1, "2027-01-05", 50, sec) == 1, "a ratio that doesn't fit the move isn't used")
 
 H = {"dates": [], "c": {}}
 P.add(H, "2026-12-22", {"A": 2, "SPY": 1}); P.add(H, "2026-12-18", {"A": 1, "B": 9, "SPY": 1}); P.add(H, "2026-12-22", {"A": 99})
@@ -41,12 +57,13 @@ with tempfile.TemporaryDirectory() as d:
     X = P.results(H, d); L = X["series"]
     ok(near(L[1][g["Flagship"]], -10) and near(L[2][g["Flagship"]], round((.9 * 1.1 - 1) * 100, 3)), "each list is replaced by the next day's, and losses count")
     rec("2027-01-06", [("UP", "Rough")]); ok(P.results(H, d)["series"] == L, "a list published today changes nothing in the past")
+    H["c"]["UP"] = [10, 11, 2200]; Y = P.results(H, d); ok(Y["out"] == [["2027-01-06", "UP"]] and abs(Y["series"][-1][g["all"]]) < 5, "a likely split no filing confirms is left out and named")
     ok(P.results({"dates": [], "c": {}}, d)["series"] == [], "no prices, no results")
 G = P.rate([[f"T{i:03}", i, "", "", None] for i in range(1000)])
 ok([len(G[k]) for k in P.GROUPS] == [20, 80, 250, 300, 200, 150], "ratings from frozen scores follow the published shares")
-R = P.recent({"dates": ["2027-01-04", "2027-01-05"], "c": {"A": [10, 11], "S": [100, 50]}}, {"v": {"A": [10, "2026-12-01", None, None, None, 1000], "S": [100, "2026-12-01", None, None, None, 1000], "Z": [100, "2026-12-01", None, None, None, 9]}},
+R = P.recent({"dates": ["2027-01-04", "2027-01-05"], "c": {"A": [10, 11], "S": [100, 50]}, "splits": {"S": {"2027-01-05": .5}}}, {"v": {"A": [10, "2026-12-01", None, None, None, 1000], "S": [100, "2026-12-01", None, None, None, 1000], "Z": [100, "2026-12-01", None, None, None, 9]}},
              {"c": {"A": {"2026-12-05": 8.8}}})
-ok(R["v"]["A"] == [11, "2027-01-05", 10.0, None, 25.0, None, None, 1100], "price, moves and market value"); ok(R["v"]["S"][2] == 0, "a split isn't shown as a 50% fall")
+ok(R["v"]["A"] == [11, "2027-01-05", 10.0, None, 25.0, None, None, 1100], "price, moves and market value"); ok(R["v"]["S"][2] == 0 and R["v"]["S"][7] == 1000, "a split isn't shown as a 50% fall, and the market value stays")
 Q = P.recent({"dates": ["2027-01-04", "2027-01-06"], "c": {"A": [10, 11]}}, {"v": {}})
 ok(Q["v"]["A"][2] is None, "a 1-day move is never measured across a missing day")
 ok("agree to the IEX Historical Data Terms of Use" in R["credit"] and R["terms"].startswith("https://www.iex.io/"), "the credit the source requires travels with the prices")
