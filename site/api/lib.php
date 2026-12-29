@@ -19,6 +19,11 @@ function is_admin(array $u): bool { return in_array(norm_email((string)$u['email
 // The owner hears about every new account and every change to a paid plan, by email, sent after the visitor's page
 // has already been answered (so it never slows a sign-in). It goes to the owner accounts (see
 // admins()), found in the users table, or to cfg 'notify_to'. Turn it off with cfg 'notify' => false.
+function owner_addresses(): array {
+    $to = array_values(array_filter((array)cfg('notify_to', [])));
+    if (!$to) foreach (q('SELECT email FROM users')->fetchAll() as $r) if (is_admin($r)) $to[] = $r['email'];
+    return $to ?: [(string)cfg('contact_to', 'info@keelratings.com')];
+}
 function notify_owner(string $subject, array $lines): void {
     if (!cfg('notify', true)) return;
     static $queued = [];
@@ -27,9 +32,7 @@ function notify_owner(string $subject, array $lines): void {
     register_shutdown_function(function () use (&$queued) {
         if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request(); elseif (function_exists('litespeed_finish_request')) @litespeed_finish_request();
         try {
-            $to = array_values(array_filter((array)cfg('notify_to', [])));
-            if (!$to) foreach (q('SELECT email FROM users')->fetchAll() as $r) if (is_admin($r)) $to[] = $r['email'];
-            if (!$to) $to = [(string)cfg('contact_to', 'info@keelratings.com')];
+            $to = owner_addresses();
             $n = (int)(one('SELECT COUNT(*) AS n FROM users')['n'] ?? 0);
             $paying = (int)(one("SELECT COUNT(*) AS n FROM users WHERE sub_status IN ('active','past_due')")['n'] ?? 0);
             foreach ($queued as [$subject, $lines]) {
@@ -559,6 +562,31 @@ function gh_tick(): string {
     if ($c === 204) { kv_set('gh_tick_at', now()); return 'started'; }
     error_log("keel github dispatch: HTTP $c");
     return "HTTP $c";
+}
+
+// The owner hears when a weekday morning's ratings rebuild hasn't published by 10am New York, whatever the reason: it
+// crashed (GitHub still marks that run as a success), never started, or couldn't publish. The 8am and 9am attempts have
+// both had their turn by then. One email a day; if sending fails, the next hourly run tries again.
+function rebuild_check(string $siteDir, int $t = 0): string {
+    $et = et($t); $today = $et->format('Y-m-d');
+    if ((int)$et->format('N') > 5 || (int)$et->format('G') < 10) return 'not due';
+    $sc = json_decode((string)@file_get_contents("$siteDir/scores.json"), true) ?: [];
+    $done = substr((string)($sc['fundamentalsAsOf'] ?? ''), 0, 10);
+    if ($done >= $today) return 'done today';
+    if (!cfg('notify', true)) return 'late, owner emails are off';
+    if (kv_get('rebuild_mailed') === $today) return 'late, already emailed';
+    $last = (int)kv_get('gh_tick_at', 0); $runs = 'https://github.com/' . cfg('github.repo', 'sgberlin/fred') . '/actions/workflows/' . cfg('github.workflow', 'nightly.yml');
+    $lines = ["This morning's ratings rebuild hasn't published. It normally finishes before 9am New York time.",
+        $done ? 'The site still shows the ratings from ' . (new DateTime($done))->format('l, F j') . '.' : "The site's ratings file is missing or can't be read.",
+        $last && et($last)->format('Y-m-d') === $today ? 'Last attempt asked for: ' . et($last)->format('g:ia') . ' New York time.' : 'The site itself has not started an attempt today.',
+        'The site asks for a new attempt about every hour until one publishes. You get this email once a day at most.',
+        'A crashed rebuild can still look successful on GitHub: open the latest run and look for the warning "Full rebuild failed".'];
+    $subject = 'Keel: this morning\'s ratings rebuild failed'; $ok = false;
+    $html = email_html($subject, '<p style="margin:0 0 10px">' . implode('</p><p style="margin:0 0 10px">', array_map('esc', $lines)) . '</p>' . button($runs, 'Open the rebuild runs')
+        . email_note('<a href="' . esc(site()) . '/status" class="mut" style="color:#5f6b82">Status of every data source</a>'), null, ['address' => false]);
+    foreach (owner_addresses() as $addr) $ok = send_mail($addr, $subject, $html, implode("\n\n", $lines) . "\n\nRebuild runs: $runs\nStatus: " . site() . "/status\n") || $ok;
+    if ($ok) kv_set('rebuild_mailed', $today);
+    return $ok ? 'late, owner emailed' : 'late, email not sent';
 }
 
 // "Tell me when Pro opens": kv prowait|<user id> = when they asked; cron.php emails them once the day Pro opens.

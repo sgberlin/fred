@@ -8,7 +8,12 @@ require __DIR__ . '/lib.php';
 $SITE_DIR = getenv('KEEL_SITE_DIR') ?: dirname(__DIR__);
 function jload(string $f) { global $SITE_DIR; $p = "$SITE_DIR/$f"; return is_file($p) ? json_decode((string)file_get_contents($p), true) : null; }
 function log_line(string $m): void { echo gmdate('c') . " $m\n"; }
-$only = $argv[1] ?? 'all';   // tests can run one part: alerts | digest | reminders | clean
+$only = $argv[1] ?? 'all';   // tests can run one part: rebuild | alerts | digest | reminders | clean
+// first, so that a problem further down can't silence it; tests pass a time: cron.php rebuild 2027-01-05T10:00:00-05:00
+if ($only === 'all' || $only === 'rebuild') {
+    try { log_line('rebuild: ' . rebuild_check($SITE_DIR, $only === 'rebuild' && isset($argv[2]) ? (int)strtotime($argv[2]) : 0)); }
+    catch (Throwable $e) { error_log('keel rebuild check: ' . $e->getMessage()); }
+}
 $H = jload('home.json') ?: [];
 $cap = fn($t) => $H['v'][$t][9] ?? 0;
 $name = fn($t) => $H['v'][$t][0] ?? $t;
